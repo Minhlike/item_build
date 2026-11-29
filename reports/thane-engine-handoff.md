@@ -1,8 +1,8 @@
-# Handoff — Thane Intelligence Engine (Milestone 4.3 Final Candidate)
+# Handoff — Thane Intelligence Engine (Milestone 5 — Nghiệm thu Đối chứng Mù)
 
-- **Trạng thái**: **ĐÓNG BĂNG ỨNG VIÊN CUỐI CÙNG (`FROZEN_FINAL_CANDIDATE_READY_FOR_BLIND_HOLDOUT`)** cho Thane SP. **Chưa công bố vượt ChatGPT** khi chưa chạy holdout mù độc lập từ giáo sư ([blind_chatgpt_protocol.md](../evaluations/blind_chatgpt_protocol.md)).
+- **Trạng thái**: **HOÀN TẤT MILESTONE 5 — CHƯA ĐẠT CỔNG NGHIỆM THU VƯỢT CHATGPT** trên holdout mù 33 ca ([blind-chatgpt-result.json](blind-chatgpt-result.json)). Giữ nguyên mã nguồn/thuật toán M4.3 (`29ecbcf`), không tự sửa điểm, không huấn luyện ML, không đóng gói lại EXE.
 - **Branch**: `phat-trien/thane-intelligence-engine` | **PR**: `https://github.com/Minhlike/item_build/pull/2` (chưa merge).
-- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), `models/pilot_v1/`, `models/pilot_v2/`.
+- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), M4.3 (`29ecbcf1`), `models/pilot_v1/`, `models/pilot_v2/`.
 
 ## 1. Chất lượng dữ liệu Dataset D (`vn_client_observations_m4_2.jsonl`)
 - Phân tách nguồn theo từng đại lượng đo (`measurement_sources`): **`20` `direct_observation`**, **`6` `client_description`**, **`10` `formula_derived`**, **`1` `unverified_prior`**.
@@ -45,6 +45,16 @@ Tất cả các cấu hình được chấm lại trên cùng một phiên bản
   - Phiếu mô tả ẩn danh: `.local/blind_eval/packet/blind_packet.md` (`33` ca × `2` phương án A/B, `0` rò rỉ danh tính, SHA-256 `ef7d0d111fa9fcda708cf356eca10166da6c243a58d54c33d9b500460d90f055`).
   - Bảng CSV chấm điểm: `.local/blind_eval/packet/blind_scores_template.csv` (`66/66` `PASS` cổng hợp lệ, toàn bộ điểm tiêu chí để trống chờ giáo sư chấm, SHA-256 `ab3b09930baf58461912a091a5e095132bb8c07039274e0e7fd7165417fbd6c1`).
   - Khóa giải mã giữ kín cục bộ (không đưa vào thư mục packet / git): `.local/blind_eval/blind_key.json` (SHA-256 `6d6c4a1bb0f125184617329e52a6acb21ea614e3dfd01c2ac8c9a02dc0e519f5`).
-- **Trạng thái dừng chờ nghiệm thu**: Đang chờ giáo sư giám sát chấm CSV mù (`blind_scores_template.csv`) để chạy lệnh tổng hợp cuối:
-  `uv run item-build blind-score <scored.csv> .local/blind_eval/blind_key.json --out reports/blind-chatgpt-result.json`
-  Không tự chấm, không sửa thuật toán, không huấn luyện ML và không đóng gói lại EXE.
+- **Kết quả chấm mù chính thức (`reports/blind-chatgpt-result.json`)**:
+  - **File điểm giáo sư**: `.local/blind_eval/packet/blind_scores.csv` (`15.575` bytes, SHA-256 `b657cb969a1a8ad4dff2614ed21ace6fedbeb6f509d889b106659937ea78215b`, `0` override cổng hợp lệ).
+  - **Hệ thống thắng**: **ChatGPT** thắng áp đảo (`Pure Optimizer`: **`2` thắng – `1` hòa – `30` thua** trên `33` ca; thắng tại `H-10, H-14`, hòa tại `H-19`).
+  - **Điểm trung bình (/10)**: Pure Optimizer **`7.6667`** vs ChatGPT **`9.9091`** | **Chênh lệch (`Opt - GPT`)**: **`-2.2424`** | **Bootstrap 95% CI**: **`[-2.7576, -1.7576]`** | Vi phạm ràng buộc: `0.0%` vs `0.0%`.
+  - **Theo 5 tiêu chí (/2.0)**: `slot3_4_gold_path`: `1.4242` vs `1.9697` (`-0.5455`); `mechanism_accuracy`: `1.3030` vs `2.0000` (`-0.6970`); `support_boots_choice`: `1.7879` vs `1.9394` (`-0.1515`); `tactical_quality`: `1.2424` vs `2.0000` (`-0.7576`); `uncertainty_honesty`: `1.9091` vs `2.0000` (`-0.0909`).
+  - **Theo 11 nhóm (`3` ca/nhóm)**: `physical_burst` `0W/0T/3L (-2.3333)`, `magic_burst` `0/0/3 (-1.6667)`, `sustained_poke` `0/0/3 (-3.0000)`, `fixed_true_damage` `1/0/2 (-1.3333)`, `hp_scaled_true_damage` `1/0/2 (-1.3333)`, `heavy_healing` `0/0/3 (-3.3333)`, `heavy_shielding` `0/1/2 (-1.6667)`, `stealth_assassination` `0/0/3 (-2.0000)`, `chain_hard_cc` `0/0/3 (-3.0000)`, `mixed_composition` `0/0/3 (-2.3333)`, `partial_missing_enemies` `0/0/3 (-2.6667)`.
+- **Nguyên nhân thất bại ở 30 ca thua**:
+  1. `H-17` (`-7.0`, nặng nhất): Thiếu `ao-choang-than-ra` trước đội `veres/kilgroth/dyadia`, đồng thời lỗi chiến thuật `helen-antiheal-timing` phát ngôn sai đối tượng ("Helen" không có mặt trong `H-17`).
+  2. Sai nhịp chống hồi / `slot3_4_gold_path` & trì hoãn GP (`H-01,02,06..09,11,13,16,18,20,23,24,27,29..33`): Ưu tiên `Ra` thừa trước đội ít hồi phục (`H-01,02,24,30`), thiếu `Ra` trước `Lauriel/Allain` (`H-11,23`), đặt `Ra/Phù chú` trước `Troy/Gaia` gây thiếu GP giữa trận (`H-06..09,13,16,20,27,29..33`).
+  3. Giải thích cơ chế & chiến thuật khuôn mẫu (`H-01..09,12,15,18,20..22,25..28,31`): Mục `explanation` của Optimizer chỉ xuất tỷ lệ sống sót số học + 3 quy tắc ngắn (`tactic <= 50` từ quá chung), kém sắc bén hơn phân tích cơ chế từng tướng của ChatGPT (`-0.6970` và `-0.7576`).
+  4. Chọn đồ trợ thủ chưa tối ưu trước chuỗi CC (`H-13,15,26,27,28` dùng `Thần khiên` thay `Mở trói`; `H-07` dùng `Ma nhãn` trước cấu rỉa tầm xa).
+  5. Cảnh báo khuyết đội hình (`H-31..H-33`): Thiếu ghi chú cảnh báo số tướng chưa biết trong `uncertainty_notes` / giải thích (`-1.0` ở `uncertainty_honesty`).
+- **Kết luận khoa học & Giới hạn phương pháp**: Mục tiêu **vượt ChatGPT trên holdout độc lập KHÔNG đạt** (`-2.2424`, CI âm hoàn toàn `[-2.7576, -1.7576]`). Giới hạn chấm: một giám khảo duy nhất dễ hiệu ứng trần cho văn phong mạch lạc (`ChatGPT 9.9091/10`), các tiêu chí `mechanism_accuracy` & `tactical_quality` nhạy với văn bản giải thích khiến lộ phong cách máy vs LLM phần nào; dù vậy chênh lệch ở 2 tiêu chí thuần quyết định trang bị (`slot3_4_gold_path -0.5455`, `support_boots_choice -0.1515`) khẳng định Optimizer M4.3 thực sự yếu hơn ChatGPT trong bài toán hiện tại. Không sửa thuật toán hậu nghiệm; mọi cải tiến sau này cần vòng phát triển mới theo đúng quy trình.

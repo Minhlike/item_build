@@ -1,0 +1,110 @@
+{
+  "holdout_id": "professor_holdout_frozen_m4_v1",
+  "patch_id": "vn-2026-11-26",
+  "knowledge_sha": "158521c6b2f1ed70576ae58faf0c85dd70365d95203288cf2aae08b2f60a6593",
+  "cases_evaluated": 33,
+  "pure_optimizer_win_tie_loss": {
+    "wins": 2,
+    "ties": 1,
+    "losses": 30
+  },
+  "mean_score_pure_optimizer": 7.6667,
+  "mean_score_chatgpt": 9.9091,
+  "mean_score_delta_opt_minus_gpt": -2.2424,
+  "delta_95pct_bootstrap_ci": [
+    -2.7576,
+    -1.7576
+  ],
+  "constraint_fail_rate": {
+    "pure_optimizer": 0.0,
+    "chatgpt": 0.0
+  },
+  "per_criterion_mean_delta": {
+    "slot3_4_gold_path": -0.5455,
+    "mechanism_accuracy": -0.697,
+    "support_boots_choice": -0.1515,
+    "tactical_quality": -0.7576,
+    "uncertainty_honesty": -0.0909
+  },
+  "by_category": {
+    "physical_burst": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -2.3333
+    },
+    "magic_burst": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -1.6667
+    },
+    "sustained_poke": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -3.0
+    },
+    "fixed_true_damage": {
+      "cases": 3,
+      "wins": 1,
+      "ties": 0,
+      "losses": 2,
+      "mean_delta": -1.3333
+    },
+    "hp_scaled_true_damage": {
+      "cases": 3,
+      "wins": 1,
+      "ties": 0,
+      "losses": 2,
+      "mean_delta": -1.3333
+    },
+    "heavy_healing": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -3.3333
+    },
+    "heavy_shielding": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 1,
+      "losses": 2,
+      "mean_delta": -1.6667
+    },
+    "stealth_assassination": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -2.0
+    },
+    "chain_hard_cc": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -3.0
+    },
+    "mixed_composition": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -2.3333
+    },
+    "partial_missing_enemies": {
+      "cases": 3,
+      "wins": 0,
+      "ties": 0,
+      "losses": 3,
+      "mean_delta": -2.6667
+    }
+  },
+  "audit_overrides_count": 0,
+  "audit_overrides": []
+}
