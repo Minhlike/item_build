@@ -96,6 +96,49 @@
             "duration_s": 5.0
           }
         }
+      },
+      {
+        "evidence": [
+          "vn-test-2026-11-03",
+          "vn-test-2024-01-25"
+        ],
+        "value": {
+          "effect": "damage",
+          "target": "target-hit",
+          "trigger": "Gây sát thương đủ điều kiện trong cửa sổ cường hóa sau Long kích",
+          "detail": "VN_TEST giảm hệ số chuẩn cộng thêm từ 3% xuống 2,5%. Chủ thể HP và cửa sổ 5 giây đối chiếu từ mô tả thử nghiệm trước đó. Phạm vi kích hoạt và trần trên quái chưa xác minh.",
+          "damage_type": "true",
+          "formula": {
+            "unit": "damage",
+            "base": 0.0,
+            "terms": [
+              {
+                "basis": "target_max_hp",
+                "coefficient": 0.025
+              }
+            ]
+          },
+          "timing": {
+            "duration_s": 5.0
+          },
+          "exceptions": [
+            "Chỉ tính phần chuẩn cộng thêm sau Chiêu 3, tách khỏi sát thương cú nện."
+          ]
+        }
+      }
+    ],
+    "skill-3.combo-followup": [
+      {
+        "evidence": [
+          "vn-test-2026-11-17"
+        ],
+        "value": {
+          "effect": "special",
+          "target": "self",
+          "delivery": "ability",
+          "trigger": "Nối kỹ năng sau khi thi triển Long kích",
+          "detail": "VN_TEST xử lý lỗi một số kỹ năng không thi triển được khi nối chuỗi sau Chiêu 3. Chưa rõ từng kỹ năng bị ảnh hưởng và thời gian khóa thao tác."
+        }
       }
     ],
     "skill-1.area-physical": [
@@ -344,7 +387,7 @@
     "Hồi chiêu theo cấp",
     "Xác nhận cơ chế chưa định phiên bản",
     "Ngưỡng sức mạnh và tương tác ngọc/phù hiệu",
-    "Công thức chuẩn Long kích và đòn cường hóa chưa xác định. Không gán hệ số theo HP đích."
+    "Chưa xác minh hệ số cú nện và chuẩn cộng thêm của Long kích trong rank VN. Cần kiểm loại đòn kích hoạt và trần trên quái."
   ],
   "relations": []
 }

@@ -3388,6 +3388,45 @@
     "evidence_ref": "Đối chứng lúc ra mắt Stuart tại Thái. Chưa xác minh tương thích hiện hành ở VN.",
     "effective_from": "2023-11-15"
   },
+  "vn-test-2026-11-17": {
+    "source_id": "garena_tw_vn_test",
+    "source_url": "https://exp.moba.garena.tw/show/4049",
+    "source_type": "official",
+    "server": "VN_TEST",
+    "published_at": "2026-11-17",
+    "retrieved_at": "2026-11-29",
+    "verification_status": "verified_official",
+    "evidence_ref": "Thông báo tiếng Hoa về máy chủ thử nghiệm Việt Nam. Ghi sửa nối chiêu của Triệu Vân và ba thay đổi Chiêu 1, Chiêu 3 của Lữ Bố. Ngày bài đăng không xác lập hiệu lực trên máy chủ chính thức."
+  },
+  "vn-test-2026-11-03": {
+    "source_id": "garena_tw_vn_test",
+    "source_url": "https://exp.moba.garena.tw/show/4048",
+    "source_type": "official",
+    "server": "VN_TEST",
+    "published_at": "2026-11-04",
+    "retrieved_at": "2026-11-29",
+    "verification_status": "verified_official",
+    "evidence_ref": "Bản thử nghiệm ghi ngày 03/11 trong tiêu đề. Mục Triệu Vân giảm hệ số máu tối đa của sát thương chuẩn cộng thêm từ 3% xuống 2,5%."
+  },
+  "vn-test-2024-01-25": {
+    "source_id": "garena_tw_vn_test",
+    "source_url": "https://exp.moba.garena.tw/show/3996",
+    "source_type": "official",
+    "server": "VN_TEST",
+    "published_at": "2024-01-26",
+    "retrieved_at": "2026-11-29",
+    "verification_status": "verified_official",
+    "evidence_ref": "Bản thử nghiệm ghi ngày 25/01 trong tiêu đề. Mục Triệu Vân xác định chủ thể là máu tối đa của mục tiêu và tách cửa sổ thêm chuẩn 5 giây khỏi sát thương cú nện."
+  },
+  "lu-bo": {
+    "source_id": "garena_vn",
+    "source_url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/lu-bo/",
+    "source_type": "official",
+    "server": "VN",
+    "retrieved_at": "2026-11-29",
+    "verification_status": "unverified",
+    "evidence_ref": "Hồ sơ tướng không ghi ngày hiệu lực. Mô tả hồi ngay lúc bật Chiến thần và hồi khi đòn đánh hoặc kỹ năng trúng trong thời gian cường hóa."
+  },
   "tw-helen-patch-5155": {
     "source_id": "garena_tw",
     "source_url": "https://moba.garena.tw/news/show/5155",

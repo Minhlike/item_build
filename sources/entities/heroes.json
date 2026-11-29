@@ -445,6 +445,49 @@
           "evidence": [
             "trieu-van"
           ]
+        },
+        {
+          "value": {
+            "effect": "damage",
+            "target": "target-hit",
+            "trigger": "Gây sát thương đủ điều kiện trong cửa sổ cường hóa sau Long kích",
+            "damage_type": "true",
+            "detail": "VN_TEST giảm hệ số chuẩn cộng thêm từ 3% xuống 2,5%. Chủ thể HP và cửa sổ 5 giây đối chiếu từ mô tả thử nghiệm trước đó. Phạm vi kích hoạt và trần trên quái chưa xác minh.",
+            "formula": {
+              "unit": "damage",
+              "base": 0,
+              "terms": [
+                {
+                  "basis": "target_max_hp",
+                  "coefficient": 0.025
+                }
+              ]
+            },
+            "timing": {
+              "duration_s": 5
+            },
+            "exceptions": [
+              "Chỉ tính phần chuẩn cộng thêm sau Chiêu 3, tách khỏi sát thương cú nện."
+            ]
+          },
+          "evidence": [
+            "vn-test-2026-11-03",
+            "vn-test-2024-01-25"
+          ]
+        }
+      ],
+      "skill-3.combo-followup": [
+        {
+          "value": {
+            "effect": "special",
+            "target": "self",
+            "delivery": "ability",
+            "trigger": "Nối kỹ năng sau khi thi triển Long kích",
+            "detail": "VN_TEST xử lý lỗi một số kỹ năng không thi triển được khi nối chuỗi sau Chiêu 3. Chưa rõ từng kỹ năng bị ảnh hưởng và thời gian khóa thao tác."
+          },
+          "evidence": [
+            "vn-test-2026-11-17"
+          ]
         }
       ],
       "skill-1.area-physical": [
@@ -596,7 +639,7 @@
       "Hồi chiêu theo cấp",
       "Xác nhận cơ chế chưa định phiên bản",
       "Ngưỡng sức mạnh và tương tác ngọc/phù hiệu",
-      "Công thức chuẩn Long kích và đòn cường hóa chưa xác định. Không gán hệ số theo HP đích."
+      "Chưa xác minh hệ số cú nện và chuẩn cộng thêm của Long kích trong rank VN. Cần kiểm loại đòn kích hoạt và trần trên quái."
     ]
   },
   {
@@ -3972,6 +4015,23 @@
           ]
         }
       ],
+      "skill-1.cooldown": [
+        {
+          "value": {
+            "effect": "special",
+            "target": "self",
+            "delivery": "ability",
+            "trigger": "Hồi chiêu nền của Xích thố theo cấp chiêu",
+            "detail": "VN_TEST giảm từ 11/10,4/9,8/9,2/8,6/8 giây. Không xác định lại cách tính khi dùng thiếu lượt lướt.",
+            "timing": {
+              "cooldown_s": [10, 9.6, 9.2, 8.8, 8.4, 8]
+            }
+          },
+          "evidence": [
+            "vn-test-2026-11-17"
+          ]
+        }
+      ],
       "skill-2.combat": [
         {
           "value": {
@@ -3999,6 +4059,52 @@
           ]
         }
       ],
+      "skill-3.heal": [
+        {
+          "value": {
+            "effect": "heal",
+            "target": "self",
+            "trigger": "Đòn đánh thường hoặc kỹ năng trúng trong thời gian Chiến thần",
+            "detail": "VN_TEST tăng mức gốc từ 130/195/260 và hệ số từ 35% công vật lý. Tách khoản hồi khi đánh trúng khỏi khoản hồi lúc bật chiêu. Nguồn chưa phân biệt công vật lý tổng với công vật lý cộng thêm.",
+            "formula": {
+              "unit": "hp",
+              "base": 150,
+              "terms": [
+                {
+                  "basis": "skill_rank",
+                  "coefficient": 75,
+                  "origin": 1
+                },
+                {
+                  "basis": "unspecified_ad",
+                  "coefficient": 0.45
+                }
+              ]
+            }
+          },
+          "evidence": [
+            "vn-test-2026-11-17",
+            "lu-bo"
+          ]
+        }
+      ],
+      "skill-3.cooldown": [
+        {
+          "value": {
+            "effect": "special",
+            "target": "self",
+            "delivery": "ability",
+            "trigger": "Hồi chiêu nền của Chiến thần theo cấp chiêu",
+            "detail": "VN_TEST giảm từ 42/36/30 giây, giữ nguyên cấp chiêu cuối.",
+            "timing": {
+              "cooldown_s": [40, 35, 30]
+            }
+          },
+          "evidence": [
+            "vn-test-2026-11-17"
+          ]
+        }
+      ],
       "tactics.counterplay": [
         {
           "value": "Ép Lữ Bố tiêu Chiến thần rồi ngắt tiếp xúc. Giảm hồi có ý nghĩa nếu các đòn hoặc chiêu vẫn chạm trong lúc hiệu ứng phủ.",
@@ -4011,7 +4117,7 @@
     },
     "unknown": [
       "Chỉ số gốc",
-      "Hồi chiêu theo cấp",
+      "Hồi chiêu theo cấp trong rank VN, gồm Xích thố và Chiến thần.",
       "Xác nhận cơ chế chưa định phiên bản",
       "Ngưỡng sức mạnh và tương tác ngọc/phù hiệu"
     ]
