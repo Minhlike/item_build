@@ -17,6 +17,34 @@ PARITY_TEST_LINEUPS: tuple[tuple[str, list[str]], ...] = (
     ("partial_3_heroes", ["florentino", "tulen", "hayate"]),
 )
 
+ITEM_COLOR_HEX: dict[str, tuple[str, str]] = {
+    "do": ("#E53935", "#991B1B"),
+    "lam": ("#1E88E5", "#0D47A1"),
+    "luc": ("#22C55E", "#166534"),
+    "xanh-ngoc": ("#14B8A6", "#0F766E"),
+    "vang": ("#FACC15", "#A16207"),
+    "cam": ("#FB923C", "#C2410C"),
+    "tim": ("#A855F7", "#6B21A8"),
+    "hong": ("#EC4899", "#9D174D"),
+    "xam": ("#9CA3AF", "#4B5563"),
+    "🔴": ("#E53935", "#991B1B"),
+    "🔵": ("#1E88E5", "#0D47A1"),
+    "🟢": ("#22C55E", "#166534"),
+    "🟡": ("#FACC15", "#A16207"),
+    "🟠": ("#FB923C", "#C2410C"),
+    "🟣": ("#A855F7", "#6B21A8"),
+    "⚪": ("#D1D5DB", "#4B5563"),
+}
+
+
+def resolve_item_hex(controller: GuiController, item_id: str, dot: str) -> tuple[str, str]:
+    """Resolve (fill_hex, outline_hex) without using Unicode color emojis."""
+    shortlist = controller.engine.knowledge.thane_pack.get("shortlist", {})
+    icon_color = shortlist.get(item_id, {}).get("icon_reference", {}).get("color")
+    if isinstance(icon_color, str) and icon_color in ITEM_COLOR_HEX:
+        return ITEM_COLOR_HEX[icon_color]
+    return ITEM_COLOR_HEX.get(dot, ("#D1D5DB", "#4B5563"))
+
 
 def resolve_bundle_root() -> Path:
     """Resolve packaged data root cleanly both inside PyInstaller EXE and from source."""
@@ -64,7 +92,7 @@ def run_parity_export(bundle_root: Path, out_path: Path) -> int:
     return 0
 
 
-def launch_beta_desktop(bundle_root: Path) -> int:
+def launch_beta_desktop(bundle_root: Path, *, initial_query: str | None = None) -> int:
     """Launch standalone Vietnamese Desktop GUI (Beta v1.0, offline, Pure Optimizer default)."""
     import tkinter as tk
     from tkinter import ttk
@@ -74,8 +102,8 @@ def launch_beta_desktop(bundle_root: Path) -> int:
 
     win = tk.Tk()
     win.title("Thane Intelligence Engine v1.0 Beta — Thane SP (Offline)")
-    win.geometry("780x700")
-    win.minsize(660, 560)
+    win.geometry("800x740")
+    win.minsize(680, 600)
 
     ico_path = bundle_root / "packaging" / "thane_icon.ico"
     if ico_path.exists():
@@ -84,10 +112,11 @@ def launch_beta_desktop(bundle_root: Path) -> int:
         except Exception:
             pass
 
+    frame_bg = ttk.Style().lookup("TFrame", "background") or win.cget("bg")
+
     main = ttk.Frame(win, padding=12)
     main.pack(fill=tk.BOTH, expand=True)
 
-    # Beta & uncalibrated disclaimer banner
     banner = tk.Label(
         main,
         text=(
@@ -156,8 +185,22 @@ def launch_beta_desktop(bundle_root: Path) -> int:
     status_lbl = ttk.Label(main, textvariable=status_var, foreground="#1f4e79", font=("Segoe UI", 10, "bold"))
     status_lbl.pack(anchor=tk.W, pady=(2, 4))
 
-    output_box = tk.Text(main, wrap=tk.WORD, font=("Segoe UI", 10), height=20, state=tk.DISABLED)
+    build_frame = ttk.LabelFrame(main, text="TRANG BỊ THEO THỨ TỰ MUA (MÀU NHẬN DIỆN 16 PX)", padding=6)
+    build_frame.pack(fill=tk.X, pady=(0, 6))
+    empty_build_lbl = ttk.Label(build_frame, text="Chưa có khuyến nghị. Nhập đội hình địch và nhấn Enter.", foreground="#555555")
+    empty_build_lbl.pack(anchor=tk.W)
+
+    output_box = tk.Text(main, wrap=tk.WORD, font=("Segoe UI", 10), height=14, state=tk.DISABLED)
     output_box.pack(fill=tk.BOTH, expand=True)
+
+    def _clear_results(message: str = "Chưa có khuyến nghị hợp lệ.") -> None:
+        controller.last_response = None
+        for child in build_frame.winfo_children():
+            child.destroy()
+        ttk.Label(build_frame, text=message, foreground="#666666").pack(anchor=tk.W)
+        output_box.configure(state=tk.NORMAL)
+        output_box.delete("1.0", tk.END)
+        output_box.configure(state=tk.DISABLED)
 
     def _render(preset_id: str | None = None) -> None:
         resp, err = controller.submit(
@@ -171,18 +214,39 @@ def launch_beta_desktop(bundle_root: Path) -> int:
             preset=preset_id,
         )
         if err or resp is None:
+            _clear_results("Dữ liệu nhập không hợp lệ — đã xóa kết quả cũ.")
             status_lbl.configure(foreground="#b00020")
             status_var.set(f"Lỗi: {err}")
             return
+
+        for child in build_frame.winfo_children():
+            child.destroy()
+
+        for it in resp.items:
+            row = tk.Frame(build_frame, bg=frame_bg)
+            row.pack(fill=tk.X, pady=1)
+            fill_hex, outline_hex = resolve_item_hex(controller, it.id, it.dot)
+            dot_canvas = tk.Canvas(row, width=20, height=20, highlightthickness=0, bd=0, bg=frame_bg)
+            dot_canvas.pack(side=tk.LEFT, padx=(2, 8))
+            dot_canvas.create_oval(2, 2, 18, 18, fill=fill_hex, outline=outline_hex, width=1.5)
+
+            price_str = f" ({it.price}g)" if it.price else " (chưa rõ giá)"
+            tk.Label(
+                row,
+                text=f"{it.slot}. {it.name}{price_str}",
+                font=("Segoe UI", 10, "bold" if it.slot <= 4 else "normal"),
+                bg=frame_bg,
+                fg="#111827",
+                anchor=tk.W,
+            ).pack(side=tk.LEFT, fill=tk.X)
+
         view = controller.format_view(
             resp, fast_draft=fast_var.get(), explain=explain_var.get() or (not fast_var.get())
         )
         status_lbl.configure(foreground="#1b5e20")
         status_var.set(view["header"])
         body = (
-            "TRANG BỊ THEO THỨ TỰ:\n"
-            + "\n".join(view["build_lines"])
-            + f"\n\nPHÉP BỔ TRỢ: {view['spell']}"
+            f"PHÉP BỔ TRỢ: {view['spell']}"
             + f"\n\nPHÙ HIỆU:\n{view['enchantments']}"
             + f"\n\nNGỌC:\n{view['runes']}"
             + f"\n\nCHIẾN THUẬT ({len(view['tactic'].split())} từ):\n{view['tactic']}"
@@ -249,6 +313,10 @@ def launch_beta_desktop(bundle_root: Path) -> int:
     sug_list.bind("<Return>", _pick_suggestion)
     sug_list.bind("<Double-Button-1>", _pick_suggestion)
 
+    if initial_query:
+        entry_var.set(initial_query)
+        _render()
+
     win.after(120, lambda: (win.lift(), entry.focus_force()))
     win.mainloop()
     return 0
@@ -257,11 +325,12 @@ def launch_beta_desktop(bundle_root: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Thane Intelligence Engine v1.0 Beta Desktop")
     parser.add_argument("--parity-out", type=Path, default=None, help="Run headless offline parity export to JSON")
+    parser.add_argument("--initial-query", type=str, default=None, help="Pre-populate and render query on startup")
     args = parser.parse_args(argv)
     bundle_root = resolve_bundle_root()
     if args.parity_out is not None:
         return run_parity_export(bundle_root, args.parity_out)
-    return launch_beta_desktop(bundle_root)
+    return launch_beta_desktop(bundle_root, initial_query=args.initial_query)
 
 
 if __name__ == "__main__":
