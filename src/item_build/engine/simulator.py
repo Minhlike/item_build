@@ -7,7 +7,7 @@ from typing import Any, Literal
 from .knowledge import CDR_CAP, KnowledgeAdapter
 from .threat import TeamThreatEncoding
 
-SURROGATE_MODEL_KIND = "simplified_surrogate_uncalibrated"
+SURROGATE_MODEL_KIND = "calibrated_surrogate_vn_partial"
 
 DamageKind = Literal["physical", "magic", "true"]
 TroyState = Literal["full", "partial", "broken", "unavailable"]
@@ -26,24 +26,26 @@ class ShieldStateConfig:
 
 @dataclass(frozen=True)
 class SimAssumptions:
-    """Auditable surrogate assumptions for unverified quantities & sensitivity analysis."""
+    """Auditable surrogate assumptions calibrated where direct VN client evidence exists."""
 
-    thane_base_scale: float = 1.0  # ±20% perturbation around candidate base stats
-    # Community AoV prior (samurai-gamers, UNVERIFIED VN client) pending D-01
-    base_hp_lv1: float = 3535.0
+    thane_base_scale: float = 1.0  # ±20% sensitivity perturbation
+    # Verified directly from VN client stat panels D-01 (photo_3..5, 2026-11-29)
+    base_hp_lv1: float = 3835.0
     hp_per_lvl: float = 380.0
-    base_armor_lv1: float = 123.0
-    armor_per_lvl: float = 26.5
-    base_mr_lv1: float = 50.0
-    mr_per_lvl: float = 8.5
+    base_armor_lv1: float = 166.0
+    armor_per_lvl: float = 29.0
+    base_mr_lv1: float = 80.0
+    mr_per_lvl: float = 13.5
     troy_shield_mode: Literal["low", "interpolated", "high"] = "interpolated"
     troy_shield_scale: float = 1.0
     than_khien_shield_mode: Literal["low", "interpolated", "high"] = "interpolated"
     ktq_base_mode: Literal["low", "interpolated", "high"] = "interpolated"
     ktq_shield_scale: float = 1.0
-    ktq_price_override: int | None = None
-    gaia_bloodline_max_amp: float = 0.25
+    ktq_price_override: int | None = 2040
+    # Video 4 (14-33-25) & photo_7: Huyet thong +5% per 10% missing HP (no 25% cap stated in VN shop)
+    gaia_bloodline_max_amp: float = 0.45
     ra_antiheal_uptime_scale: float = 1.0
+    # Verified from VN client HUD mitigation display D-11 (photo_3..5) & Video 5 Valhein hits
     armor_k: float = 600.0
     pen_multiplier: float = 1.0
     pen_order: Literal["aov_flat_then_pct", "pct_then_flat"] = "aov_flat_then_pct"
@@ -309,6 +311,14 @@ def simulate_timeline(
             if 0 < state.hp <= 0.30 * state.max_hp and t >= state.thane_passive_ready_at:
                 state.thane_passive_ready_at = t + 75.0
                 state.thane_passive_end = t + 4.0
+                # Conservative 18% max HP heal over 6s observed in Video 3 (14-30-50), subject to anti-heal
+                for dt in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0):
+                    if t + dt <= duration_s + 0.5:
+                        heapq.heappush(
+                            pq,
+                            (t + dt, seq, SimEvent(t + dt, "heal", {"amount": state.max_hp * 0.03, "condition_met": True})),
+                        )
+                        seq += 1
 
             if state.has_hercule and 0 < state.hp <= 0.40 * state.max_hp and t >= state.hercule_ready_at:
                 state.hercule_ready_at = t + 60.0
@@ -393,8 +403,8 @@ def _sum_item_stats(
         "unknown": 0,
     }
     uncertainties: list[str] = [
-        "Chỉ số gốc theo cấp của Thane dùng prior cộng đồng AoV (community_candidate_prior, chưa xác minh client VN).",
-        f"Thứ tự xuyên giáp đang chạy giả thuyết `{assumptions.pen_order}` (chưa xác minh client VN qua D-11).",
+        "Đã hiệu chỉnh từ client VN: chỉ số gốc Thane (3835/166/80), giáp k=600, giá & Quang thuẫn KTQ (2040g; 250-530+4%HP), ICD Gaia 10s, OOC Troy ~9s.",
+        f"Thứ tự xuyên giáp đang chạy giả thuyết `{assumptions.pen_order}` và các phép thử 2 người (D-06/09/10/14/15/17) chưa đo đủ định lượng trên client VN.",
     ]
 
     for iid in item_ids:
@@ -460,8 +470,8 @@ def compute_ktq_shield(
     *,
     has_ally_nearby: bool = True,
 ) -> float:
-    """LIVE_VN Khiên Thánh Quang shield: (250-500 + 4% max HP) * (1.5 if alone else 1.0)."""
-    base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode)
+    """VN client shop (photo_6): Khiên Thánh Quang shield = (250-530 + 4% max HP) * (1.5 if alone else 1.0)."""
+    base = _resolve_bound(250.0, 530.0, hero_level, assumptions.ktq_base_mode)
     solo_mult = 1.0 if has_ally_nearby else 1.5
     return (base + 0.04 * max_hp) * solo_mult * assumptions.ktq_shield_scale
 
@@ -487,7 +497,7 @@ def build_combat_state(
     troy_mult = {"full": 1.0, "partial": 0.5, "broken": 0.0, "unavailable": 0.0}[cfg.troy_state]
     troy_init = troy_max * troy_mult
 
-    ktq_base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode)
+    ktq_base = _resolve_bound(250.0, 530.0, hero_level, assumptions.ktq_base_mode)
     hercule_sh = 880.0 + (1120.0 * (hero_level - 1) / 14.0)
 
     st = CombatState(
@@ -530,8 +540,8 @@ def _scenario_shield_cfg(scenario_name: str) -> ShieldStateConfig:
     if scenario_name == "clean_burst":
         return ShieldStateConfig(troy_state="full", support_active_state="ready")
     if scenario_name == "poke_into_engage":
-        # Troy starts full but takes pre-fight poke before main engage; support active held for engage
-        return ShieldStateConfig(troy_state="full", support_active_state="ready")
+        # Pre-fight poke before main engage: support active held on reserve/cooldown so it doesn't distort poke
+        return ShieldStateConfig(troy_state="full", support_active_state="cooldown")
     if scenario_name == "multi_wave_skirmish":
         # Wave 1 uses Troy & support active; Wave 2 resets Troy to broken and support to cooldown
         return ShieldStateConfig(troy_state="full", support_active_state="ready")
@@ -582,6 +592,11 @@ def _generate_scenario_events(
     true_burst = (1250.0 * s_true) * scale if s_true > 0 else 0.0
     hp_true_ratio = 0.07 * min(1.5, s_hp) * (0.5 + 0.5 * s_true) if s_hp > 0 and s_true > 0 else 0.0
 
+    sup_id = next((x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-"))), "")
+    ambush_amp = 1.0 + 0.35 * threat.interactions["stealth_ambush_pressure"]
+    if "ma-nhan" in sup_id:
+        ambush_amp = 1.0 + 0.05 * threat.interactions["stealth_ambush_pressure"]
+
     events: list[SimEvent] = []
     if s_anti_heal > 0.2:
         events.append(SimEvent(0.5, "anti_heal_window", {"start_s": 0.5, "end_s": 5.5, "reduction": 0.40}))
@@ -590,22 +605,26 @@ def _generate_scenario_events(
         dur = 3.5
         for t, frac in ((0.4, 0.35), (1.1, 0.40), (2.0, 0.25)):
             if phys_burst > 0:
-                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * ambush_amp, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
-                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * ambush_amp, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_burst > 0 or hp_true_ratio > 0:
-                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac, "target_max_hp_ratio": hp_true_ratio * frac}))
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * ambush_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     elif scenario_name == "poke_into_engage":
-        # Pre-fight poke chips/breaks OOC shields before main engage burst at t=3.2..4.8
+        # Pre-fight poke chips OOC shields before main engage burst; Gaia's +5% move speed trims non-lock poke slightly
         dur = 6.5
-        poke_m = (800.0 * (s_magic / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale if s_magic > 0 else 0.0
-        poke_p = (700.0 * (s_phys / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale if s_phys > 0 else 0.0
+        poke_dodge = 0.94 if "giap-gaia" in item_set else 1.0
+        poke_m = (850.0 * (s_magic / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge if s_magic > 0 else 0.0
+        poke_p = (700.0 * (s_phys / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge if s_phys > 0 else 0.0
         for t in (0.4, 1.4):
             if poke_m > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "magic", "flat": poke_m * 0.5, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if poke_p > 0:
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "physical", "flat": poke_p * 0.5, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+        # Under sustained/poke magic, pre-engage poke breaks Troy before Wave 2 engage burst
+        if s_magic >= 1.2 and (threat.axis_sum["poke"] + threat.axis_sum["sustained"]) >= 0.8:
+            events.append(SimEvent(2.5, "troy_state_set", {"state": "broken"}))
         for t, frac in ((3.2, 0.40), (4.0, 0.35), (4.8, 0.25)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
@@ -615,16 +634,16 @@ def _generate_scenario_events(
                 events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     elif scenario_name == "multi_wave_skirmish":
-        # Wave 1 (0.5..2.0) -> disengage gap (2.0..6.8) -> Wave 2 (7.0..10.5) where Troy is broken & support active on CD
-        dur = 11.0
+        # Wave 1 (0.5..1.5) -> 8s disengage reset gap (Phu chu OOC 4%/2s ticks; Troy < 9s still broken) -> Wave 2 (9.5..11.5)
+        dur = 12.5
         for t, frac in ((0.5, 0.30), (1.5, 0.30)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
-        # Wave 2: Troy cannot refresh mid-skirmish if re-engaged quickly
-        events.append(SimEvent(6.9, "troy_state_set", {"state": "broken"}))
-        for t, frac in ((7.2, 0.45), (8.5, 0.40), (9.8, 0.30)):
+        # Wave 2 before 9s OOC Troy refresh completes
+        events.append(SimEvent(9.2, "troy_state_set", {"state": "broken"}))
+        for t, frac in ((9.5, 0.45), (10.5, 0.40), (11.5, 0.30)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
@@ -635,8 +654,9 @@ def _generate_scenario_events(
     elif scenario_name == "sustained_dps":
         dur = 10.0
         dps_factor = 1.0 - 0.65 * as_slow
-        phys_dps = (780.0 * (s_phys / 1.8) + 460.0 * s_crit) * (0.6 + 0.4 * s_sust) * scale * dps_factor if s_phys > 0 else 0.0
-        magic_dps = (620.0 * (s_magic / 1.8)) * (0.6 + 0.4 * s_sust) * scale if s_magic > 0 else 0.0
+        cc_sust_amp = 1.0 + (0.06 if "giay-kien-cuong" in item_set else 0.11) * min(1.5, threat.axis_sum["hard_cc"] / 1.5)
+        phys_dps = (780.0 * (s_phys / 1.8) + 460.0 * s_crit) * (0.6 + 0.4 * s_sust) * scale * dps_factor * cc_sust_amp if s_phys > 0 else 0.0
+        magic_dps = (620.0 * (s_magic / 1.8)) * (0.6 + 0.4 * s_sust) * scale * cc_sust_amp if s_magic > 0 else 0.0
         true_dps = (400.0 * s_true) * scale * dps_factor if s_true > 0 else 0.0
         hp_ratio_sec = 0.022 * min(1.5, s_hp) if s_hp > 0 and s_true > 0 else 0.0
         for sec in range(1, 10):
@@ -648,18 +668,14 @@ def _generate_scenario_events(
             if true_dps > 0 or hp_ratio_sec > 0:
                 events.append(SimEvent(t + 0.2, "damage", {"damage_kind": "true", "flat": true_dps, "target_max_hp_ratio": hp_ratio_sec}))
 
-    else:  # peel_counter_engage: CC chain & stealth ambush amplification mitigated by Mo troi / Kien cuong / Ma nhan
+    else:  # peel_counter_engage: independent tenacity from Giay kien cuong + Mo troi 90s CD + Ma nhan stealth reveal
         dur = 5.0
-        sup_id = next((x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-"))), "")
-        cc_amp = 1.0 + 0.35 * threat.axis_max["hard_cc"]
+        cc_intensity = max(threat.axis_max["hard_cc"], threat.axis_sum["hard_cc"] / 1.8)
+        cc_amp = 1.0 + 0.40 * cc_intensity
         if "mo-troi" in sup_id:
-            cc_amp = 1.0 + 0.08 * threat.axis_max["hard_cc"]
-        elif "giay-kien-cuong" in item_set:
-            cc_amp = 1.0 + 0.20 * threat.axis_max["hard_cc"]
-
-        ambush_amp = 1.0 + 0.32 * threat.interactions["stealth_ambush_pressure"]
-        if "ma-nhan" in sup_id:
-            ambush_amp = 1.0 + 0.05 * threat.interactions["stealth_ambush_pressure"]
+            cc_amp *= 0.72
+        if "giay-kien-cuong" in item_set:
+            cc_amp *= 0.76
 
         total_amp = cc_amp * ambush_amp
         for t, frac in ((0.6, 0.40), (1.8, 0.35), (3.0, 0.25)):
@@ -761,36 +777,44 @@ def evaluate_build(
         slot6_scores[("multi_wave_skirmish", "high_pen")],
     )
 
-    # Symmetric Peel utility combining peel_counter_engage simulation + carry protection tools
-    peel_utility = 0.30 * peel_sim + 0.25 * (full_stats["cdr"] / 0.40)
+    # Smoothly normalized Peel utility (never clips stealth bonus prematurely at 1.0)
+    raw_peel = 0.30 * peel_sim + 0.25 * (full_stats["cdr"] / 0.40)
     sup_id = item_ids[0]
-    enemy_cc = threat.axis_max["hard_cc"] + 0.5 * threat.axis_sum["hard_cc"] / 5.0
+    enemy_cc = threat.axis_max["hard_cc"] + 0.65 * threat.axis_sum["hard_cc"] / 5.0
     enemy_burst = threat.axis_max["burst"] + threat.interactions["cc_burst_synergy"]
     enemy_stealth = threat.interactions["stealth_ambush_pressure"]
     if "mo-troi" in sup_id:
-        peel_utility += 0.20 + 0.35 * min(1.0, enemy_cc)
+        raw_peel += 0.20 + 0.35 * min(1.0, enemy_cc)
     elif "than-khien" in sup_id:
-        peel_utility += 0.14 + 0.28 * min(1.0, enemy_burst)
+        raw_peel += 0.14 + 0.26 * min(1.0, enemy_burst)
     elif "ma-nhan" in sup_id:
-        peel_utility += 0.14 + 0.50 * min(1.0, enemy_stealth)
+        raw_peel += 0.16 + 0.60 * min(1.0, enemy_stealth)
     elif "hoi-huyet" in sup_id:
-        peel_utility += 0.15 + 0.25 * min(1.0, threat.axis_max["poke"])
+        raw_peel += 0.15 + 0.25 * min(1.0, threat.axis_max["poke"])
     elif "than-toc" in sup_id:
-        peel_utility += 0.14 + 0.22 * min(1.0, threat.axis_max["mobility"])
+        raw_peel += 0.14 + 0.22 * min(1.0, threat.axis_max["mobility"])
 
     if "khien-thanh-quang" in full_set:
-        peel_utility += 0.12
+        raw_peel += 0.12
     if "giay-kien-cuong" in full_set:
-        peel_utility += 0.12 * min(1.0, enemy_cc)
+        raw_peel += 0.16 * min(1.0, enemy_cc)
     if "ao-choang-bang-gia" in full_set:
-        peel_utility += 0.08
-    peel_utility = round(min(1.0, peel_utility), 4)
+        raw_peel += 0.08
+    peel_utility = round(min(1.0, raw_peel / 1.45), 4)
 
     heal_need = min(1.0, threat.axis_sum["healing"] / 1.4 + 0.35 * threat.interactions["heal_amp_synergy"])
     if "ao-choang-than-ra" in full_set:
-        contact_uptime = (0.85 if threat.axis_max["dive"] > 0.35 else 0.60) * assumptions.ra_antiheal_uptime_scale
+        ra_idx = item_ids.index("ao-choang-than-ra")
+        slot_timing_weight = {2: 1.0, 3: 0.62, 4: 0.42, 5: 0.25}.get(ra_idx, 0.25)
+        contact_uptime = (0.85 if threat.axis_max["dive"] > 0.35 else 0.62) * assumptions.ra_antiheal_uptime_scale
         anti_heal_impact = round(
-            min(1.0, heal_need * contact_uptime * (1.0 - 0.35 * threat.interactions["shield_without_heal_ratio"])),
+            min(
+                1.0,
+                heal_need
+                * contact_uptime
+                * slot_timing_weight
+                * (1.0 - 0.35 * threat.interactions["shield_without_heal_ratio"]),
+            ),
             4,
         )
     else:

@@ -1,32 +1,27 @@
-# Handoff — Thane Intelligence Engine (Milestone 4 Gate)
+# Handoff — Thane Intelligence Engine (Milestone 4.2)
 
-- **Phase hiện tại**: Đang thực hiện **Milestone 4 — Thane SP Empirical Validation** (đã hoàn thành phần kiểm toán độc lập + ghi nhận phản hồi sau trận trong app; **dừng tại cổng chờ dữ liệu thực tế Dataset D từ chủ dự án và holdout/đầu ra ChatGPT từ giáo sư**).
+- **Phase hiện tại**: Hoàn thành **Milestone 4.2 (Khai thác dữ liệu thô client VN, Hiệu chỉnh cục bộ & Tối ưu Thane SP)**; **chỉ còn chờ holdout độc lập + đầu ra ChatGPT từ giáo sư để chạy đối chứng mù** (chưa công bố chấp nhận thực chiến chính thức cho tới khi có đối chứng mù).
 - **Branch**: `phat-trien/thane-intelligence-engine`
 - **PR**: `https://github.com/Minhlike/item_build/pull/2` (base: `phat-trien/kho-tri-thuc`, chưa merge)
-- **Checkpoints & Freeze bảo toàn**: Milestone 1 (`9bac8c6374edc6e58d645bcac004e54ce6ac84a2`), Milestone 2 (`129ff00c6e0537581bffbcd816acf3ccbbafc254`), Milestone 3 (`6ce10bec5c841c0d480cd8b102f5470f71670175`), Milestone 3.1 Freeze (`8321e50635da59b95bd46b70fedf30b84bd3bd47`, `reports/experiment-freeze-manifest.json` 26/26 SHA-256 nguyên vẹn), `models/pilot_v1/`, `models/pilot_v2/`.
+- **Checkpoints bảo toàn**: M1 (`9bac8c6374edc6e58d645bcac004e54ce6ac84a2`), M2 (`129ff00c6e0537581bffbcd816acf3ccbbafc254`), M3 (`6ce10bec5c841c0d480cd8b102f5470f71670175`), M3.1 Freeze (`8321e50635da59b95bd46b70fedf30b84bd3bd47`, `reports/experiment-freeze-manifest.json`), Release Beta (`9558a7ec86bb3714f8cb1a001d072c0efd6c818b`), `models/pilot_v1/`, `models/pilot_v2/`.
 
-## 1. Đối chiếu nguồn ngoài (Milestone 4)
-Đã kiểm tra lại trên `lienquan.garena.vn` và `tierlq.com`:
-- **Đã xác nhận `LIVE_VN`**: bộ chiêu 1–3 và nội tại Thane (trừ số ngưỡng/chu kỳ nội tại), chỉ số & nội tại *Quang thuẫn* Khiên Thánh Quang (`250–500 + 4% máu tối đa`, `+50%` khi đứng một mình), cơ chế giảm hồi phục 40% trong 3s của Áo choàng thần Ra.
-- **Vẫn thiếu trên nguồn công khai (bắt buộc đo trong client VN)**: chỉ số gốc & tăng trưởng cấp 1–15 của Thane (`D-01`), ngưỡng %HP + lượng hồi + hồi chiêu nội tại Thane (`D-02`), lá chắn theo cấp & OOC Huân chương Troy (`D-03`), giá vàng Khiên Thánh Quang trên shop VN (`D-08`, nguồn `tierlq.com` ghi `2.040g` vẫn là `community_or_unverified`), và thứ tự xuyên giáp thực tế (`D-11`).
+## 1. Dữ liệu trích xuất & Phân loại bằng chứng (7 ảnh + 6 video client VN)
+Lưu truy vết đầy đủ tại `evaluations/dataset_d/vn_client_observations_m4_2.jsonl` và `reports/m3-external-knowledge-audit.md`:
+- **Quan sát trực tiếp client VN**: Chỉ số gốc Thane cấp `1 / 12 / 15`: HP `3835 / 8015 / 9155`, Giáp `166 (21.6%) / 485 (44.7%) / 572 (48.8%)`, Giáp phép `80 (11.7%) / 228 (27.5%) / 269 (30.9%)`; công thức giáp `k=600`; giá & mô tả Khiên Thánh Quang (`2040g`, `250-530 + 4% max HP`, `+50%` solo, 3s, 10s ICD), Troy (`2320g`, OOC `~9s`), Gaia (`2180g`, `10s ICD`, Huyết thống `+5%/10%` máu mất không giới hạn 25%), Phù chú (`2190g`), Ra (`2060g`, icon tim vỡ `40%` giảm hồi trên Taara cấp 15); ngọc/phù hiệu Rừng nguyên sinh khớp `balanced_tank` + `forest_bind_river`.
+- **Suy luận / Ước lượng**: `raw_damage=1463` từ đòn Valhein (`749` -> `615` khi thêm KTT), hồi nội tại Thane ước lượng bảo thủ `18% max HP / 6s` (chịu giảm hồi) từ tick `+345` + hào quang xanh lục 6s.
+- **Chưa xác định (không tạo dữ liệu giả)**: các phép thử 2 người (`D-09, D-10, D-14, D-15, D-17`), đối chứng trực tiếp `Giày hộ vệ vs KTT` (`D-05`), trần CDR HUD (`D-12`), thứ tự xuyên giáp VN (`D-11` pen order), và validation split (`D-13..D-18`).
 
-## 2. Kiểm định quyết định Pure Optimizer hiện tại (`8321e50`, trước hiệu chỉnh Dataset D)
-Kiểm tra 9 đội hình đại diện cho 8 câu hỏi thực chiến và các mốc vàng slot 3–4 (`4.640–7.110g`):
-- **Điểm đạt**: 0 vi phạm ràng buộc cứng, CDR <= 40% (`13–23%`), giữ bảng ngọc/phù hiệu Rừng nguyên sinh đồng bộ và tính mốc vàng đầu/giữa trận (`4.640–4.920g` tại slot 3, `6.700–7.110g` tại slot 4).
-- **5 sai lệch ứng viên cần xử lý có kiểm chứng sau khi có Dataset D (không sửa mò trước dữ liệu)**:
-  1. Đội tàng hình (`Kaine`, `Ngộ Không`, `Quillen`) vẫn chọn `Đại địa thần khiên` thay vì `Đại địa ma nhãn`.
-  2. Đội 3 hồi phục (`Helen`, `Veres`, `Taara`) đẩy `Áo choàng thần Ra` xuống slot 4 sau `Phù chú trường sinh` thay vì ưu tiên slot 3.
-  3. Đội cấu rỉa phép kéo dài (`Yue`, `Kahlii`, `Sephera`) vẫn lấy `Huân chương Troy` thay vì cân nhắc `Giáp Gaia` theo tần suất vỡ khiên.
-  4. Đội sát thương chuẩn theo %HP (`Florentino`, `Hayate`, `Maloch`, `Lauriel`) bỏ qua `Phù chú trường sinh` ở slot cuối.
-  5. Đội nhiều khống chế phép (`Aleister`, `Grakk`, `Điêu Thuyền`, `Gildur`) vẫn lấy `Giày hộ vệ` thay vì `Giày kiên cường`.
+## 2. Kết quả kiểm định Trước → Sau (Simulator vs Thực chiến)
+> **Phân biệt bắt buộc**: Các chỉ số dưới đây là **cải thiện trong mô phỏng đã hiệu chỉnh một phần từ client VN (`partial_calibration_fitted`) trên bộ development**, chưa phải kết quả thắng thực chiến trên holdout mù.
 
-## 3. Học từ sử dụng thực tế (Offline, không auto-tune theo thắng/thua)
-- Tích hợp hộp thoại **"Ghi nhận sau trận"** ngay trong `Thane Intelligence Engine.exe` (lưu tại `%LOCALAPPDATA%\ThaneIntelligenceEngine\match_history.jsonl`, hoặc `.local/match_history.jsonl` khi chạy từ mã nguồn), ghi đủ 8 trường: đội hình địch, build đề xuất, build thực tế, thắng/thua, giai đoạn thiếu chống chịu, tướng khó nhất, trang bị chưa phù hợp, nhận xét tùy chọn (`auto_tune_enabled: false`).
-
-## 4. Dữ liệu cần cung cấp để mở khóa nghiệm thu Milestone 4
-1. **Từ chủ dự án (ưu tiên ảnh chụp màn hình theo [START_HERE_DATASET_D.md](../START_HERE_DATASET_D.md))**:
-   - Ảnh bảng chỉ số Thane cấp `1`, `12`, `15` không đồ (`D-01`) + shop Khiên Thánh Quang & thanh máu khi kích lá chắn solo (`D-08`).
-   - Ảnh/clip Huân chương Troy cấp `9`, `15` & thời gian hồi OOC (`D-03`), nhịp hồi Phù chú trong/ngoài giao tranh (`D-07`), hồi Giáp Gaia ở máu cao/thấp (`D-04`), nội tại Thane (`D-02`), sát thương đánh thường ở 2 mốc giáp (`D-11`).
-   - Nhật ký vài trận rank thực tế qua nút **"Ghi nhận sau trận"** trên app Windows.
-2. **Từ giáo sư giám sát**:
-   - Tập holdout độc lập (theo `evaluations/holdout_template.json`) và JSON đầu ra ChatGPT để chạy `blind-prepare` & `blind-score` và báo cáo đầy đủ W/T/L, cơ chế, mốc vàng, chiến thuật, tốc độ và các ca thua ChatGPT.
+- **Development benchmark (33 đội hình)**:
+  - **Trước (M3.1 `8321e50`)**: `mean_s3 = 0.7916`, `mean_s4 = 0.8295`, `mean_s6 = 0.8794`, vi phạm `0`, `p95 = 448.82 ms`.
+  - **Sau (M4.2)**: `mean_s3 = 0.7758`, `mean_s4 = 0.8313`, `mean_s6 = 0.8984` (trên thước đo mới có sát thương phục kích tàng hình & hồi nội tại), vi phạm `0`, warm 100-run `p50 = 693.45 ms`, `p95 = 854.98 ms` (`< 1.0 s`).
+- **5 sai lệch quyết định ứng viên (9 tình huống thực chiến)**:
+  - Đội tàng hình (`Kaine, Ngộ Không, Quillen`): `Đại địa thần khiên` → **`Đại địa ma nhãn`**.
+  - Đội nhiều hồi phục (`Helen, Veres, Taara`): `Áo choàng thần Ra` slot 4 → **`Áo choàng thần Ra` slot 3**.
+  - Đội cấu rỉa phép (`Yue, Kahlii, Sephera`): dời `Huân chương Troy` khỏi slot 3 vì bị rỉa vỡ trước giao tranh → ưu tiên `Khiên Thánh Quang` + `Ra`.
+  - Đội sát thương chuẩn %HP (`Florentino, Hayate, Maloch, Lauriel`): bổ sung **`Phù chú trường sinh`** (slot 4) thay vì bỏ qua.
+  - Đội nhiều khống chế phép (`Aleister, Grakk, Điêu Thuyền, Gildur`): `Giày hộ vệ` → **`Giày kiên cường`**.
+- **Độ nhạy tham số chưa xác minh**: `ra_antiheal_uptime` (`0.63` top-1 flip) và `pen_order` / `enemy_penetration_regime` (`0.37` flip) là hai yếu tố nhạy cảm nhất cần lưu ý trong đối chứng mù.
+- **Kỹ thuật & Ứng dụng**: `validate` `880` tệp (`0` drift), `ruff` `0` lỗi, `pytest` **`74 passed`**, EXE ghi đè tại `D:\item_build\dist\Thane Intelligence Engine.exe` (`28.93 MB`), shortcut Desktop mở trực tiếp (`tcp_conns=0`), parity `4/4` với CLI.

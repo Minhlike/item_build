@@ -171,17 +171,17 @@ def test_dataset_d_anti_confirmation_bias_and_strict_bounds(tmp_path: Path):
 def test_calibration_ktq_formula_partial_fit_and_validation_pending(tmp_path: Path):
     k = KnowledgeAdapter(ROOT)
 
-    # Verify LIVE_VN KTQ formula: (250-500 + 4% max_hp) * (1.5 solo else 1.0)
+    # Verify VN client shop KTQ formula (photo_6): (250-530 + 4% max_hp) * (1.5 solo else 1.0)
     sh_ally = compute_ktq_shield(15, 10000.0, SimAssumptions(), has_ally_nearby=True)
     sh_solo = compute_ktq_shield(15, 10000.0, SimAssumptions(), has_ally_nearby=False)
-    assert sh_ally == pytest.approx(500.0 + 400.0)
-    assert sh_solo == pytest.approx((500.0 + 400.0) * 1.5)
+    assert sh_ally == pytest.approx(530.0 + 400.0)
+    assert sh_solo == pytest.approx((530.0 + 400.0) * 1.5)
 
     # 1. Partial Dataset D: only D-01 + D-08 observed -> fits subset, NEVER promotes
     partial_rows = [
-        _obs("D-01", condition_id="lv1", hero_level=1, measurements={"max_hp": 3535.0, "armor": 123.0, "magic_defense": 50.0}),
-        _obs("D-01", condition_id="lv15", hero_level=15, measurements={"max_hp": 8855.0, "armor": 494.0, "magic_defense": 169.0}),
-        _obs("D-08", condition_id="solo", hero_level=15, max_hp=10000.0, measurements={"shop_price_gold": 2040.0, "ktq_shield_hp": 1350.0}),
+        _obs("D-01", condition_id="lv1", hero_level=1, measurements={"max_hp": 3835.0, "armor": 166.0, "magic_defense": 80.0}),
+        _obs("D-01", condition_id="lv15", hero_level=15, measurements={"max_hp": 9155.0, "armor": 572.0, "magic_defense": 269.0}),
+        _obs("D-08", condition_id="solo", hero_level=15, max_hp=10000.0, measurements={"shop_price_gold": 2040.0, "ktq_shield_hp": 1395.0}),
     ]
     p_part = _write_jsonl(tmp_path / "partial_cal.jsonl", partial_rows)
     rep_part = calibrate_simulator(p_part, k)

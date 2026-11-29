@@ -154,10 +154,10 @@ def compute_regime_utilities(ev: BuildEvaluation, threat: TeamThreatEncoding) ->
     s_sust = min(1.0, threat.axis_max["sustained"])
 
     midgame_regime = (
-        0.55 * obj["midgame_survival"]
+        0.50 * obj["midgame_survival"]
         + 0.20 * obj["gold_efficiency_mid"]
-        + 0.15 * obj["peel_utility"]
-        + 0.10 * obj["anti_heal_impact"] * s_heal
+        + 0.14 * obj["peel_utility"]
+        + 0.16 * obj["anti_heal_impact"] * s_heal
     )
     burst_regime = (
         0.55 * obj["burst_survival"]
@@ -179,11 +179,11 @@ def compute_regime_utilities(ev: BuildEvaluation, threat: TeamThreatEncoding) ->
     )
     # Enforce anti-greedy slot 3-4 floor: punish builds weak in slot 3
     slot3_floor_penalty = max(0.0, 0.32 - ev.checkpoints["slot_3"].survival_ratio) * 0.8
-    # Penalize severe magic-defense gap in slot 3-4 when enemy has meaningful magic threat
+    # Penalize severe magic-defense gap in slot 3-4 when enemy has meaningful magic threat (lv12 VN Thane base MR=228)
     slot4_mr = ev.checkpoints["slot_4"].total_mr
     magic_gap_penalty = 0.0
-    if threat.axis_sum["magic"] >= 0.75 and slot4_mr < 220.0:
-        magic_gap_penalty = 0.06 * min(1.0, (220.0 - slot4_mr) / 100.0)
+    if threat.axis_sum["magic"] >= 0.85 and slot4_mr < 340.0:
+        magic_gap_penalty = 0.06 * min(1.0, (340.0 - slot4_mr) / 110.0)
 
     return {
         "midgame": round(midgame_regime - slot3_floor_penalty - magic_gap_penalty, 5),
@@ -358,14 +358,15 @@ class ThaneBuildOptimizer:
                 assumptions=assumptions,
             )
             s4_score = (
-                0.60 * ev4.objectives["midgame_survival"]
-                + 0.20 * ev4.objectives["peel_utility"]
-                + 0.20 * ev4.objectives["anti_heal_impact"]
+                0.50 * ev4.objectives["midgame_survival"]
+                + 0.15 * ev4.objectives["worst_case_survival"]
+                + 0.18 * ev4.objectives["peel_utility"]
+                + 0.17 * ev4.objectives["anti_heal_impact"]
             )
             pair_scores.append((s4_score, d3, d4))
 
         pair_scores.sort(key=lambda x: (-x[0], x[1], x[2]))
-        top_pairs = [(d3, d4) for _, d3, d4 in pair_scores[: max(4, beam_width // 2)]]
+        top_pairs = [(d3, d4) for _, d3, d4 in pair_scores[: max(6, beam_width // 2)]]
 
         # Stage 2: Expand top slot 3-4 pairs across candidate Support+Boots and Slots 5-6
         late_priority = {"giap-ho-menh": 3, "phu-chu-truong-sinh": 2}

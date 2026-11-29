@@ -152,8 +152,8 @@ def launch_beta_desktop(bundle_root: Path, *, initial_query: str | None = None) 
     banner = tk.Label(
         main,
         text=(
-            "Phiên bản v1.0 Beta (Offline) • Mặc định: Pure Optimizer (8321e50) • "
-            "Lưu ý: Chưa hiệu chỉnh bằng dữ liệu phòng tập thực tế (Dataset D)."
+            "Phiên bản v1.0 Beta (M4.2 Calibrated • Offline) • Mặc định: Pure Optimizer • "
+            "Đã hiệu chỉnh từ client VN; chờ phép thử 2 người & đối chứng mù."
         ),
         bg="#fff8e1",
         fg="#6d4c00",
@@ -285,7 +285,7 @@ def launch_beta_desktop(bundle_root: Path, *, initial_query: str | None = None) 
         )
         if view["detail"]:
             body += f"\n\nPHÂN TÍCH:\n{view['detail']}"
-        body += "\n\n[Bản Beta v1.0 chưa hiệu chỉnh bằng dữ liệu phòng tập Dataset D]"
+        body += "\n\n[Bản Beta v1.0 (M4.2 Calibrated) — chờ dữ liệu 2 người & đối chứng mù]"
         output_box.configure(state=tk.NORMAL)
         output_box.delete("1.0", tk.END)
         output_box.insert("1.0", body)

@@ -259,8 +259,8 @@ def test_calibration_pipeline_synthetic_fixture_and_rollback(tmp_path: Path):
     rows.append(_make_obs("D-01", condition_id="lv15", hero_level=15, measurements={"max_hp": 9200.0, "armor": 480.0, "magic_defense": 181.0}))
     rows.append(_make_obs("D-03", condition_id="lv1", hero_level=1, measurements={"troy_shield_hp": 460.0, "ooc_refresh_s": 15.0}))
     rows.append(_make_obs("D-03", condition_id="lv15", hero_level=15, measurements={"troy_shield_hp": 1300.0, "ooc_refresh_s": 15.0}))
-    rows.append(_make_obs("D-08", condition_id="ally", hero_level=12, max_hp=9000.0, measurements={"shop_price_gold": 2040.0, "ktq_shield_hp": 446.43 + 360.0}))
-    rows.append(_make_obs("D-08", condition_id="solo", hero_level=12, max_hp=9000.0, measurements={"shop_price_gold": 2040.0, "ktq_shield_hp": (446.43 + 360.0) * 1.5}))
+    rows.append(_make_obs("D-08", condition_id="ally", hero_level=12, max_hp=9000.0, measurements={"shop_price_gold": 2040.0, "ktq_shield_hp": 470.0 + 360.0}))
+    rows.append(_make_obs("D-08", condition_id="solo", hero_level=12, max_hp=9000.0, measurements={"shop_price_gold": 2040.0, "ktq_shield_hp": (470.0 + 360.0) * 1.5}))
     rows.append(_make_obs("D-11", condition_id="low_ar", measurements={"raw_damage": 1000.0, "target_armor": 100.0, "observed_damage": 1000.0 * (500.0 / 600.0)}))
     rows.append(_make_obs("D-11", condition_id="hi_ar", measurements={"raw_damage": 1000.0, "target_armor": 500.0, "observed_damage": 1000.0 * (500.0 / 1000.0)}))
 
