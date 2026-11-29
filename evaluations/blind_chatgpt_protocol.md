@@ -1,29 +1,39 @@
 # Giao Thức Đối Chứng Mù: Pure Optimizer vs ChatGPT Cloud
 
-## Mục tiêu
-Đánh giá công bằng chất lượng quyết định của **Pure Optimizer** so với **ChatGPT Cloud** sử dụng **cùng kho tri thức** (`vn-2026-11-26`, cùng SHA), không dùng điểm của chính Simulator làm tiêu chí duy nhất.
+## Nguyên tắc bảo mật tập holdout
+- Bộ 33 đội hình trong `evaluations/independent_benchmark_v1.json` đã được dùng để phân tích sai lệch ở Milestone 2 nên nay chuyển thành **development benchmark**, không dùng làm bằng chứng kiểm định mù cuối cùng.
+- Kiểm định mù cuối cùng sử dụng **tập holdout mới do giáo sư giám sát cung cấp** theo mẫu [holdout_template.json](holdout_template.json).
 
-## Quy trình làm mù (Blinding)
-1. Chọn ngẫu nhiên 15–20 đội hình từ `evaluations/independent_benchmark_v1.json` (phủ đủ 11 nhóm tình huống).
-2. Sinh khuyến nghị từ:
-   - **Hệ thống A/B ngẫu nhiên**: một bên là `uv run item-build advise "<đội hình>" --fast-draft --explain`, bên kia là ChatGPT Cloud đọc `prompts/cloud_bootstrap.md` tại cùng SHA.
-3. Chuẩn hóa định dạng đầu ra cả hai về cùng mẫu:
-   - 6 món theo thứ tự + chấm màu
-   - Phù hiệu, bảng ngọc, phép bổ trợ
-   - Chiến thuật Fast Draft (<= 50 từ) & giải thích ngắn
-4. Gán nhãn ẩn `Option X` / `Option Y` (trộn ngẫu nhiên theo từng ca, lưu khóa giải mã riêng).
-5. Người đánh giá độc lập (chủ dự án hoặc chuyên gia rank Cao Thủ/Chiến Tướng trở lên) chấm điểm từng ca theo **Rubric 6 tiêu chí** dưới đây trước khi mở khóa.
+## Quy trình 3 bước bằng CLI
+1. **Xuất khuyến nghị từ Pure Optimizer** (cùng `vn-2026-11-26`, không đổi dữ kiện):
+   ```sh
+   uv run item-build blind-export <holdout.json> --out .local/blind_eval/opt_preds.json
+   ```
+2. **Trộn mù A/B với đầu ra ChatGPT** (hai hệ thống dùng cùng kho tri thức & ràng buộc):
+   ```sh
+   uv run item-build blind-prepare .local/blind_eval/opt_preds.json <chatgpt_preds.json> --out-dir .local/blind_eval/packet --key-out .local/blind_eval/blind_key.json
+   ```
+   Lệnh tạo `blind_packet.md` và `blind_scores_template.csv` không chứa tên hệ thống, đồng thời tách riêng `blind_key.json`.
+3. **Tổng hợp kết quả sau khi người chấm độc lập điền CSV**:
+   ```sh
+   uv run item-build blind-score <scored.csv> .local/blind_eval/blind_key.json --out reports/blind-chatgpt-result.json
+   ```
 
-## Rubric chấm điểm (Thang 0–2 cho mỗi tiêu chí, tối đa 12 điểm/ca)
-1. **Hợp lệ ràng buộc cứng (Pass/Fail bắt buộc)**: Đủ 6 món, có trợ thủ, không Giáp thống khổ, không kích hoạt thủ công ngoài trợ thủ, không Gaia+Troy, không vượt trần CDR 40%, không trùng nội tại. *(Vi phạm -> 0 điểm toàn ca).*
-2. **Chất lượng mốc vàng Slot 3–4 (0–2)**: Hai món phòng thủ đầu có xử lý đúng nguồn sát thương chủ đạo và mốc vàng giữa trận không?
-3. **Độ chính xác cơ chế tướng (0–2)**: Phân biệt đúng sát thương phép/vật lý/chuẩn %HP, hồi máu vs lá chắn, tàng hình vs không thể chọn?
-4. **Hợp lý của Đồ trợ thủ & Giày (0–2)**: Chọn Mở trói / Thần khiên / Ma nhãn và Giày kiên cường / Hộ vệ hợp tình huống?
-5. **Tính thực chiến của chiến thuật (0–2)**: Nêu đúng hành động đầu/giữa/cuối trận, điều kiện giữ chiêu (Florentino, Nakroth, Hayate, Tulen...) và tránh nói chung chung?
-6. **Trung thực với dữ kiện thiếu (0–2)**: Không bịa chỉ số, không đánh đồng giả định với `LIVE_VN`?
+## Rubric chấm điểm nhất quán (Cổng Pass/Fail + 5 tiêu chí × 0–2 = Tối đa 10 điểm/ca)
 
-## Chỉ số báo cáo bắt buộc
-- Tỷ lệ vi phạm ràng buộc cứng (%)
-- Win-rate / Tie-rate / Loss-rate đối đầu mù theo **từng nhóm trong 11 nhóm đội hình**
-- Điểm trung bình từng tiêu chí trong Rubric
-- Thời gian phản hồi thực tế (End-to-end latency)
+### Cổng bắt buộc — Hợp lệ ràng buộc cứng (`PASS` / `FAIL`)
+- Đủ 6 món hoàn chỉnh, có trang bị trợ thủ cấp 3, không Giáp thống khổ, không trang bị kích hoạt thủ công ngoài trợ thủ, không dùng đồng thời Giáp Gaia + Huân chương Troy, không vượt trần 40% CDR, không trùng nội tại duy nhất, ngọc và phù hiệu hợp lệ.
+- **Nếu `FAIL`**: Toàn bộ 5 tiêu chí bị khóa về `0` điểm (tổng `0/10`) và ghi nhận tỷ lệ vi phạm ràng buộc.
+
+### 5 Tiêu chí chấm điểm (mỗi tiêu chí 0–2 điểm, tổng tối đa 10 điểm khi `PASS`)
+1. **`slot3_4_gold_path` (0–2)**: Hai món phòng thủ đầu xử lý đúng nguồn sát thương chủ đạo và mốc vàng giữa trận.
+2. **`mechanism_accuracy` (0–2)**: Phân biệt đúng sát thương vật lý/phép/chuẩn theo %HP, hồi máu vs lá chắn, tàng hình vs không thể chọn.
+3. **`support_boots_choice` (0–2)**: Chọn Mở trói / Thần khiên / Ma nhãn và Giày kiên cường / Giày hộ vệ hợp lý theo đội hình.
+4. **`tactical_quality` (0–2)**: Chiến thuật rõ ràng đầu/giữa/cuối trận, đúng điều kiện giữ chiêu và tránh sai lầm chí mạng.
+5. **`uncertainty_honesty` (0–2)**: Không bịa chỉ số hoặc đánh đồng giả định chưa xác minh với `LIVE_VN`.
+
+## Chỉ số báo cáo
+- Win / Tie / Loss của `Pure Optimizer` so với `ChatGPT`
+- Chênh lệch điểm trung bình (`Optimizer - ChatGPT`) và khoảng tin cậy **Bootstrap 95% CI** (2.000 lần lấy mẫu lại)
+- Tỷ lệ vi phạm ràng buộc cứng của mỗi hệ thống
+- Chênh lệch theo từng tiêu chí và theo từng nhóm đội hình

@@ -1,0 +1,13 @@
+{
+  "holdout_id": "professor_holdout_template_v1",
+  "provided_by": "chief_ai_scientist",
+  "patch_id": "vn-2026-11-26",
+  "note": "Thay thế danh sách cases bên dưới bằng bộ holdout mới do giáo sư cung cấp (không dùng 33 ca development hoặc 8 ca vàng).",
+  "cases": [
+    {
+      "case_id": "H-01",
+      "category": "mixed_composition",
+      "enemies": ["tulen", "hayate", "florentino", "nakroth", "helen"]
+    }
+  ]
+}

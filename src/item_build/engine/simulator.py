@@ -28,15 +28,25 @@ class ShieldStateConfig:
 class SimAssumptions:
     """Auditable surrogate assumptions for unverified quantities & sensitivity analysis."""
 
-    thane_base_scale: float = 1.0  # ±20% perturbation around surrogate base stats
+    thane_base_scale: float = 1.0  # ±20% perturbation around candidate base stats
+    # Community AoV prior (samurai-gamers, UNVERIFIED VN client) pending D-01
+    base_hp_lv1: float = 3535.0
+    hp_per_lvl: float = 380.0
+    base_armor_lv1: float = 123.0
+    armor_per_lvl: float = 26.5
+    base_mr_lv1: float = 50.0
+    mr_per_lvl: float = 8.5
     troy_shield_mode: Literal["low", "interpolated", "high"] = "interpolated"
+    troy_shield_scale: float = 1.0
     than_khien_shield_mode: Literal["low", "interpolated", "high"] = "interpolated"
     ktq_base_mode: Literal["low", "interpolated", "high"] = "interpolated"
+    ktq_shield_scale: float = 1.0
     ktq_price_override: int | None = None
     gaia_bloodline_max_amp: float = 0.25
     ra_antiheal_uptime_scale: float = 1.0
     armor_k: float = 600.0
     pen_multiplier: float = 1.0
+    pen_order: Literal["aov_flat_then_pct", "pct_then_flat"] = "aov_flat_then_pct"
     cdr_cap: float = CDR_CAP
     candidate_weight_scale: float = 1.0
 
@@ -51,6 +61,7 @@ class CombatState:
     base_armor: float
     base_mr: float
     armor_k: float = 600.0
+    pen_order: Literal["aov_flat_then_pct", "pct_then_flat"] = "aov_flat_then_pct"
     physical_mitigation: float = 0.0  # e.g., Giay ho ve 0.10 (applied once)
     magic_shield_max: float = 0.0
     magic_shield: float = 0.0
@@ -98,10 +109,25 @@ class SimEvent:
     payload: dict[str, Any]
 
 
-def _effective_defense(base_def: float, armor_red: float, pct_pen: float, flat_pen: float) -> float:
-    after_red = max(0.0, base_def * (1.0 - armor_red))
-    after_pct = max(0.0, after_red * (1.0 - pct_pen))
-    return max(0.0, after_pct - flat_pen)
+def _effective_defense(
+    base_def: float,
+    armor_red: float,
+    pct_pen: float,
+    flat_pen: float,
+    pen_order: Literal["aov_flat_then_pct", "pct_then_flat"] = "aov_flat_then_pct",
+    flat_red: float = 0.0,
+) -> float:
+    """Compute effective defense.
+
+    AoV standard order: % reduction -> flat reduction -> flat pierce -> % pierce.
+    """
+    after_pct_red = max(0.0, base_def * (1.0 - armor_red))
+    after_flat_red = max(0.0, after_pct_red - flat_red)
+    if pen_order == "aov_flat_then_pct":
+        after_flat_pierce = max(0.0, after_flat_red - flat_pen)
+        return max(0.0, after_flat_pierce * (1.0 - pct_pen))
+    after_pct_pierce = max(0.0, after_flat_red * (1.0 - pct_pen))
+    return max(0.0, after_pct_pierce - flat_pen)
 
 
 def _def_mitigation(eff_def: float, armor_k: float = 600.0) -> float:
@@ -223,11 +249,15 @@ def simulate_timeline(
             if kind == "true":
                 after_def = raw
             elif kind == "physical":
-                eff_armor = _effective_defense(state.base_armor, armor_red, pct_pen, flat_pen)
+                eff_armor = _effective_defense(
+                    state.base_armor, armor_red, pct_pen, flat_pen, state.pen_order
+                )
                 mit = _def_mitigation(eff_armor, state.armor_k)
                 after_def = raw * (1.0 - mit) * (1.0 - state.physical_mitigation)
             else:
-                eff_mr = _effective_defense(state.base_mr, armor_red, pct_pen, flat_pen)
+                eff_mr = _effective_defense(
+                    state.base_mr, armor_red, pct_pen, flat_pen, state.pen_order
+                )
                 mit = _def_mitigation(eff_mr, state.armor_k)
                 after_def = raw * (1.0 - mit)
 
@@ -340,9 +370,9 @@ def _sum_item_stats(
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
 ) -> tuple[dict[str, float], int | None, str, list[str]]:
     bscale = assumptions.thane_base_scale
-    base_hp = (3400.0 + 360.0 * (hero_level - 1)) * bscale + rune_stats.get("stat.hp", 0.0)
-    base_armor = (140.0 + 24.0 * (hero_level - 1)) * bscale + rune_stats.get("stat.armor", 0.0)
-    base_mr = (65.0 + 11.0 * (hero_level - 1)) * bscale + rune_stats.get("stat.magic-defense", 0.0)
+    base_hp = (assumptions.base_hp_lv1 + assumptions.hp_per_lvl * (hero_level - 1)) * bscale + rune_stats.get("stat.hp", 0.0)
+    base_armor = (assumptions.base_armor_lv1 + assumptions.armor_per_lvl * (hero_level - 1)) * bscale + rune_stats.get("stat.armor", 0.0)
+    base_mr = (assumptions.base_mr_lv1 + assumptions.mr_per_lvl * (hero_level - 1)) * bscale + rune_stats.get("stat.magic-defense", 0.0)
     cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
 
     total_gold: int | None = 0
@@ -354,7 +384,9 @@ def _sum_item_stats(
         "conflict": 0,
         "unknown": 0,
     }
-    uncertainties: list[str] = ["Chỉ số gốc theo cấp của Thane là giả định surrogate (unverified)."]
+    uncertainties: list[str] = [
+        "Chỉ số gốc theo cấp của Thane dùng prior cộng đồng AoV (community_candidate_prior, chưa xác minh client VN)."
+    ]
 
     for iid in item_ids:
         rec = knowledge.items[iid]
@@ -425,13 +457,14 @@ def build_combat_state(
     item_set = set(item_ids)
     troy_max = (
         _resolve_bound(460.0, 1300.0, hero_level, assumptions.troy_shield_mode)
+        * assumptions.troy_shield_scale
         if "huan-chuong-troy" in item_set
         else 0.0
     )
     troy_mult = {"full": 1.0, "partial": 0.5, "broken": 0.0, "unavailable": 0.0}[cfg.troy_state]
     troy_init = troy_max * troy_mult
 
-    ktq_base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode)
+    ktq_base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode) * assumptions.ktq_shield_scale
     hercule_sh = 880.0 + (1120.0 * (hero_level - 1) / 14.0)
 
     st = CombatState(
@@ -440,6 +473,7 @@ def build_combat_state(
         base_armor=stats["armor"],
         base_mr=stats["mr"],
         armor_k=assumptions.armor_k,
+        pen_order=assumptions.pen_order,
         physical_mitigation=0.10 if "giay-ho-ve" in item_set else 0.0,
         magic_shield_max=troy_max,
         magic_shield=troy_init,

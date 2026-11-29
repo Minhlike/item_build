@@ -97,6 +97,31 @@ def main() -> int:
     m2_eval = commands.add_parser("m2-eval")
     m2_eval.add_argument("--passes", type=int, default=3)
 
+    imp_d = commands.add_parser("import-dataset-d")
+    imp_d.add_argument("csv_path", type=Path)
+    imp_d.add_argument("--out", type=Path, required=True)
+
+    cal = commands.add_parser("calibrate")
+    cal.add_argument("dataset_path", type=Path)
+    cal.add_argument("--out", type=Path)
+
+    b_exp = commands.add_parser("blind-export")
+    b_exp.add_argument("holdout_path", type=Path)
+    b_exp.add_argument("--out", type=Path, required=True)
+
+    b_prep = commands.add_parser("blind-prepare")
+    b_prep.add_argument("optimizer_path", type=Path)
+    b_prep.add_argument("chatgpt_path", type=Path)
+    b_prep.add_argument("--out-dir", type=Path, required=True)
+    b_prep.add_argument("--key-out", type=Path, default=Path(".local/blind_eval/blind_key.json"))
+    b_prep.add_argument("--seed", type=int, default=42)
+
+    b_score = commands.add_parser("blind-score")
+    b_score.add_argument("scores_csv", type=Path)
+    b_score.add_argument("key_path", type=Path)
+    b_score.add_argument("--out", type=Path)
+    b_score.add_argument("--seed", type=int, default=42)
+
     options = parser.parse_args()
     root = options.root.resolve()
     try:
@@ -300,6 +325,43 @@ def run(root: Path, options) -> dict:
             from .engine.eval_runner import run_m2_evaluation
 
             return run_m2_evaluation(root, passes=options.passes)
+        case "import-dataset-d":
+            from .engine.dataset_d import import_dataset_d_csv
+            from .engine.knowledge import KnowledgeAdapter
+
+            return import_dataset_d_csv(options.csv_path, options.out, KnowledgeAdapter(root))
+        case "calibrate":
+            from .engine.calibration import calibrate_simulator
+            from .engine.knowledge import KnowledgeAdapter
+
+            return calibrate_simulator(
+                options.dataset_path, KnowledgeAdapter(root), out_report_path=options.out, root=root
+            )
+        case "blind-export":
+            from .engine.blind_eval import export_optimizer_predictions
+
+            return export_optimizer_predictions(options.holdout_path, options.out, root)
+        case "blind-prepare":
+            from .engine.blind_eval import prepare_blind_packet
+
+            key_out = options.key_out if options.key_out.is_absolute() else root / options.key_out
+            return prepare_blind_packet(
+                options.optimizer_path,
+                options.chatgpt_path,
+                options.out_dir,
+                key_out_path=key_out,
+                root=root,
+                seed=options.seed,
+            )
+        case "blind-score":
+            from .engine.blind_eval import score_blind_results
+
+            return score_blind_results(
+                options.scores_csv,
+                options.key_path,
+                out_report_path=options.out,
+                seed=options.seed,
+            )
     raise ValueError("Lệnh không hợp lệ.")
 
 

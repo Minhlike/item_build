@@ -1,16 +1,17 @@
 # Handoff — Thane Intelligence Engine
 
-- **Phase hiện tại**: Hoàn thành **Milestone 2 (Scientific Calibration & Decision Reliability)** trong phạm vi có thể thực hiện độc lập; sẵn sàng bàn giao cho chủ dự án thực hiện Dataset D (Đấu Tập) và đối chứng mù ChatGPT.
+- **Phase hiện tại**: Hoàn thành **Milestone 3 (Empirical Validation & Calibration Tooling)**; đang chờ dữ liệu quan sát Đấu Tập (Dataset D) và bộ holdout mù mới từ giáo sư.
 - **Branch**: `phat-trien/thane-intelligence-engine`
 - **PR**: `https://github.com/Minhlike/item_build/pull/2` (base: `phat-trien/kho-tri-thuc`, chưa merge)
-- **Milestone 1 Checkpoint**: `9bac8c6374edc6e58d645bcac004e54ce6ac84a2` (bảo toàn nguyên vẹn cùng `models/pilot_v1/`, `reports/ml_pilot_report.json`, `reports/engine-benchmark.json`).
+- **Checkpoints bảo toàn**: Milestone 1 (`9bac8c6374edc6e58d645bcac004e54ce6ac84a2`), Milestone 2 (`129ff00c6e0537581bffbcd816acf3ccbbafc254`), `models/pilot_v1/`, `models/pilot_v2/`.
 
-## Đã hoàn thành trong Milestone 2
-1. **P0 Optimizer & Metric Audits**: Sửa lỗi `regret_gap` âm bằng `reference_envelope` + `compare_optimizer_vs_exhaustive()`, chuẩn hóa `pairwise_metrics()` (`strict`, `tie_half`, `decided_only`), bổ sung `audit_split_leakage()` phát hiện và loại bỏ rò rỉ tập con ở `pilot_v2`.
-2. **P0 Multi-State Shield Calibration**: Xóa sát thương nền giả (`s_magic == 0` -> `0` magic damage), bổ sung `ShieldStateConfig` và 5 kịch bản đa trạng thái (`clean_burst`, `poke_into_engage`, `multi_wave_skirmish`, `sustained_dps`, `peel_counter_engage`), mở khóa `Ma nhãn` và `Hồi huyết` trong `_candidate_supports()`.
-3. **P1 Sensitivity, Dataset D & Independent Benchmark**: Tạo `evaluations/independent_benchmark_v1.json` (33 ca / 11 nhóm), `evaluations/dataset_d/` (18 phép thử `calibration_pending`), `evaluations/blind_chatgpt_protocol.md`, `reports/m2-sensitivity.json`, `reports/m2-benchmark.json`, `reports/ml_pilot_v2_report.json`, và `models/pilot_v2/` (chỉ LightGBM + CatBoost; PyTorch MLP đã tạm dừng).
+## Đã hoàn thành trong Milestone 3
+1. Siết chặt `dataset_d.py` (đúng D-01..D-18 & split, đúng `patch_id`, trường định lượng `measurements`, kiểm tra vật lý & bằng chứng, hỗ trợ đa điều kiện/lặp) + CSV importer (`import-dataset-d`) + hướng dẫn ROI trong `evaluations/dataset_d/protocol.md`.
+2. Kiểm toán 6 nhóm tham số ngoài (`reports/m3-external-knowledge-audit.md`) và sửa đúng thứ tự xuyên giáp AoV (`aov_flat_then_pct`) + prior cộng đồng cho chỉ số gốc Thane.
+3. Triển khai `calibration.py` (`calibrate`: fit trên D-01..D-12, phát hiện underdetermined, đánh giá riêng D-13..D-18, tự động rollback nếu MAE validation tăng).
+4. Reclassify 33 đội hình thành development benchmark; hoàn thiện `blind_eval.py` (`blind-export`, `blind-prepare`, `blind-score` với rubric 10 điểm + Pass/Fail gate + bootstrap 95% CI).
+5. `validate` (`880` files, 0 drift), `ruff` (0 lỗi), `pytest` (`67 passed`), warm p95 `742.48 ms < 1s`.
 
-## Công việc tiếp theo (cần chủ dự án thực hiện)
-1. Thực hiện 18 phép thử trong `evaluations/dataset_d/protocol.md` ở Đấu Tập, điền JSONL và kiểm tra bằng `uv run item-build validate-dataset-d <file.jsonl>`.
-2. Chạy đối chứng mù 15–20 ca từ `evaluations/independent_benchmark_v1.json` với ChatGPT Cloud theo `evaluations/blind_chatgpt_protocol.md`.
-3. Hiệu chỉnh `SimAssumptions` bằng 12 ca `calibration` và kiểm định trên 6 ca `validation` của Dataset D.
+## Bước tiếp theo (chờ chủ dự án & giáo sư)
+1. Chủ dự án đo tối thiểu 8 phép thử Nhóm 1 trong Đấu Tập (~5 phút) bằng ảnh chụp/video hoặc `observations_form.csv`.
+2. Giáo sư cấp bộ holdout mới theo `evaluations/holdout_template.json` và đầu ra ChatGPT để chấm mù.

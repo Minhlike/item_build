@@ -1,8 +1,9 @@
 {
   "benchmark_id": "independent_benchmark_v1",
+  "benchmark_role": "development_benchmark_v1_do_not_use_for_final_blind_eval",
   "patch_id": "vn-2026-11-26",
   "knowledge_as_of": "2026-11-27",
-  "description": "33 independent enemy compositions across 11 categories, frozen prior to Milestone 2 calibration and excluded from tuning/training.",
+  "description": "33 enemy compositions across 11 categories; reclassified as development benchmark after Milestone 2 bias analysis. Final blind ChatGPT comparison requires a fresh Professor-supplied holdout set.",
   "categories": {
     "physical_burst": [
       [

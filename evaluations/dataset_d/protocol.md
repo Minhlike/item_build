@@ -1,39 +1,43 @@
-# Giao Thức Thu Thập Dataset D (Phòng Tập Liên Quân Mobile VN)
+# Hướng Dẫn Thu Thập Dataset D Trong Đấu Tập (Tối Ưu Thời Gian)
 
-> **Trạng thái hiện tại**: `calibration_pending`. Chưa có dữ liệu phòng tập thực tế nào được ghi nhận; không tự tạo dữ liệu giả.
+> **Trạng thái**: `calibration_pending`. Chủ dự án **không cần sửa file JSONL** — chỉ cần điền vào bảng [observations_form.csv](observations_form.csv) (hoặc **gửi trực tiếp ảnh chụp màn hình / video ngắn** để Agent trích xuất số liệu).
 
-## Mục tiêu
-Thu thập **18 phép thử có kiểm soát** (12 phép thử hiệu chỉnh `calibration` + 6 phép thử giữ lại kiểm định `validation`) trong chế độ **Đấu Tập** (server VN, đúng bản vá `vn-2026-11-26`) để phân giải các tham số chưa xác minh có độ nhạy cao nhất với quyết định lên đồ Thane SP.
-
-## Quy tắc thực hành cho chủ dự án
-1. Mở **Đấu Tập**, chọn **Thane** (hoặc tướng thử sát thương ở phe đối phương), tắt AI tự đánh khi đo cơ bản.
-2. Ghi lại **đúng** cấp độ (`1`, `9`, `12`, `15`), bảng ngọc (ưu tiên để trống ngọc nếu đo chỉ số gốc, hoặc ghi đúng tên ngọc), phù hiệu và danh sách trang bị.
-3. Chụp màn hình bảng chỉ số (HP tối đa, Giáp, Giáp phép) và con số sát thương/hồi máu bật lên trong giao tranh.
-4. Điền kết quả vào bản sao của [template.jsonl](template.jsonl) rồi chạy:
+## Cách thực hiện nhanh để ít nhiễu nhất
+1. Vào **Đấu Tập (1 người)**, chọn **Thane**, để **bảng ngọc trống** (hoặc không có ngọc hồi máu/giáp) và tắt hồi máu tế đàn khi đo sát thương.
+2. Không bấm Tê Cóng hay phép bổ trợ hồi máu khi đang đo các chỉ số nội tại/trang bị.
+3. Sau khi điền CSV, chạy:
    ```sh
-   uv run item-build validate-dataset-d <duong-dan-file.jsonl>
+   uv run item-build import-dataset-d evaluations/dataset_d/observations_form.csv --out .local/dataset_d.jsonl
    ```
 
-## Danh sách 18 phép thử bắt buộc
+---
 
-### Nhóm Calibration (12 phép thử: `D-01` .. `D-12`)
-1. **`D-01` — Chỉ số gốc Thane (Cấp 1, 9, 12, 15)**: Không đồ, không ngọc, ghi HP tối đa, Giáp, Giáp phép tại từng mốc cấp.
-2. **`D-02` — Nội tại Thane (Vương quyền)**: Để trụ/bot đánh xuống dưới ngưỡng kích hoạt nội tại; ghi mốc %HP kích hoạt, tổng hồi máu mỗi nhịp và thời gian hồi nội tại (ICD).
-3. **`D-03` — Huân chương Troy (Lá chắn phép theo cấp & điều kiện OOC)**: Đo lượng lá chắn phép tại cấp 9 và cấp 15, xác nhận thời gian rời giao tranh để hồi lại lá chắn và kiểm tra có bị phá bởi 1 đòn cấu rỉa phép hay không.
-4. **`D-04` — Giáp Gaia (Hồi phục & Huyết thống)**: Bật nhận 1 đòn ở mức HP cao (~90%) và HP thấp (~30%) tại cấp 12; đo lượng hồi sau 2 giây và xác nhận ICD 10 giây.
-5. **`D-05` — Khiên thất truyền vs Giày hộ vệ (Sát thương vật lý đánh thường)**: Cho xạ thủ bot bắn thường ở cấp 12 khi Thane cầm: (a) không đồ, (b) chỉ Giày hộ vệ, (c) chỉ Khiên thất truyền; ghi sát thương mỗi phát bắn và số phát/giây thực tế.
-6. **`D-06` — Áo choàng thần Ra (Hỏa diệm & Giảm hồi 40%)**: Cho bot Helen/Florentino đứng trong tầm Hỏa diệm, đo lượng hồi máu khi có và không có Hỏa diệm; kiểm tra tầm đốt thực tế.
-7. **`D-07` — Phù chú trường sinh (Trong giao tranh 1% vs Ngoài giao tranh 4%)**: Đo nhịp hồi mỗi 2 giây ngay sau khi nhận sát thương và sau khi thoát giao tranh >= 3 giây; xác nhận hai mức không cộng dồn.
-8. **`D-08` — Khiên Thánh Quang (Giá cửa hàng & Lá chắn đồng đội)**: Xác minh giá mua chính xác trong cửa hàng VN và lượng lá chắn tạo cho Thane + đồng minh khi có/không có đồng minh bên cạnh.
-9. **`D-09` — Đại địa thần khiên vs Đại địa Mở trói**: Đo lượng lá chắn thực tế của Thần khiên ở cấp 9/15 và kiểm tra Mở trói có giải được chuỗi khống chế mục tiêu (ví dụ Điêu Thuyền / Aleister S1) và giữ cửa sổ miễn khống 0.5s hay không.
-10. **`D-10` — Đại địa ma nhãn vs Tàng hình**: Bật Ma nhãn gần Ngộ Không / Kaine đang tàng hình; xác nhận bán kính phát hiện và sát thương %HP hiện tại.
-11. **`D-11` — Công thức giáp & xuyên giáp**: Kiểm tra sát thương vật lý nhận vào ở 2 mốc Giáp (ví dụ 300 vs 800) để hiệu chỉnh hằng số `armor_k` (mặc định surrogate `600`).
-12. **`D-12` — Trần giảm hồi chiêu (CDR Cap)**: Trang bị Giày thuật sĩ (15%) + Khiên huyền thoại (20%) + Khiên Thánh Quang (10%) (tổng 45%), kiểm tra bảng chỉ số có khóa ở 40% hay không.
+## Thứ tự ưu tiên theo giá trị thông tin / thời gian thực hiện
 
-### Nhóm Validation giữ lại (6 phép thử: `D-13` .. `D-18`)
-13. **`D-13` — Giao tranh liên tiếp 2 đợt (Troy vỡ ở đợt 1)**: Cấu rỉa vỡ khiên Troy ở đợt 1, chờ 4 giây vào đợt 2; so sánh HP còn lại giữa **Troy** và **Giáp Gaia** ở slot 3.
-14. **`D-14` — Đối đầu sát thương chuẩn %HP (Florentino)**: Đo HP mất khi cầm **Phù chú (+1500 HP, +150 Giáp)** vs **Khiên thất truyền (+1200 HP, +275 Giáp)** trước combo có múa hoa Florentino.
-15. **`D-15` — Giảm hồi phục vs Lá chắn (Alice / Xeniel)**: Kiểm tra Hỏa diệm của **Áo choàng thần Ra** không làm giảm giá trị lá chắn tạo ra.
-16. **`D-16` — Sát thương chí mạng + Giày hộ vệ**: Cho Ngộ Không/Violet bắn chí mạng khi Thane mang **Giày hộ vệ** vs **Giày kiên cường**; đo mức giảm sát thương thực tế.
-17. **`D-17` — Tương tác Cứu viện (Rừng nguyên sinh) + Giáp Gaia**: Kiểm tra hồi máu từ phù hiệu và nội tại Gaia có chịu đồng thời cùng một cửa sổ giảm hồi 40% hay không.
-18. **`D-18` — Lộ trình slot 3–4 ở mốc ~6.850 vàng**: So sánh độ lì thực tế tại cấp 11 với bộ 4 món `(Mở trói + Giày hộ vệ + Khiên thất truyền + Gaia)` so với `(Thần khiên + Giày hộ vệ + Troy + Ra)`.
+### Nhóm 1 — Bắt buộc ưu tiên cao nhất (~5 phút, quyết định >85% biến động Slot 3–4)
+| Mã | Việc cần làm trong Đấu Tập | Nhìn chỉ số nào trên màn hình | Trường cần ghi (`measurements_kv`) | Khả thi 1 người |
+| :--- | :--- | :--- | :--- | :--- |
+| **`D-01`** | Không mua đồ. Mở bảng chỉ số ở **cấp 1** và bấm tăng **cấp 9, 12, 15** (nhiều dòng `condition_id`: `lv1`, `lv9`, `lv12`, `lv15`). | 3 số: **Máu tối đa, Giáp, Giáp phép**. | `max_hp=...;armor=...;magic_defense=...` | 100% (chỉ mở bảng chỉ số) |
+| **`D-08`** | Mở cửa hàng xem giá **Khiên Thánh Quang**; mua món, đánh thường 1 cái vào **hình nhân**. | Giá vàng shop; thanh lá chắn trắng bật trên thanh máu (chụp ảnh ngay lúc bật). | `shop_price_gold=...;ktq_shield_hp=...` | 100% |
+| **`D-03`** | Mua **Huân chương Troy** ở cấp 9 và cấp 15. Để bot/trụ phép đánh vỡ khiên tím, lùi ra không nhận đòn. | Độ lớn thanh khiên tím hoặc sát thương phép 1 phát làm vỡ khiên; đếm giây tới lúc khiên tím hiện lại. | `troy_shield_hp=...;ooc_refresh_s=...` | 100% |
+| **`D-11`** | Ở cấp 12, cho **trụ** (hoặc 1 skill cố định của bot) bắn 1 phát ở 2 mức giáp: không đồ vs mua **Khiên thất truyền** (`condition_id`: `no_armor`, `with_ktt`). | Số sát thương vật lý bật lên trên đầu Thane và số Giáp hiện tại. | `raw_damage=...;observed_damage=...;target_armor=...` | 100% |
+| **`D-02`** | Để trụ bắn tụt máu tới khi thấy hiệu ứng nội tại Thane bật sáng; bấm đồng hồ tới khi hồi máu dừng và tới khi nội tại sáng lại. | Mốc %HP kích hoạt, tổng HP hồi lại (HP sau - HP trước), thời gian hồi nội tại. | `trigger_hp_ratio=...;heal_total_hp=...;passive_icd_s=...` | 100% |
+| **`D-04`** | Mua **Giáp Gaia**, cho trụ/bot bắn 1 phát ở ~80% HP (`high_hp`) và ~35% HP (`low_hp`). | Tổng lượng máu xanh lá bật lên trong 2 giây & thời gian chờ kích hoạt lại. | `gaia_heal_hp=...;gaia_icd_s=...` | 100% |
+| **`D-07`** | Mua **Phù chú trường sinh**, đọc số `+HP` xanh lá mỗi 2 giây ngay sau khi dính đòn vs sau khi đứng yên >3 giây ngoài giao tranh. | Số `+HP` xanh lá mỗi nhịp 2s trong giao tranh và ngoài giao tranh. | `in_combat_tick_hp=...;ooc_tick_hp=...` | 100% |
+| **`D-12`** | Mua **Giày thuật sĩ + Khiên huyền thoại + Khiên Thánh Quang** (15% + 20% + 10%). | Mục **Giảm hồi chiêu** trong bảng chỉ số. | `displayed_cdr_ratio=...` | 100% |
+
+### Nhóm 2 — Thực hiện tiếp để hoàn tất Calibration & Validation (~5–7 phút)
+- **`D-05`** *(1 người — bot xạ thủ)*: Cấp 12, để bot bắn thường khi: không đồ vs chỉ **Giày hộ vệ** vs chỉ **Khiên thất truyền** (`baseline_hit_dmg=...;reduced_hit_dmg=...`).
+- **`D-09`** *(1 người — hình nhân / 1 bot khống chế)*: Bấm **Đại địa thần khiên** đọc khiên trắng; kiểm tra **Mở trói** trước choáng bot (`than_khien_shield_hp=...`).
+- **`D-13`** *(Validation, 1 người)*: Cấp 12, ăn 1 đòn vỡ khiên **Troy** rồi chờ 4s ăn đợt 2; so HP còn lại với **Giáp Gaia** ở cùng kịch bản (`troy_wave2_hp_after=...;gaia_wave2_hp_after=...`).
+- **`D-16`** *(Validation, 1 người — bot Ngộ Không/Violet)*: Đo sát thương chí mạng nhận vào với **Giày kiên cường** vs **Giày hộ vệ** (`crit_dmg_kien_cuong=...;crit_dmg_ho_ve=...`).
+- **`D-18`** *(Validation, 1 người)*: Cấp 11, so HP còn lại sau cùng chuỗi đòn với `(Mở trói + Giày hộ vệ + Khiên thất truyền + Gaia)` vs `(Thần khiên + Giày hộ vệ + Troy + Ra)` (`hp_after_path_a=...;hp_after_path_b=...`).
+
+### Nhóm 3 — Kiểm tra khả thi với Bot (Nếu bot không ra đúng chiêu trong Đấu Tập, dùng 1v1 hoặc ghi chú để loại khỏi solo)
+- **`D-06`** *(bot Helen/Florentino)*: Đứng sát bot để Hỏa diệm **Áo choàng thần Ra** đốt khi bot hồi máu (`heal_without_ra=...;heal_with_ra=...`).
+- **`D-10`** *(bot Ngộ Không/Kaine)*: Bấm **Ma nhãn** khi bot tàng hình (`reveal_duration_s=...`).
+- **`D-14`** *(Validation — bot Florentino)*: Đo HP mất sau 1 chuỗi múa hoa với **Phù chú** vs **Khiên thất truyền** (`hp_loss_phu_chu=...;hp_loss_ktt=...`).
+- **`D-15`** *(Validation — bot Alice/Xeniel)*: Kiểm tra Hỏa diệm của Ra không trừ lượng khiên bot tạo (`shield_without_ra=...;shield_with_ra=...`). *Lưu ý: bot trong Đấu Tập có thể không tự bật khiên theo ý muốn; có thể test 1v1 với bạn bè.*
+- **`D-17`** *(Validation)*: Rừng nguyên sinh (Cứu viện) + Gaia dưới giảm hồi (`combined_heal_observed=...`). *Cần nguồn giảm hồi ổn định từ đối phương.*
+
+> **Gửi ảnh/video thay cho điền tay**: Chỉ cần chụp ảnh bảng chỉ số hoặc quay clip ngắn 10 giây cho các bài thử Nhóm 1 và đính kèm ở bước tiếp theo.
