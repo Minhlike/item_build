@@ -1,0 +1,990 @@
+{
+  "snapshot": "milestone1_9bac8c6_before_m2_calibration",
+  "total_independent_cases": 33,
+  "independent_troy_rate": 0.9697,
+  "independent_than_khien_rate": 0.9091,
+  "independent_item_counts": {
+    "khien-thanh-quang": 33,
+    "huan-chuong-troy": 32,
+    "dai-dia-than-khien": 30,
+    "phu-chu-truong-sinh": 27,
+    "giay-ho-ve": 25,
+    "ao-choang-than-ra": 22,
+    "khien-that-truyen": 17,
+    "giay-kien-cuong": 8,
+    "dai-dia-mo-troi": 3,
+    "giap-gaia": 1
+  },
+  "by_category": {
+    "physical_burst": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.7486
+    },
+    "magic_burst": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.8549
+    },
+    "sustained_poke": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.7787
+    },
+    "fixed_true_damage": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.6116
+    },
+    "hp_scaled_true_damage": {
+      "troy_rate": 0.667,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.5905
+    },
+    "heavy_healing": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 0.667,
+      "mean_midgame_survival": 0.7771
+    },
+    "heavy_shielding": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.8418
+    },
+    "stealth_assassination": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.7298
+    },
+    "chain_hard_cc": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 0.667,
+      "mean_midgame_survival": 0.8217
+    },
+    "mixed_composition": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 1.0,
+      "mean_midgame_survival": 0.8365
+    },
+    "partial_missing_enemies": {
+      "troy_rate": 1.0,
+      "than_khien_rate": 0.667,
+      "mean_midgame_survival": 0.8471
+    }
+  },
+  "independent_details": [
+    {
+      "category": "physical_burst",
+      "enemies": [
+        "quillen",
+        "ryoma",
+        "violet",
+        "astrid",
+        "biron"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.5428,
+      "burst_survival": 0.769,
+      "sustained_survival": 0.3751
+    },
+    {
+      "category": "physical_burst",
+      "enemies": [
+        "nakroth",
+        "wisp",
+        "sinestrea",
+        "zuka",
+        "enzo"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8561,
+      "burst_survival": 0.9802,
+      "sustained_survival": 0.825
+    },
+    {
+      "category": "physical_burst",
+      "enemies": [
+        "kaine",
+        "butterfly",
+        "fennik",
+        "capheny",
+        "yan"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8469,
+      "burst_survival": 0.9949,
+      "sustained_survival": 0.8271
+    },
+    {
+      "category": "magic_burst",
+      "enemies": [
+        "raz",
+        "natalya",
+        "zill",
+        "goverra",
+        "bonnie"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.7696,
+      "burst_survival": 0.941,
+      "sustained_survival": 0.7163
+    },
+    {
+      "category": "magic_burst",
+      "enemies": [
+        "veera",
+        "tulen",
+        "krixi",
+        "the-flash",
+        "keera"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.8886,
+      "burst_survival": 0.9952,
+      "sustained_survival": 0.8475
+    },
+    {
+      "category": "magic_burst",
+      "enemies": [
+        "iggy",
+        "dirak",
+        "lorion",
+        "paine",
+        "liliana"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.9066,
+      "burst_survival": 0.9952,
+      "sustained_survival": 0.9056
+    },
+    {
+      "category": "sustained_poke",
+      "enemies": [
+        "elsu",
+        "yue",
+        "kahlii",
+        "iggy",
+        "ilumia"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.7969,
+      "burst_survival": 0.9937,
+      "sustained_survival": 0.7678
+    },
+    {
+      "category": "sustained_poke",
+      "enemies": [
+        "yorn",
+        "celica",
+        "telannas",
+        "preyta",
+        "azzenka"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.7441,
+      "burst_survival": 0.9775,
+      "sustained_survival": 0.6875
+    },
+    {
+      "category": "sustained_poke",
+      "enemies": [
+        "moren",
+        "slimz",
+        "laville",
+        "natalya",
+        "dirak"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.795,
+      "burst_survival": 0.9872,
+      "sustained_survival": 0.7688
+    },
+    {
+      "category": "fixed_true_damage",
+      "enemies": [
+        "hayate",
+        "maloch",
+        "allain",
+        "omen",
+        "aleister"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.5587,
+      "burst_survival": 0.7662,
+      "sustained_survival": 0.2484
+    },
+    {
+      "category": "fixed_true_damage",
+      "enemies": [
+        "lauriel",
+        "arduin",
+        "max",
+        "richter",
+        "ming"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.6802,
+      "burst_survival": 0.8205,
+      "sustained_survival": 0.5599
+    },
+    {
+      "category": "fixed_true_damage",
+      "enemies": [
+        "hayate",
+        "lauriel",
+        "maloch",
+        "billow",
+        "ignis"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.5958,
+      "burst_survival": 0.7555,
+      "sustained_survival": 0.4658
+    },
+    {
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "florentino",
+        "trieu-van",
+        "veres",
+        "baldum",
+        "krixi"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "giap-gaia"
+      ],
+      "midgame_survival": 0.5468,
+      "burst_survival": 0.7476,
+      "sustained_survival": 0.4044
+    },
+    {
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "florentino",
+        "thane",
+        "taara",
+        "raz",
+        "capheny"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.644,
+      "burst_survival": 0.8192,
+      "sustained_survival": 0.4687
+    },
+    {
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "trieu-van",
+        "florentino",
+        "qi",
+        "tulen",
+        "elandorr"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.5808,
+      "burst_survival": 0.7515,
+      "sustained_survival": 0.399
+    },
+    {
+      "category": "heavy_healing",
+      "enemies": [
+        "helen",
+        "dolia",
+        "lu-bo",
+        "taara",
+        "kilgroth"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "phu-chu-truong-sinh",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "huan-chuong-troy"
+      ],
+      "midgame_survival": 0.8645,
+      "burst_survival": 0.9949,
+      "sustained_survival": 0.8314
+    },
+    {
+      "category": "heavy_healing",
+      "enemies": [
+        "dyadia",
+        "helen",
+        "veres",
+        "arum",
+        "lauriel"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.7824,
+      "burst_survival": 0.9494,
+      "sustained_survival": 0.684
+    },
+    {
+      "category": "heavy_healing",
+      "enemies": [
+        "ming",
+        "florentino",
+        "errol",
+        "ata",
+        "mganga"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.6844,
+      "burst_survival": 0.856,
+      "sustained_survival": 0.5749
+    },
+    {
+      "category": "heavy_shielding",
+      "enemies": [
+        "alice",
+        "xeniel",
+        "aya",
+        "ybneth",
+        "cresht"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8127,
+      "burst_survival": 0.9699,
+      "sustained_survival": 0.721
+    },
+    {
+      "category": "heavy_shielding",
+      "enemies": [
+        "rouie",
+        "evita",
+        "wonder-woman",
+        "lumburr",
+        "capheny"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8729,
+      "burst_survival": 0.9785,
+      "sustained_survival": 0.8766
+    },
+    {
+      "category": "heavy_shielding",
+      "enemies": [
+        "alice",
+        "aya",
+        "toro",
+        "bolt-baron",
+        "roxie"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8399,
+      "burst_survival": 0.989,
+      "sustained_survival": 0.7867
+    },
+    {
+      "category": "stealth_assassination",
+      "enemies": [
+        "ngo-khong",
+        "quillen",
+        "kaine",
+        "krizzix",
+        "elsu"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.6962,
+      "burst_survival": 0.9307,
+      "sustained_survival": 0.6578
+    },
+    {
+      "category": "stealth_assassination",
+      "enemies": [
+        "kaine",
+        "keera",
+        "sinestrea",
+        "zill",
+        "lindis"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8396,
+      "burst_survival": 0.9799,
+      "sustained_survival": 0.7854
+    },
+    {
+      "category": "stealth_assassination",
+      "enemies": [
+        "ngo-khong",
+        "krizzix",
+        "paine",
+        "murad",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.6536,
+      "burst_survival": 0.9259,
+      "sustained_survival": 0.6076
+    },
+    {
+      "category": "chain_hard_cc",
+      "enemies": [
+        "aleister",
+        "arthur",
+        "grakk",
+        "mina",
+        "dieu-thuyen"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.7704,
+      "burst_survival": 0.9372,
+      "sustained_survival": 0.6901
+    },
+    {
+      "category": "chain_hard_cc",
+      "enemies": [
+        "baldum",
+        "ormarr",
+        "darcy",
+        "azzenka",
+        "gildur"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "midgame_survival": 0.8005,
+      "burst_survival": 0.9849,
+      "sustained_survival": 0.7315
+    },
+    {
+      "category": "chain_hard_cc",
+      "enemies": [
+        "arum",
+        "chaugnar",
+        "omega",
+        "zip",
+        "veera"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8941,
+      "burst_survival": 0.97,
+      "sustained_survival": 0.8913
+    },
+    {
+      "category": "mixed_composition",
+      "enemies": [
+        "valhein",
+        "raz",
+        "lu-bo",
+        "nakroth",
+        "lumburr"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8447,
+      "burst_survival": 0.9949,
+      "sustained_survival": 0.8054
+    },
+    {
+      "category": "mixed_composition",
+      "enemies": [
+        "erin",
+        "tulen",
+        "qi",
+        "aoi",
+        "teemee"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8272,
+      "burst_survival": 0.9869,
+      "sustained_survival": 0.7623
+    },
+    {
+      "category": "mixed_composition",
+      "enemies": [
+        "stuart",
+        "zill",
+        "skud",
+        "sephera",
+        "yena"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8375,
+      "burst_survival": 0.9949,
+      "sustained_survival": 0.7907
+    },
+    {
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "quillen",
+        "zill",
+        "ming"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8327,
+      "burst_survival": 0.9744,
+      "sustained_survival": 0.7913
+    },
+    {
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "dolia",
+        "volkath",
+        "ignis",
+        "skud"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8553,
+      "burst_survival": 0.9949,
+      "sustained_survival": 0.8217
+    },
+    {
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "murad",
+        "natalya"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "midgame_survival": 0.8533,
+      "burst_survival": 0.9872,
+      "sustained_survival": 0.8638
+    }
+  ],
+  "golden_cases": [
+    {
+      "case_id": 1,
+      "enemies": [
+        "helen",
+        "ngo-khong",
+        "tulen",
+        "valhein",
+        "florentino"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "objectives": {
+        "midgame_survival": 0.688,
+        "burst_survival": 0.8899,
+        "sustained_survival": 0.5325,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.8225,
+        "gold_efficiency_mid": 0.6742,
+        "worst_case_survival": 0.1588,
+        "uncertainty_penalty": 0.335
+      }
+    },
+    {
+      "case_id": 2,
+      "enemies": [
+        "dyadia",
+        "florentino",
+        "erin",
+        "nakroth",
+        "liliana"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "objectives": {
+        "midgame_survival": 0.7168,
+        "burst_survival": 0.883,
+        "sustained_survival": 0.6159,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.21,
+        "gold_efficiency_mid": 0.7027,
+        "worst_case_survival": 0.2687,
+        "uncertainty_penalty": 0.3809
+      }
+    },
+    {
+      "case_id": 3,
+      "enemies": [
+        "keera",
+        "florentino",
+        "yue",
+        "elsu",
+        "xeniel"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "objectives": {
+        "midgame_survival": 0.6211,
+        "burst_survival": 0.8511,
+        "sustained_survival": 0.4672,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.2004,
+        "gold_efficiency_mid": 0.6144,
+        "worst_case_survival": 0.0066,
+        "uncertainty_penalty": 0.3805
+      }
+    },
+    {
+      "case_id": 4,
+      "enemies": [
+        "tamyn",
+        "darcy",
+        "violet",
+        "bolt-baron",
+        "ormarr"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "objectives": {
+        "midgame_survival": 0.5932,
+        "burst_survival": 0.8399,
+        "sustained_survival": 0.4415,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.4293,
+        "gold_efficiency_mid": 0.5883,
+        "worst_case_survival": 0.0,
+        "uncertainty_penalty": 0.2983
+      }
+    },
+    {
+      "case_id": 5,
+      "enemies": [
+        "trieu-van",
+        "paine",
+        "dieu-thuyen",
+        "violet",
+        "maloch"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "objectives": {
+        "midgame_survival": 0.5574,
+        "burst_survival": 0.7394,
+        "sustained_survival": 0.3877,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.7557,
+        "gold_efficiency_mid": 0.5468,
+        "worst_case_survival": 0.0,
+        "uncertainty_penalty": 0.3327
+      }
+    },
+    {
+      "case_id": 6,
+      "enemies": [
+        "thorne",
+        "florentino",
+        "billow",
+        "preyta",
+        "aleister"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-that-truyen",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "objectives": {
+        "midgame_survival": 0.6242,
+        "burst_survival": 0.7883,
+        "sustained_survival": 0.472,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.255,
+        "gold_efficiency_mid": 0.6229,
+        "worst_case_survival": 0.0499,
+        "uncertainty_penalty": 0.3947
+      }
+    },
+    {
+      "case_id": 7,
+      "enemies": [
+        "alice",
+        "hayate",
+        "arthur",
+        "trieu-van",
+        "lauriel"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "objectives": {
+        "midgame_survival": 0.4968,
+        "burst_survival": 0.641,
+        "sustained_survival": 0.2888,
+        "peel_utility": 0.9038,
+        "anti_heal_impact": 0.7271,
+        "gold_efficiency_mid": 0.4858,
+        "worst_case_survival": 0.0,
+        "uncertainty_penalty": 0.374
+      }
+    },
+    {
+      "case_id": 8,
+      "enemies": [
+        "evita",
+        "toro",
+        "hayate",
+        "trieu-van",
+        "ryoma"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "objectives": {
+        "midgame_survival": 0.5661,
+        "burst_survival": 0.7389,
+        "sustained_survival": 0.4541,
+        "peel_utility": 1.0,
+        "anti_heal_impact": 0.7535,
+        "gold_efficiency_mid": 0.5539,
+        "worst_case_survival": 0.0,
+        "uncertainty_penalty": 0.3296
+      }
+    }
+  ]
+}

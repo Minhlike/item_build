@@ -89,6 +89,14 @@ def main() -> int:
     eval_engine = commands.add_parser("eval-engine")
     eval_engine.add_argument("--runs", type=int, default=100)
 
+    commands.add_parser("sensitivity")
+    ds_d = commands.add_parser("validate-dataset-d")
+    ds_d.add_argument("path", type=Path)
+    train_v2 = commands.add_parser("train-pilot-v2")
+    train_v2.add_argument("--regenerate", action="store_true")
+    m2_eval = commands.add_parser("m2-eval")
+    m2_eval.add_argument("--passes", type=int, default=3)
+
     options = parser.parse_args()
     root = options.root.resolve()
     try:
@@ -275,6 +283,23 @@ def run(root: Path, options) -> dict:
             from .engine.eval_runner import run_engine_evaluation
 
             return run_engine_evaluation(root, warmup_runs=options.runs)
+        case "sensitivity":
+            from .engine.sensitivity import run_sensitivity_analysis
+
+            return run_sensitivity_analysis(root)
+        case "validate-dataset-d":
+            from .engine.dataset_d import validate_dataset_d
+            from .engine.knowledge import KnowledgeAdapter
+
+            return validate_dataset_d(options.path, KnowledgeAdapter(root))
+        case "train-pilot-v2":
+            from .engine.ml_pipeline import train_and_evaluate_pilot_v2
+
+            return train_and_evaluate_pilot_v2(root, regenerate=options.regenerate)
+        case "m2-eval":
+            from .engine.eval_runner import run_m2_evaluation
+
+            return run_m2_evaluation(root, passes=options.passes)
     raise ValueError("Lệnh không hợp lệ.")
 
 

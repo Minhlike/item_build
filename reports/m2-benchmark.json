@@ -1,0 +1,1240 @@
+{
+  "patch_id": "vn-2026-11-26",
+  "knowledge_as_of": "2026-11-27",
+  "offline_verified": true,
+  "independent_before_vs_after": {
+    "total_cases": 33,
+    "before_troy_rate": 0.9697,
+    "after_troy_rate": 0.8788,
+    "before_than_khien_rate": 0.9091,
+    "after_than_khien_rate": 0.5152,
+    "after_mo_troi_rate": 0.3939,
+    "after_ma_nhan_rate": 0.0909,
+    "after_ktt_rate": 0.5455,
+    "after_gaia_rate": 0.0909,
+    "after_ra_rate": 0.6667,
+    "after_item_counts": {
+      "khien-thanh-quang": 33,
+      "huan-chuong-troy": 29,
+      "phu-chu-truong-sinh": 27,
+      "ao-choang-than-ra": 22,
+      "khien-that-truyen": 18,
+      "dai-dia-than-khien": 17,
+      "giay-ho-ve": 17,
+      "giay-kien-cuong": 16,
+      "dai-dia-mo-troi": 13,
+      "dai-dia-ma-nhan": 3,
+      "giap-gaia": 3
+    },
+    "by_category": {
+      "physical_burst": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 0.667,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.667,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 0.333,
+        "after_mean_midgame_survival": 0.7768
+      },
+      "magic_burst": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.333,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 1.0,
+        "after_mean_midgame_survival": 0.9086
+      },
+      "sustained_poke": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.0,
+        "after_mo_troi_rate": 0.667,
+        "after_ktt_rate": 1.0,
+        "after_mean_midgame_survival": 0.8406
+      },
+      "fixed_true_damage": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.667,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 1.0,
+        "after_mean_midgame_survival": 0.5504
+      },
+      "hp_scaled_true_damage": {
+        "before_troy_rate": 0.667,
+        "after_troy_rate": 0.333,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.667,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 0.667,
+        "after_mean_midgame_survival": 0.5664
+      },
+      "heavy_healing": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 0.667,
+        "after_than_khien_rate": 0.333,
+        "after_mo_troi_rate": 0.667,
+        "after_ktt_rate": 0.0,
+        "after_mean_midgame_survival": 0.8324
+      },
+      "heavy_shielding": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.667,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 0.333,
+        "after_mean_midgame_survival": 0.9116
+      },
+      "stealth_assassination": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 1.0,
+        "after_mo_troi_rate": 0.0,
+        "after_ktt_rate": 0.667,
+        "after_mean_midgame_survival": 0.7739
+      },
+      "chain_hard_cc": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 0.667,
+        "after_than_khien_rate": 0.333,
+        "after_mo_troi_rate": 0.667,
+        "after_ktt_rate": 0.667,
+        "after_mean_midgame_survival": 0.8702
+      },
+      "mixed_composition": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 1.0,
+        "before_than_khien_rate": 1.0,
+        "after_than_khien_rate": 0.667,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 0.0,
+        "after_mean_midgame_survival": 0.8914
+      },
+      "partial_missing_enemies": {
+        "before_troy_rate": 1.0,
+        "after_troy_rate": 0.667,
+        "before_than_khien_rate": 0.667,
+        "after_than_khien_rate": 0.333,
+        "after_mo_troi_rate": 0.333,
+        "after_ktt_rate": 0.333,
+        "after_mean_midgame_survival": 0.9158
+      }
+    }
+  },
+  "aligned_exhaustive_checks": [
+    {
+      "case_id": 1,
+      "support_boots": [
+        "dai-dia-ma-nhan",
+        "giay-ho-ve"
+      ],
+      "exhaustive_checked": 216,
+      "approx_checked": 18,
+      "optimizer_items": [
+        "dai-dia-ma-nhan",
+        "giay-ho-ve",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "phu-chu-truong-sinh"
+      ],
+      "exhaustive_items": [
+        "dai-dia-ma-nhan",
+        "giay-ho-ve",
+        "phu-chu-truong-sinh",
+        "khien-thanh-quang",
+        "ao-choang-than-ra",
+        "giap-gaia"
+      ],
+      "exact_match": false,
+      "approx_regret": 0.02758,
+      "oracle_regret": 0.00844,
+      "regret_gap": 0.01914,
+      "utility_gap": 0.00798
+    },
+    {
+      "case_id": 2,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong"
+      ],
+      "exhaustive_checked": 216,
+      "approx_checked": 12,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-thanh-quang",
+        "khien-that-truyen"
+      ],
+      "exact_match": false,
+      "approx_regret": 0.0072,
+      "oracle_regret": 0.0072,
+      "regret_gap": 0.0,
+      "utility_gap": 0.0
+    },
+    {
+      "case_id": 7,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong"
+      ],
+      "exhaustive_checked": 216,
+      "approx_checked": 18,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "ao-choang-than-ra",
+        "khien-thanh-quang"
+      ],
+      "exact_match": false,
+      "approx_regret": 0.01028,
+      "oracle_regret": 0.00833,
+      "regret_gap": 0.00195,
+      "utility_gap": 0.00364
+    },
+    {
+      "case_id": 8,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-ho-ve"
+      ],
+      "exhaustive_checked": 216,
+      "approx_checked": 18,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-that-truyen",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "huan-chuong-troy"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang"
+      ],
+      "exact_match": false,
+      "approx_regret": 0.0241,
+      "oracle_regret": 0.00537,
+      "regret_gap": 0.01873,
+      "utility_gap": 0.01078
+    }
+  ],
+  "saved_presets": {
+    "ra-slot-3": {
+      "title": "Áo choàng thần Ra slot 3 (Chống hồi phục sớm)",
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "valid": true
+    },
+    "anti-magic-peel": {
+      "title": "Chống dồn phép & Bảo kê chủ lực",
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "valid": true
+    },
+    "anti-dps-sustain": {
+      "title": "Chống xạ thủ đánh thường & Giao tranh kéo dài",
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-ho-ve",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "valid": true
+    }
+  },
+  "golden_regression_cases": [
+    {
+      "case_id": 1,
+      "enemies": [
+        "helen",
+        "ngo-khong",
+        "tulen",
+        "valhein",
+        "florentino"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-kien-cuong",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟠",
+            "🔵",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6138,
+          "worst_case_survival": 0.2248,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "latency_ms": 7.05
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-ho-ve",
+            "khien-thanh-quang",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟠",
+            "⚪",
+            "🟡",
+            "🔴",
+            "🟢",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6758,
+          "worst_case_survival": 0.2922,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "latency_ms": 444.5
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-ho-ve",
+            "khien-that-truyen",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "huan-chuong-troy"
+          ],
+          "dots": [
+            "🟠",
+            "⚪",
+            "🔵",
+            "🔴",
+            "🟡",
+            "🟠"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6349,
+          "worst_case_survival": 0.3211,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "latency_ms": 2831.09
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6893,
+          "worst_case_survival": 0.2844,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "latency_ms": 176.8
+        }
+      }
+    },
+    {
+      "case_id": 2,
+      "enemies": [
+        "dyadia",
+        "florentino",
+        "erin",
+        "nakroth",
+        "liliana"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "khien-thanh-quang",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🟡",
+            "🟠",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.7256,
+          "worst_case_survival": 0.4109,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "latency_ms": 6.31
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.7549,
+          "worst_case_survival": 0.4428,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "latency_ms": 260.19
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.7489,
+          "worst_case_survival": 0.4428,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "latency_ms": 87.34
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.7549,
+          "worst_case_survival": 0.4428,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "latency_ms": 124.19
+        }
+      }
+    },
+    {
+      "case_id": 3,
+      "enemies": [
+        "keera",
+        "florentino",
+        "yue",
+        "elsu",
+        "xeniel"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-kien-cuong",
+            "khien-thanh-quang",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟠",
+            "🔵",
+            "🟡",
+            "🟠",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5844,
+          "worst_case_survival": 0.0958,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "latency_ms": 7.18
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟠",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6007,
+          "worst_case_survival": 0.1194,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "latency_ms": 338.49
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "ao-choang-than-ra",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟠",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔴",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.579,
+          "worst_case_survival": 0.0811,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "latency_ms": 94.72
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "ao-choang-than-ra",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔴",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6108,
+          "worst_case_survival": 0.0811,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "latency_ms": 122.11
+        }
+      }
+    },
+    {
+      "case_id": 4,
+      "enemies": [
+        "tamyn",
+        "darcy",
+        "violet",
+        "bolt-baron",
+        "ormarr"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "khien-that-truyen",
+            "giap-gaia",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🔵",
+            "🟢",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5346,
+          "worst_case_survival": 0.1726,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "latency_ms": 7.78
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6399,
+          "worst_case_survival": 0.1626,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "latency_ms": 269.87
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6399,
+          "worst_case_survival": 0.1626,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "latency_ms": 76.59
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6399,
+          "worst_case_survival": 0.1626,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "latency_ms": 111.28
+        }
+      }
+    },
+    {
+      "case_id": 5,
+      "enemies": [
+        "trieu-van",
+        "paine",
+        "dieu-thuyen",
+        "violet",
+        "maloch"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-ho-ve",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "⚪",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.4058,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "latency_ms": 7.37
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5091,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "latency_ms": 312.49
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5091,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "latency_ms": 88.62
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5091,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "latency_ms": 123.28
+        }
+      }
+    },
+    {
+      "case_id": 6,
+      "enemies": [
+        "thorne",
+        "florentino",
+        "billow",
+        "preyta",
+        "aleister"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "khien-thanh-quang",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟡",
+            "🟠",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.582,
+          "worst_case_survival": 0.2075,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "latency_ms": 8.67
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "phu-chu-truong-sinh",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟢",
+            "🟠",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6016,
+          "worst_case_survival": 0.2311,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "latency_ms": 251.25
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6063,
+          "worst_case_survival": 0.2193,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "latency_ms": 88.08
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "phu-chu-truong-sinh",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟢",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6063,
+          "worst_case_survival": 0.2193,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "latency_ms": 117.26
+        }
+      }
+    },
+    {
+      "case_id": 7,
+      "enemies": [
+        "alice",
+        "hayate",
+        "arthur",
+        "trieu-van",
+        "lauriel"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.3399,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "latency_ms": 9.37
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.3914,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "latency_ms": 326.03
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.3965,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "latency_ms": 95.71
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.3965,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "latency_ms": 127.43
+        }
+      }
+    },
+    {
+      "case_id": 8,
+      "enemies": [
+        "evita",
+        "toro",
+        "hayate",
+        "trieu-van",
+        "ryoma"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.3772,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "latency_ms": 11.21
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "khien-that-truyen",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "huan-chuong-troy"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🔵",
+            "🔴",
+            "🟡",
+            "🟠"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5024,
+          "worst_case_survival": 0.1354,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "latency_ms": 348.14
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "khien-that-truyen",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "huan-chuong-troy"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🔵",
+            "🔴",
+            "🟡",
+            "🟠"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5024,
+          "worst_case_survival": 0.1354,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "latency_ms": 94.04
+        },
+        "catboost": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "khien-that-truyen",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "huan-chuong-troy"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🔵",
+            "🔴",
+            "🟡",
+            "🟠"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5024,
+          "worst_case_survival": 0.1354,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "latency_ms": 120.92
+        }
+      }
+    }
+  ],
+  "performance": {
+    "cold_start_cli_ms": 1337.81,
+    "engine_init_ms": 12.38,
+    "latency_by_method": {
+      "optimizer": {
+        "runs": 99,
+        "p50_ms": 276.01,
+        "p95_ms": 389.47,
+        "p99_ms": 456.24,
+        "mean_ms": 287.4
+      },
+      "rule_baseline": {
+        "runs": 99,
+        "p50_ms": 6.22,
+        "p95_ms": 8.34,
+        "p99_ms": 9.52,
+        "mean_ms": 6.28
+      },
+      "lgbm": {
+        "runs": 99,
+        "p50_ms": 108.98,
+        "p95_ms": 126.35,
+        "p99_ms": 129.93,
+        "mean_ms": 107.11
+      },
+      "catboost": {
+        "runs": 99,
+        "p50_ms": 81.91,
+        "p95_ms": 95.58,
+        "p99_ms": 98.19,
+        "mean_ms": 81.27
+      }
+    },
+    "os_process_memory_mb": {
+      "rss_mb": 171.38,
+      "peak_rss_mb": 171.38,
+      "pid": 4140.0
+    },
+    "gui_process_memory_mb": {
+      "rss_mb": 55.2,
+      "peak_rss_mb": 55.2,
+      "pid": 10304.0
+    },
+    "python_heap_alloc_peak_mb": 0.556,
+    "deployment_footprint_mb": {
+      "app_data_and_v2_models_mb": 3.664,
+      "core_runtime_deps_mb": 16.09,
+      "total_pure_optimizer_deploy_mb": 19.75,
+      "optional_lgbm_deps_mb": 147.32
+    }
+  }
+}

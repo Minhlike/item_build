@@ -1,0 +1,11 @@
+{
+  "model_version": "pilot_v2",
+  "seed": 42,
+  "patch_id": "vn-2026-11-26",
+  "knowledge_as_of": "2026-11-27",
+  "artifact_sizes_kb": {
+    "lgbm_kb": 40.42,
+    "catboost_kb": 71.5
+  },
+  "default_production_ranker": "optimizer"
+}

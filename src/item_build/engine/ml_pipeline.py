@@ -381,28 +381,63 @@ def _ndcg_at_k(relevances: list[int], scores: list[float], k: int) -> float:
     return dcg / idcg if idcg > 0 else 0.0
 
 
-def _pairwise_acc(utilities: list[float], scores: list[float]) -> float:
-    correct = total = 0
+def pairwise_metrics(utilities: list[float], scores: list[float]) -> dict[str, float | None]:
+    """Compute pairwise ranking concordance with explicit tie-handling policies.
+
+    - strict: tied predicted scores earn 0 credit (all ties penalized in denominator).
+    - tie_half: tied predicted scores earn 0.5 credit (standard concordance / AUC convention).
+    - decided_only: accuracy restricted to strictly untied predicted pairs (None if 0 decided).
+    """
+    strict_ok = 0
+    tie_half_ok = 0.0
+    decided_total = 0
+    total = 0
     n = len(utilities)
     for i in range(n):
         for j in range(i + 1, n):
-            if abs(utilities[i] - utilities[j]) < 1e-6:
+            du = utilities[i] - utilities[j]
+            if abs(du) < 1e-6:
                 continue
             total += 1
-            if (utilities[i] > utilities[j] and scores[i] > scores[j]) or (
-                utilities[j] > utilities[i] and scores[j] > scores[i]
-            ):
-                correct += 1
-    return correct / total if total > 0 else 1.0
+            ds = scores[i] - scores[j]
+            if abs(ds) < 1e-12:
+                tie_half_ok += 0.5
+            else:
+                decided_total += 1
+                if (du > 0 and ds > 0) or (du < 0 and ds < 0):
+                    strict_ok += 1
+                    tie_half_ok += 1.0
+    if total == 0:
+        return {
+            "strict": 1.0,
+            "tie_half": 1.0,
+            "decided_only": 1.0,
+            "decided_pairs_ratio": 1.0,
+            "total_pairs": 0,
+        }
+    return {
+        "strict": round(strict_ok / total, 6),
+        "tie_half": round(tie_half_ok / total, 6),
+        "decided_only": round(strict_ok / decided_total, 6) if decided_total > 0 else None,
+        "decided_pairs_ratio": round(decided_total / total, 6),
+        "total_pairs": total,
+    }
+
+
+def _pairwise_acc(utilities: list[float], scores: list[float]) -> float:
+    return float(pairwise_metrics(utilities, scores)["tie_half"] or 0.0)
 
 
 def evaluate_predictions_by_group(
     groups: dict[str, list[dict[str, Any]]],
     preds_by_group: dict[str, list[float]],
-) -> dict[str, float]:
+) -> dict[str, Any]:
     ndcg1: list[float] = []
     ndcg3: list[float] = []
-    pw: list[float] = []
+    pw_half: list[float] = []
+    pw_strict: list[float] = []
+    pw_decided: list[float] = []
+    decided_ratios: list[float] = []
     regrets: list[float] = []
     for gid, rows in groups.items():
         scores = preds_by_group[gid]
@@ -410,15 +445,80 @@ def evaluate_predictions_by_group(
         utils = [float(r["utility"]) for r in rows]
         ndcg1.append(_ndcg_at_k(rels, scores, 1))
         ndcg3.append(_ndcg_at_k(rels, scores, 3))
-        pw.append(_pairwise_acc(utils, scores))
+        pm = pairwise_metrics(utils, scores)
+        pw_half.append(float(pm["tie_half"] or 0.0))
+        pw_strict.append(float(pm["strict"] or 0.0))
+        if pm["decided_only"] is not None:
+            pw_decided.append(float(pm["decided_only"]))
+        decided_ratios.append(float(pm["decided_pairs_ratio"] or 0.0))
         top_idx = max(range(len(scores)), key=lambda i: scores[i])
         regrets.append(max(utils) - utils[top_idx])
     return {
         "ndcg@1": round(float(np.mean(ndcg1)), 4),
         "ndcg@3": round(float(np.mean(ndcg3)), 4),
-        "pairwise_acc": round(float(np.mean(pw)), 4),
+        "pairwise_acc": round(float(np.mean(pw_half)), 4),
+        "pairwise_acc_strict": round(float(np.mean(pw_strict)), 4),
+        "pairwise_acc_decided_only": round(float(np.mean(pw_decided)), 4) if pw_decided else None,
+        "decided_pairs_ratio": round(float(np.mean(decided_ratios)), 4),
         "mean_top1_regret": round(float(np.mean(regrets)), 5),
         "groups": len(groups),
+    }
+
+
+def audit_split_leakage(
+    splits: dict[str, dict[str, list[dict[str, Any]]]],
+    *,
+    benchmark_sets: set[frozenset[str]] = frozenset(),
+) -> dict[str, Any]:
+    """Audit group overlap, exact/subset/superset lineup leakage, and held-out hero leakage."""
+    lineup_sets: dict[str, list[frozenset[str]]] = {
+        sp: [frozenset(rows[0]["enemies"]) for rows in groups.values()]
+        for sp, groups in splits.items()
+    }
+    group_ids: dict[str, set[str]] = {sp: set(groups.keys()) for sp, groups in splits.items()}
+    train_sets = lineup_sets.get("train", [])
+    val_sets = lineup_sets.get("val", [])
+    tv_sets = train_sets + val_sets
+    golden_sets = {frozenset(c) for c in GOLDEN_CASES}
+
+    heldout_leaks = 0
+    for sp in ("train", "val"):
+        for s in lineup_sets.get(sp, []):
+            if s & HELDOUT_HEROES:
+                heldout_leaks += 1
+
+    split_report: dict[str, dict[str, int]] = {}
+    total_leaks = heldout_leaks
+    for test_sp in ("test_unseen_lineups", "test_heldout_heroes", "test_partial_lineups"):
+        t_list = lineup_sets.get(test_sp, [])
+        exact_tv = sum(1 for s in t_list if s in tv_sets)
+        subset_tr = sum(1 for s in t_list if any(s.issubset(tr) for tr in train_sets))
+        subset_va = sum(1 for s in t_list if any(s.issubset(va) for va in val_sets))
+        superset_tv = sum(1 for s in t_list if any(tr.issubset(s) for tr in tv_sets))
+        golden_ov = sum(1 for s in t_list if s in golden_sets)
+        bench_ov = sum(1 for s in t_list if s in benchmark_sets)
+        split_report[test_sp] = {
+            "groups": len(t_list),
+            "exact_overlap_train_val": exact_tv,
+            "subset_of_train": subset_tr,
+            "subset_of_val": subset_va,
+            "superset_of_train_val": superset_tv,
+            "golden_overlap": golden_ov,
+            "benchmark_overlap": bench_ov,
+        }
+        total_leaks += exact_tv + subset_tr + subset_va + superset_tv + golden_ov + bench_ov
+
+    tv_group_overlap = len(group_ids.get("train", set()) & group_ids.get("val", set()))
+    tv_exact_overlap = len(set(train_sets) & set(val_sets))
+    total_leaks += tv_group_overlap + tv_exact_overlap
+
+    return {
+        "train_val_group_overlap": tv_group_overlap,
+        "train_val_exact_overlap": tv_exact_overlap,
+        "heldout_heroes_in_train_val": heldout_leaks,
+        "test_splits": split_report,
+        "total_leakage_violations": total_leaks,
+        "clean": total_leaks == 0,
     }
 
 
@@ -799,11 +899,420 @@ def train_and_evaluate_pilot(root: Path, *, seed: int = 42, regenerate: bool = F
     return report
 
 
+def generate_pilot_v2_dataset(
+    root: Path,
+    *,
+    seed: int = 42,
+    n_train: int = 120,
+    n_val: int = 30,
+    n_test_unseen: int = 36,
+    n_test_heldout: int = 30,
+    n_test_partial: int = 24,
+) -> dict[str, Any]:
+    """Generate leakage-free Dataset A+C v2 (zero exact/subset/superset/benchmark leakage)."""
+    rng = random.Random(seed)
+    knowledge = KnowledgeAdapter(root)
+    optimizer = ThaneBuildOptimizer()
+    baseline = RuleBasedBaseline()
+
+    golden_sets = {frozenset(c) for c in GOLDEN_CASES}
+    bench_path = root / "evaluations" / "independent_benchmark_v1.json"
+    bench_sets: set[frozenset[str]] = set()
+    if bench_path.exists():
+        b_data = json.loads(bench_path.read_text(encoding="utf-8"))
+        for teams in b_data.get("categories", {}).values():
+            for t in teams:
+                bench_sets.add(frozenset(t))
+
+    all_heroes = sorted(knowledge.repo.groups["heroes"].keys())
+    # Reserve 12 held-out heroes AND 16 partial-test-exclusive heroes so partial test lineups
+    # can NEVER be subsets of any train/val lineup!
+    partial_reserved = {
+        "airi", "allain", "amily", "annette", "aoi", "arduin", "arthur", "arum",
+        "astrid", "ata", "aya", "azzenka", "baldum", "bijan", "billow", "biron",
+    }
+    train_pool = [
+        h for h in all_heroes if h not in HELDOUT_HEROES and h not in partial_reserved and h != "flowborn"
+    ]
+    heldout_pool = sorted(HELDOUT_HEROES)
+    partial_pool = sorted(partial_reserved | set(train_pool[:10]))
+
+    forbidden_sets: set[frozenset[str]] = set(golden_sets) | bench_sets
+    train_val_sets: list[frozenset[str]] = []
+
+    def _sample_tv(k: int) -> list[str]:
+        for _ in range(800):
+            chosen = rng.sample(train_pool, k)
+            fs = frozenset(chosen)
+            if fs not in forbidden_sets and all(not fs.issubset(b) and not b.issubset(fs) for b in bench_sets):
+                forbidden_sets.add(fs)
+                train_val_sets.append(fs)
+                return sorted(chosen)
+        raise RuntimeError("Could not sample clean train/val lineup.")
+
+    def _sample_test_unseen(k: int) -> list[str]:
+        for _ in range(800):
+            chosen = rng.sample(train_pool, k)
+            fs = frozenset(chosen)
+            if fs not in forbidden_sets and all(
+                not fs.issubset(tv) and not tv.issubset(fs) for tv in train_val_sets
+            ):
+                forbidden_sets.add(fs)
+                return sorted(chosen)
+        raise RuntimeError("Could not sample clean unseen test lineup.")
+
+    def _sample_test_heldout(k: int) -> list[str]:
+        for _ in range(800):
+            n_h = rng.choice([1, 2])
+            chosen = rng.sample(heldout_pool, n_h) + rng.sample(train_pool, k - n_h)
+            fs = frozenset(chosen)
+            if fs not in forbidden_sets:
+                forbidden_sets.add(fs)
+                return sorted(chosen)
+        raise RuntimeError("Could not sample clean held-out hero lineup.")
+
+    def _sample_test_partial() -> list[str]:
+        for _ in range(800):
+            k = rng.choice([1, 2, 3, 4])
+            # Include at least one partial_reserved hero so fs can never be a subset of train/val
+            must = rng.choice(sorted(partial_reserved))
+            others = rng.sample([h for h in partial_pool if h != must], k - 1)
+            chosen = [must, *others]
+            fs = frozenset(chosen)
+            if fs not in forbidden_sets and all(
+                not fs.issubset(tv) and not tv.issubset(fs) for tv in train_val_sets
+            ):
+                forbidden_sets.add(fs)
+                return sorted(chosen)
+        raise RuntimeError("Could not sample clean partial test lineup.")
+
+    split_specs: list[tuple[str, list[list[str]]]] = [
+        ("train", [_sample_tv(rng.choice([5, 5, 5, 4, 3])) for _ in range(n_train)]),
+        ("val", [_sample_tv(rng.choice([5, 5, 4])) for _ in range(n_val)]),
+        ("test_unseen_lineups", [_sample_test_unseen(5) for _ in range(n_test_unseen)]),
+        ("test_heldout_heroes", [_sample_test_heldout(5) for _ in range(n_test_heldout)]),
+        ("test_partial_lineups", [_sample_test_partial() for _ in range(n_test_partial)]),
+    ]
+
+    dataset_dir = root / ".local" / "datasets"
+    dataset_dir.mkdir(parents=True, exist_ok=True)
+    out_path = dataset_dir / "pilot_v2.jsonl"
+    manifest_path = dataset_dir / "pilot_v2_manifest.json"
+    defense_pool = [d.id for d in knowledge.legal_defense_items()]
+
+    rows_written = 0
+    split_counts: dict[str, int] = {}
+    group_counts: dict[str, int] = {}
+
+    with out_path.open("w", encoding="utf-8") as fh:
+        for split_name, lineups in split_specs:
+            split_counts[split_name] = 0
+            group_counts[split_name] = len(lineups)
+            for enemies in lineups:
+                gid = _group_id(enemies, split_name)
+                threat = encode_team_threat(enemies, knowledge)
+                opt_out = optimizer.optimize(threat, knowledge, beam_width=8)
+                ranked = opt_out["all_ranked"]
+
+                selected_items: list[list[str]] = []
+                seen_b: set[tuple[str, ...]] = set()
+                picks = list(ranked[:6]) + list(ranked[len(ranked) // 2 : len(ranked) // 2 + 4]) + list(ranked[-2:])
+                for rb in picks:
+                    t = tuple(rb.items)
+                    if t not in seen_b:
+                        seen_b.add(t)
+                        selected_items.append(list(rb.items))
+
+                base_b = baseline.recommend(threat, knowledge)
+                if tuple(base_b) not in seen_b and not validate_items(base_b, knowledge):
+                    seen_b.add(tuple(base_b))
+                    selected_items.append(base_b)
+
+                attempts = 0
+                while len(selected_items) < 16 and attempts < 80:
+                    attempts += 1
+                    sup = rng.choice(SUPPORT_ONEHOTS)
+                    boot = rng.choice(BOOTS_ONEHOTS[:2])
+                    defs = rng.sample(defense_pool, 4)
+                    cand = [sup, boot, *defs]
+                    if tuple(cand) not in seen_b and not validate_items(cand, knowledge):
+                        seen_b.add(tuple(cand))
+                        selected_items.append(cand)
+
+                evals = [evaluate_build(c, threat, knowledge) for c in selected_items]
+                utilities = []
+                for ev in evals:
+                    reg = compute_regime_utilities(ev, threat)
+                    best_r = max(reg.values())
+                    mean_r = sum(reg.values()) / len(reg)
+                    utilities.append((ev, round(mean_r - 0.25 * (best_r - min(reg.values())), 5)))
+
+                sorted_idx = sorted(range(len(utilities)), key=lambda i: -utilities[i][1])
+                grades = [0] * len(utilities)
+                for rank_pos, idx in enumerate(sorted_idx):
+                    if rank_pos == 0:
+                        grades[idx] = 4
+                    elif rank_pos <= 2:
+                        grades[idx] = 3
+                    elif rank_pos <= 6:
+                        grades[idx] = 2
+                    elif rank_pos <= 10:
+                        grades[idx] = 1
+                    else:
+                        grades[idx] = 0
+
+                for idx, (ev, util) in enumerate(utilities):
+                    record = {
+                        "sample_id": f"{gid}_{idx:02d}",
+                        "group_id": gid,
+                        "split": split_name,
+                        "patch_id": knowledge.patch_id,
+                        "knowledge_version": knowledge.as_of,
+                        "enemies": enemies,
+                        "items": list(ev.items),
+                        "features": extract_pair_features(threat, list(ev.items), knowledge),
+                        "utility": util,
+                        "relevance": grades[idx],
+                        "is_baseline": list(ev.items) == base_b,
+                        "label_provenance": "Dataset_A_C_m2_calibrated_surrogate",
+                        "uncertainty": ev.objectives["uncertainty_penalty"],
+                    }
+                    fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    rows_written += 1
+                    split_counts[split_name] += 1
+
+    manifest = {
+        "dataset_id": "pilot_v2",
+        "seed": seed,
+        "patch_id": knowledge.patch_id,
+        "knowledge_as_of": knowledge.as_of,
+        "provenance": "Dataset_A_C_m2_calibrated_surrogate",
+        "warning": "Synthetic surrogate simulator labels only; NOT real-match win/loss proof.",
+        "feature_count": len(FEATURE_NAMES),
+        "feature_names": FEATURE_NAMES,
+        "heldout_heroes": sorted(HELDOUT_HEROES),
+        "partial_reserved_heroes": sorted(partial_reserved),
+        "golden_cases_excluded": len(GOLDEN_CASES),
+        "independent_benchmark_excluded": len(bench_sets),
+        "rows_total": rows_written,
+        "split_rows": split_counts,
+        "split_groups": group_counts,
+        "path": str(out_path.relative_to(root)),
+    }
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    return manifest
+
+
+def train_and_evaluate_pilot_v2(
+    root: Path,
+    *,
+    seeds: tuple[int, ...] = (42, 100, 2026),
+    regenerate: bool = False,
+) -> dict[str, Any]:
+    """Train LightGBM (primary ML candidate) & CatBoost (boosting reference) on leakage-free pilot_v2.
+
+    PyTorch MLP is paused per Milestone 2 Chief AI Scientist directive; pilot_v1 is preserved untouched.
+    """
+    dataset_path = root / ".local" / "datasets" / "pilot_v2.jsonl"
+    manifest_path = root / ".local" / "datasets" / "pilot_v2_manifest.json"
+    if regenerate or not dataset_path.exists():
+        ds_manifest = generate_pilot_v2_dataset(root, seed=seeds[0])
+    else:
+        ds_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    splits: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    with dataset_path.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            row = json.loads(line)
+            splits[row["split"]][row["group_id"]].append(row)
+
+    bench_path = root / "evaluations" / "independent_benchmark_v1.json"
+    bench_sets: set[frozenset[str]] = set()
+    if bench_path.exists():
+        for teams in json.loads(bench_path.read_text(encoding="utf-8")).get("categories", {}).values():
+            for t in teams:
+                bench_sets.add(frozenset(t))
+
+    leakage = audit_split_leakage(splits, benchmark_sets=bench_sets)
+    if not leakage["clean"]:
+        raise AssertionError(f"pilot_v2 leakage audit failed: {leakage}")
+
+    def _flatten(split_dict: dict[str, list[dict[str, Any]]]):
+        x_list, y_rel, y_util, g_sizes = [], [], [], []
+        for gid in sorted(split_dict.keys()):
+            rows = split_dict[gid]
+            g_sizes.append(len(rows))
+            for r in rows:
+                x_list.append(r["features"])
+                y_rel.append(int(r["relevance"]))
+                y_util.append(float(r["utility"]))
+        return (
+            np.array(x_list, dtype=np.float32),
+            np.array(y_rel, dtype=np.int32),
+            np.array(y_util, dtype=np.float32),
+            g_sizes,
+        )
+
+    def _predict_grouped(scores_flat: np.ndarray, split_dict: dict[str, list[dict[str, Any]]]) -> dict[str, list[float]]:
+        out: dict[str, list[float]] = {}
+        offset = 0
+        for gid in sorted(split_dict.keys()):
+            n = len(split_dict[gid])
+            out[gid] = [float(s) for s in scores_flat[offset : offset + n]]
+            offset += n
+        return out
+
+    x_tr, y_tr_rel, y_tr_util, g_tr = _flatten(splits["train"])
+    x_va, y_va_rel, y_va_util, g_va = _flatten(splits["val"])
+
+    import lightgbm as lgb
+    from catboost import CatBoostRanker, Pool
+
+    eval_splits = ("train", "val", "test_unseen_lineups", "test_heldout_heroes", "test_partial_lineups")
+    results: dict[str, dict[str, Any]] = {
+        "RuleBasedBaseline": {},
+        "PureOptimizer_OracleOnDatasetC": {},
+        "LightGBMRanker": {},
+        "CatBoostRanker": {},
+    }
+
+    for sp_name in eval_splits:
+        sp_dict = splits[sp_name]
+        results["RuleBasedBaseline"][sp_name] = evaluate_predictions_by_group(
+            sp_dict, {gid: [1.0 if r.get("is_baseline") else 0.0 for r in rows] for gid, rows in sp_dict.items()}
+        )
+        results["PureOptimizer_OracleOnDatasetC"][sp_name] = evaluate_predictions_by_group(
+            sp_dict, {gid: [float(r["utility"]) for r in rows] for gid, rows in sp_dict.items()}
+        )
+
+    # Multi-seed stability check for LightGBMRanker; save primary seed model
+    lgbm_seed_stability: list[dict[str, Any]] = []
+    primary_lgbm = None
+    for s in seeds:
+        t0 = time.perf_counter()
+        m = lgb.LGBMRanker(
+            objective="lambdarank",
+            n_estimators=250,
+            learning_rate=0.05,
+            num_leaves=15,
+            min_child_samples=15,
+            subsample=0.85,
+            colsample_bytree=0.85,
+            random_state=s,
+            n_jobs=2,
+            verbose=-1,
+        )
+        m.fit(
+            x_tr,
+            y_tr_rel,
+            group=g_tr,
+            eval_set=[(x_va, y_va_rel)],
+            eval_group=[g_va],
+            eval_at=[3],
+            callbacks=[lgb.early_stopping(30, verbose=False)],
+        )
+        t_s = round(time.perf_counter() - t0, 3)
+        if primary_lgbm is None:
+            primary_lgbm = m
+        x_u, _, _, _ = _flatten(splits["test_unseen_lineups"])
+        m_u = evaluate_predictions_by_group(
+            splits["test_unseen_lineups"], _predict_grouped(m.predict(x_u), splits["test_unseen_lineups"])
+        )
+        lgbm_seed_stability.append(
+            {
+                "seed": s,
+                "best_iteration": int(m.best_iteration_),
+                "train_s": t_s,
+                "unseen_ndcg@3": m_u["ndcg@3"],
+                "unseen_pairwise_acc": m_u["pairwise_acc"],
+                "unseen_top1_regret": m_u["mean_top1_regret"],
+            }
+        )
+
+    assert primary_lgbm is not None
+    tr_gids = [gid for gid in sorted(splits["train"].keys()) for _ in splits["train"][gid]]
+    va_gids = [gid for gid in sorted(splits["val"].keys()) for _ in splits["val"][gid]]
+    cb_model = CatBoostRanker(
+        loss_function="YetiRank",
+        iterations=300,
+        learning_rate=0.06,
+        depth=5,
+        random_seed=seeds[0],
+        thread_count=2,
+        train_dir=str(root / ".local" / "catboost_info"),
+        verbose=0,
+    )
+    t0 = time.perf_counter()
+    cb_model.fit(Pool(data=x_tr, label=y_tr_util, group_id=tr_gids), eval_set=Pool(data=x_va, label=y_va_util, group_id=va_gids), early_stopping_rounds=30)
+    cb_train_s = round(time.perf_counter() - t0, 3)
+
+    for sp_name in eval_splits:
+        sp_dict = splits[sp_name]
+        x_sp, _, _, _ = _flatten(sp_dict)
+        results["LightGBMRanker"][sp_name] = evaluate_predictions_by_group(
+            sp_dict, _predict_grouped(primary_lgbm.predict(x_sp), sp_dict)
+        )
+        sp_gids = [gid for gid in sorted(sp_dict.keys()) for _ in sp_dict[gid]]
+        results["CatBoostRanker"][sp_name] = evaluate_predictions_by_group(
+            sp_dict, _predict_grouped(cb_model.predict(Pool(data=x_sp, group_id=sp_gids)), sp_dict)
+        )
+
+    model_dir = root / "models" / "pilot_v2"
+    model_dir.mkdir(parents=True, exist_ok=True)
+    lgbm_path = model_dir / "lgbm_ranker.txt"
+    primary_lgbm.booster_.save_model(str(lgbm_path))
+    cb_path = model_dir / "catboost_ranker.cbm"
+    cb_model.save_model(str(cb_path))
+    (model_dir / "feature_schema.json").write_text(
+        json.dumps({"feature_count": len(FEATURE_NAMES), "feature_names": FEATURE_NAMES}, indent=2),
+        encoding="utf-8",
+    )
+    sizes = {
+        "lgbm_kb": round(lgbm_path.stat().st_size / 1024.0, 2),
+        "catboost_kb": round(cb_path.stat().st_size / 1024.0, 2),
+    }
+
+    report = {
+        "experiment_id": "pilot_v2",
+        "seeds": list(seeds),
+        "patch_id": ds_manifest["patch_id"],
+        "knowledge_as_of": ds_manifest["knowledge_as_of"],
+        "dataset": ds_manifest,
+        "leakage_audit": leakage,
+        "lgbm_seed_stability": lgbm_seed_stability,
+        "catboost_train_s": cb_train_s,
+        "artifact_sizes_kb": sizes,
+        "metrics_by_split": results,
+        "mlp_status": "paused_per_milestone2_directive",
+        "production_decision": "PureOptimizer remains default production ranker; LightGBM kept as primary ML surrogate candidate.",
+    }
+    (model_dir / "manifest.json").write_text(
+        json.dumps(
+            {
+                "model_version": "pilot_v2",
+                "seed": seeds[0],
+                "patch_id": ds_manifest["patch_id"],
+                "knowledge_as_of": ds_manifest["knowledge_as_of"],
+                "artifact_sizes_kb": sizes,
+                "default_production_ranker": "optimizer",
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    (root / "reports" / "ml_pilot_v2_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return report
+
+
 class PilotMLRanker:
     """Lightweight inference wrapper for exported Pilot ML artifacts (no PyTorch dependency)."""
 
     def __init__(self, root: Path):
-        self.model_dir = root / "models" / "pilot_v1"
+        self.v2_dir = root / "models" / "pilot_v2"
+        self.v1_dir = root / "models" / "pilot_v1"
+        self.model_dir = self.v2_dir if (self.v2_dir / "lgbm_ranker.txt").exists() else self.v1_dir
         self._lgbm = None
         self._cb = None
         self._mlp: dict[str, Any] | None = None
@@ -814,7 +1323,7 @@ class PilotMLRanker:
             avail.append("lgbm")
         if (self.model_dir / "catboost_ranker.cbm").exists():
             avail.append("catboost")
-        if (self.model_dir / "mlp_weights.json").exists():
+        if (self.v1_dir / "mlp_weights.json").exists():
             avail.append("mlp")
         return avail
 
@@ -836,6 +1345,6 @@ class PilotMLRanker:
             return [float(v) for v in self._cb.predict(x)]
         if backend == "mlp":
             if self._mlp is None:
-                self._mlp = json.loads((self.model_dir / "mlp_weights.json").read_text(encoding="utf-8"))
+                self._mlp = json.loads((self.v1_dir / "mlp_weights.json").read_text(encoding="utf-8"))
             return [float(v) for v in predict_mlp_numpy(x, self._mlp)]
         raise ValueError(f"ML backend không hỗ trợ: {backend}")

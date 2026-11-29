@@ -13,7 +13,7 @@ from .constraints import (
     validate_items,
 )
 from .knowledge import KnowledgeAdapter
-from .simulator import BuildEvaluation, evaluate_build
+from .simulator import DEFAULT_ASSUMPTIONS, BuildEvaluation, SimAssumptions, evaluate_build
 from .threat import TeamThreatEncoding
 
 # Three complete validated loadouts covering key SoloQ ranked situations.
@@ -196,8 +196,14 @@ def compute_regime_utilities(ev: BuildEvaluation, threat: TeamThreatEncoding) ->
 def rank_candidates_minimax_regret(
     evaluations: list[BuildEvaluation],
     threat: TeamThreatEncoding,
+    *,
+    reference_envelope: dict[str, float] | None = None,
 ) -> list[RankedBuild]:
-    """Filter with Pareto dominance then rank by Minimax Regret across combat regimes."""
+    """Filter with Pareto dominance then rank by Minimax Regret across combat regimes.
+
+    When comparing an approximate optimizer against an exhaustive oracle, pass
+    `reference_envelope` from the exhaustive set so both use the exact same regret baseline.
+    """
     if not evaluations:
         return []
 
@@ -217,9 +223,11 @@ def rank_candidates_minimax_regret(
 
     per_build_regimes = {ev.items: compute_regime_utilities(ev, threat) for ev in evaluations}
     regime_names = ("midgame", "burst", "sustained", "worst_case")
-    best_per_regime = {
-        r: max(per_build_regimes[ev.items][r] for ev in evaluations) for r in regime_names
-    }
+    best_per_regime = (
+        dict(reference_envelope)
+        if reference_envelope is not None
+        else {r: max(per_build_regimes[ev.items][r] for ev in evaluations) for r in regime_names}
+    )
 
     ranked: list[RankedBuild] = []
     for ev in evaluations:
@@ -289,11 +297,11 @@ class ThaneBuildOptimizer:
         if bought_items and bought_items[0].startswith(("dai-dia-", "liet-hoa-")):
             return [bought_items[0]]
         supports = ["dai-dia-mo-troi", "dai-dia-than-khien"]
-        if threat.interactions["stealth_ambush_pressure"] >= 0.40:
-            supports.append("dai-dia-ma-nhan")
-        if threat.axis_max["poke"] >= 0.55:
+        if threat.interactions["stealth_ambush_pressure"] >= 0.35:
+            supports.insert(0, "dai-dia-ma-nhan")
+        if threat.axis_max["poke"] >= 0.55 and "dai-dia-hoi-huyet" not in supports:
             supports.append("dai-dia-hoi-huyet")
-        return supports
+        return supports[:3]
 
     def _candidate_boots(self, threat: TeamThreatEncoding, bought_items: list[str]) -> list[str]:
         if len(bought_items) >= 2 and bought_items[1].startswith("giay-"):
@@ -312,22 +320,43 @@ class ThaneBuildOptimizer:
         rune_cdr: float = 0.0,
         beam_width: int = 8,
         include_extended_pool: bool = True,
+        fixed_support_boots: tuple[str, str] | None = None,
+        defense_pool: tuple[str, ...] | None = None,
+        assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ) -> list[list[str]]:
-        supports = self._candidate_supports(threat, list(bought_items))[:2]
-        boots = self._candidate_boots(threat, list(bought_items))[:2]
-        core_pool = list(DEFENSE_CHECKPOINT_ITEMS)
-        if include_extended_pool and "giap-ho-menh" not in core_pool:
-            core_pool.append("giap-ho-menh")
+        if fixed_support_boots is not None:
+            supports = [fixed_support_boots[0]]
+            boots = [fixed_support_boots[1]]
+        else:
+            supports = self._candidate_supports(threat, list(bought_items))
+            boots = self._candidate_boots(threat, list(bought_items))[:2]
+
+        if defense_pool is not None:
+            core_pool = list(defense_pool)
+        else:
+            core_pool = list(DEFENSE_CHECKPOINT_ITEMS)
+            if include_extended_pool and "giap-ho-menh" not in core_pool:
+                core_pool.append("giap-ho-menh")
 
         # Stage 1: Evaluate Slot 3 & Slot 4 defense pairs ONCE on representative (sup, boot)
-        # using fast slot-4 evaluation, then apply across legal (sup, boot) pairs.
         rep_sup, rep_boot = supports[0], boots[0]
         pair_scores: list[tuple[float, str, str]] = []
         for d3, d4 in permutations(core_pool, 2):
             if "giap-gaia" in (d3, d4) and "huan-chuong-troy" in (d3, d4):
                 continue
-            filler = [x for x in ("phu-chu-truong-sinh", "giap-cuong-no", "khien-that-truyen", "khien-thanh-quang") if x not in (d3, d4)][:2]
-            ev4 = evaluate_build([rep_sup, rep_boot, d3, d4, *filler], threat, knowledge)
+            filler = [
+                x
+                for x in ("phu-chu-truong-sinh", "khien-that-truyen", "khien-thanh-quang", "giap-gaia")
+                if x not in (d3, d4) and x in core_pool
+            ][:2]
+            if len(filler) < 2:
+                filler = [x for x in core_pool if x not in (d3, d4)][:2]
+            ev4 = evaluate_build(
+                [rep_sup, rep_boot, d3, d4, *filler],
+                threat,
+                knowledge,
+                assumptions=assumptions,
+            )
             s4_score = (
                 0.60 * ev4.objectives["midgame_survival"]
                 + 0.20 * ev4.objectives["peel_utility"]
@@ -372,6 +401,7 @@ class ThaneBuildOptimizer:
         *,
         bought_items: list[str] = (),
         beam_width: int = 8,
+        assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ) -> dict[str, Any]:
         runes, ench, spell, alt_spell = select_support_config(threat, knowledge)
         rune_stats = compute_rune_stats(runes, knowledge)
@@ -383,19 +413,26 @@ class ThaneBuildOptimizer:
             bought_items=bought_items,
             rune_cdr=rune_cdr,
             beam_width=beam_width,
+            assumptions=assumptions,
         )
-        # Fallback to presets if bought_items over-constrained the beam
         if not candidates:
             for preset in SAVED_PRESETS.values():
                 if not validate_items(preset["items"], knowledge, rune_cdr=rune_cdr):
                     candidates.append(list(preset["items"]))
 
-        evals = [evaluate_build(c, threat, knowledge, rune_stats=rune_stats) for c in candidates]
+        evals = [
+            evaluate_build(c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
+            for c in candidates
+        ]
         ranked = rank_candidates_minimax_regret(evals, threat)
         best = ranked[0]
-        # Re-evaluate top-1 with full trace for explanation
         best_eval_trace = evaluate_build(
-            list(best.items), threat, knowledge, rune_stats=rune_stats, record_trace=True
+            list(best.items),
+            threat,
+            knowledge,
+            rune_stats=rune_stats,
+            record_trace=True,
+            assumptions=assumptions,
         )
         best = RankedBuild(
             items=best.items,
@@ -405,8 +442,7 @@ class ThaneBuildOptimizer:
             pareto_optimal=best.pareto_optimal,
         )
 
-        # Preference impact audit: check whether allowing Gaia+Troy together would change top choice
-        pref_notes = self._audit_preferences(best, threat, knowledge, rune_stats)
+        pref_notes = self._audit_preferences(best, threat, knowledge, rune_stats, assumptions)
 
         return {
             "best": best,
@@ -425,14 +461,14 @@ class ThaneBuildOptimizer:
         threat: TeamThreatEncoding,
         knowledge: KnowledgeAdapter,
         rune_stats: dict[str, float],
+        assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ) -> list[str]:
         notes: list[str] = []
         sup, boot = best.items[0], best.items[1]
         if "giap-gaia" in best.items or "huan-chuong-troy" in best.items:
-            # Test hypothetical Gaia+Troy build against best under heavy magic
             hypo = [sup, boot, "khien-that-truyen", "huan-chuong-troy", "giap-gaia", "phu-chu-truong-sinh"]
             if len(set(hypo)) == 6:
-                hypo_ev = evaluate_build(hypo, threat, knowledge, rune_stats=rune_stats)
+                hypo_ev = evaluate_build(hypo, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
                 delta = hypo_ev.objectives["burst_survival"] - best.evaluation.objectives["burst_survival"]
                 if delta > 0.03:
                     notes.append(
@@ -451,22 +487,92 @@ class ThaneBuildOptimizer:
         *,
         support_id: str = "dai-dia-mo-troi",
         boots_id: str = "giay-kien-cuong",
+        defense_pool: tuple[str, ...] = DEFENSE_CHECKPOINT_ITEMS,
+        assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ) -> dict[str, Any]:
-        """Exact exhaustive enumeration over all 4-item permutations of DEFENSE_CHECKPOINT_ITEMS (360 builds)."""
+        """Exact exhaustive enumeration over all 4-item permutations of defense_pool."""
         runes, _, _, _ = select_support_config(threat, knowledge)
         rune_stats = compute_rune_stats(runes, knowledge)
         rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
         evals: list[BuildEvaluation] = []
-        for comb in combinations(DEFENSE_CHECKPOINT_ITEMS, 4):
+        for comb in combinations(defense_pool, 4):
             for perm in permutations(comb):
                 cand = [support_id, boots_id, *perm]
                 if not validate_items(cand, knowledge, rune_cdr=rune_cdr):
-                    evals.append(evaluate_build(cand, threat, knowledge, rune_stats=rune_stats))
-        ranked = rank_candidates_minimax_regret(evals, threat)
+                    evals.append(
+                        evaluate_build(cand, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
+                    )
+        per_build_regimes = {ev.items: compute_regime_utilities(ev, threat) for ev in evals}
+        envelope = {
+            r: max(per_build_regimes[ev.items][r] for ev in evals)
+            for r in ("midgame", "burst", "sustained", "worst_case")
+        }
+        ranked = rank_candidates_minimax_regret(evals, threat, reference_envelope=envelope)
         return {
             "total_legal_checked": len(ranked),
+            "envelope": envelope,
             "best": ranked[0],
             "top_3": ranked[:3],
+            "all_ranked": ranked,
+        }
+
+    def compare_optimizer_vs_exhaustive(
+        self,
+        threat: TeamThreatEncoding,
+        knowledge: KnowledgeAdapter,
+        *,
+        support_id: str,
+        boots_id: str,
+        defense_pool: tuple[str, ...] = DEFENSE_CHECKPOINT_ITEMS,
+        beam_width: int = 8,
+        assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+    ) -> dict[str, Any]:
+        """Aligned comparison: exact same domain, gold, constraints, scenarios, and regret envelope."""
+        runes, _, _, _ = select_support_config(threat, knowledge)
+        rune_stats = compute_rune_stats(runes, knowledge)
+        rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
+
+        exh = self.exhaustive_reference(
+            threat,
+            knowledge,
+            support_id=support_id,
+            boots_id=boots_id,
+            defense_pool=defense_pool,
+            assumptions=assumptions,
+        )
+        oracle_best = exh["best"]
+        envelope = exh["envelope"]
+
+        approx_cands = self.generate_candidates(
+            threat,
+            knowledge,
+            rune_cdr=rune_cdr,
+            beam_width=beam_width,
+            include_extended_pool=False,
+            fixed_support_boots=(support_id, boots_id),
+            defense_pool=defense_pool,
+            assumptions=assumptions,
+        )
+        approx_evals = [
+            evaluate_build(c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
+            for c in approx_cands
+        ]
+        # Score approximate candidates against the EXACT SAME exhaustive regret envelope
+        approx_ranked = rank_candidates_minimax_regret(
+            approx_evals, threat, reference_envelope=envelope
+        )
+        approx_best = approx_ranked[0]
+        return {
+            "support_boots": [support_id, boots_id],
+            "exhaustive_checked": exh["total_legal_checked"],
+            "approx_checked": len(approx_ranked),
+            "optimizer_items": list(approx_best.items),
+            "exhaustive_items": list(oracle_best.items),
+            "exact_match": list(approx_best.items) == list(oracle_best.items),
+            "approx_regret": approx_best.regret,
+            "oracle_regret": oracle_best.regret,
+            "regret_gap": round(approx_best.regret - oracle_best.regret, 6),
+            "utility_gap": round(oracle_best.scalar_utility - approx_best.scalar_utility, 6),
         }
 
 
