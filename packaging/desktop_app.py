@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +53,36 @@ def resolve_bundle_root() -> Path:
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         return Path(sys._MEIPASS).resolve()
     return Path(__file__).resolve().parents[1]
+
+
+def resolve_feedback_log_path(bundle_root: Path) -> Path:
+    """Return durable JSONL path outside temporary _MEIPASS when running packaged EXE."""
+    if getattr(sys, "frozen", False):
+        local_app = os.environ.get("LOCALAPPDATA")
+        base_dir = Path(local_app) / "ThaneIntelligenceEngine" if local_app else Path.home() / ".thane_intelligence_engine"
+        return base_dir / "match_history.jsonl"
+    return bundle_root / ".local" / "match_history.jsonl"
+
+
+def save_voluntary_feedback(log_path: Path, payload: dict[str, Any]) -> Path:
+    """Append voluntary post-match observation without altering optimizer weights or rules."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "timestamp_utc": datetime.now(UTC).isoformat(),
+        "patch_id": payload.get("patch_id", ""),
+        "enemies": list(payload.get("enemies") or []),
+        "recommended_items": list(payload.get("recommended_items") or []),
+        "actual_items": list(payload.get("actual_items") or []),
+        "outcome": payload.get("outcome", "win"),
+        "weak_phase": payload.get("weak_phase", "none"),
+        "hardest_enemy": str(payload.get("hardest_enemy") or "").strip(),
+        "unsuitable_item": str(payload.get("unsuitable_item") or "").strip(),
+        "notes": str(payload.get("notes") or "").strip(),
+        "auto_tune_enabled": False,
+    }
+    with log_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return log_path
 
 
 def _set_windows_app_id() -> None:
@@ -259,6 +291,94 @@ def launch_beta_desktop(bundle_root: Path, *, initial_query: str | None = None) 
         output_box.insert("1.0", body)
         output_box.configure(state=tk.DISABLED)
 
+    def _open_feedback_dialog() -> None:
+        resp = controller.last_response
+        enemies_prefill = [e["name"] for e in resp.enemies] if resp else [x.strip() for x in entry_var.get().split(",") if x.strip()]
+        rec_items = [it.name for it in resp.items] if resp else []
+
+        dlg = tk.Toplevel(win)
+        dlg.title("Ghi nhận phản hồi sau trận (Tự nguyện)")
+        dlg.geometry("540x430")
+        dlg.transient(win)
+        dlg.grab_set()
+
+        frm = ttk.Frame(dlg, padding=12)
+        frm.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(
+            frm,
+            text="Chỉ lưu dữ liệu kiểm định cục bộ — không tự động thay đổi thuật toán theo thắng/thua.",
+            bg="#eef6ff",
+            fg="#1e3a8a",
+            relief=tk.SOLID,
+            borderwidth=1,
+            padx=8,
+            pady=4,
+            anchor=tk.W,
+            font=("Segoe UI", 9, "bold"),
+        ).pack(fill=tk.X, pady=(0, 8))
+
+        fb_enemies_var = tk.StringVar(value=", ".join(enemies_prefill))
+        fb_rec_var = tk.StringVar(value=", ".join(rec_items))
+        fb_actual_var = tk.StringVar(value=", ".join(rec_items))
+        fb_outcome_var = tk.StringVar(value="win")
+        fb_phase_var = tk.StringVar(value="none")
+        fb_hardest_var = tk.StringVar(value="")
+        fb_unfit_var = tk.StringVar(value="")
+        fb_notes_var = tk.StringVar(value="")
+
+        grid = ttk.Frame(frm)
+        grid.pack(fill=tk.BOTH, expand=True)
+        grid.columnconfigure(1, weight=1)
+        rows_spec = [
+            ("Đội hình địch:", ttk.Entry(grid, textvariable=fb_enemies_var)),
+            ("Build đề xuất:", ttk.Entry(grid, textvariable=fb_rec_var)),
+            ("Build thực tế đã lên:", ttk.Entry(grid, textvariable=fb_actual_var)),
+            ("Kết quả trận:", ttk.Combobox(grid, textvariable=fb_outcome_var, values=("win", "loss"), state="readonly")),
+            (
+                "Giai đoạn thiếu chống chịu:",
+                ttk.Combobox(grid, textvariable=fb_phase_var, values=("none", "early", "mid_slot3_4", "late"), state="readonly"),
+            ),
+            (
+                "Tướng địch khó nhất:",
+                ttk.Combobox(grid, textvariable=fb_hardest_var, values=("", *enemies_prefill)),
+            ),
+            (
+                "Trang bị chưa phù hợp:",
+                ttk.Combobox(grid, textvariable=fb_unfit_var, values=("", *rec_items)),
+            ),
+            ("Nhận xét tùy chọn:", ttk.Entry(grid, textvariable=fb_notes_var)),
+        ]
+        for r_idx, (lbl, widget) in enumerate(rows_spec):
+            ttk.Label(grid, text=lbl).grid(row=r_idx, column=0, sticky=tk.W, pady=4, padx=(0, 8))
+            widget.grid(row=r_idx, column=1, sticky=tk.EW, pady=4)
+
+        def _save_fb() -> None:
+            log_path = resolve_feedback_log_path(bundle_root)
+            save_voluntary_feedback(
+                log_path,
+                {
+                    "patch_id": controller.engine.knowledge.patch_id,
+                    "enemies": [x.strip() for x in fb_enemies_var.get().split(",") if x.strip()],
+                    "recommended_items": [x.strip() for x in fb_rec_var.get().split(",") if x.strip()],
+                    "actual_items": [x.strip() for x in fb_actual_var.get().split(",") if x.strip()],
+                    "outcome": fb_outcome_var.get(),
+                    "weak_phase": fb_phase_var.get(),
+                    "hardest_enemy": fb_hardest_var.get(),
+                    "unsuitable_item": fb_unfit_var.get(),
+                    "notes": fb_notes_var.get(),
+                },
+            )
+            status_lbl.configure(foreground="#1b5e20")
+            status_var.set(f"Đã lưu phản hồi sau trận vào {log_path.name} (không tự chỉnh thuật toán).")
+            dlg.destroy()
+
+        btn_bar = ttk.Frame(frm)
+        btn_bar.pack(fill=tk.X, pady=(8, 0))
+        ttk.Button(btn_bar, text="Lưu phản hồi", command=_save_fb).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(btn_bar, text="Hủy", command=dlg.destroy).pack(side=tk.RIGHT)
+
+    ttk.Button(ctrl_row, text="Ghi nhận sau trận", command=_open_feedback_dialog).pack(side=tk.RIGHT, padx=(0, 6))
     ttk.Button(ctrl_row, text="Tư vấn (Enter)", command=lambda: _render()).pack(side=tk.RIGHT)
     for pid, label in (
         ("ra-slot-3", "1. Ra slot 3"),
