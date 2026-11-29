@@ -1,0 +1,362 @@
+{
+  "holdout_id": "professor_holdout_frozen_m4_v1",
+  "provided_by": "chief_ai_scientist",
+  "patch_id": "vn-2026-11-26",
+  "note": "33 cases for the frozen pre-calibration baseline; category labels are sampling strata, not confirmed mechanics or expected answers. Check exact overlap with local pilot datasets before scoring; disclose overlaps, do not tune on these cases. Do not reuse as a final untouched holdout after calibration.",
+  "cases": [
+    {
+      "case_id": "H-01",
+      "category": "physical_burst",
+      "enemies": [
+        "ryoma",
+        "nakroth",
+        "violet",
+        "raz",
+        "lumburr"
+      ]
+    },
+    {
+      "case_id": "H-02",
+      "category": "physical_burst",
+      "enemies": [
+        "zuka",
+        "quillen",
+        "stuart",
+        "veera",
+        "mina"
+      ]
+    },
+    {
+      "case_id": "H-03",
+      "category": "physical_burst",
+      "enemies": [
+        "yena",
+        "butterfly",
+        "wisp",
+        "krixi",
+        "ormarr"
+      ]
+    },
+    {
+      "case_id": "H-04",
+      "category": "magic_burst",
+      "enemies": [
+        "skud",
+        "keera",
+        "natalya",
+        "valhein",
+        "alice"
+      ]
+    },
+    {
+      "case_id": "H-05",
+      "category": "magic_burst",
+      "enemies": [
+        "roxie",
+        "zill",
+        "tulen",
+        "erin",
+        "gildur"
+      ]
+    },
+    {
+      "case_id": "H-06",
+      "category": "magic_burst",
+      "enemies": [
+        "maloch",
+        "paine",
+        "liliana",
+        "elandorr",
+        "teemee"
+      ]
+    },
+    {
+      "case_id": "H-07",
+      "category": "sustained_poke",
+      "enemies": [
+        "richter",
+        "aoi",
+        "yue",
+        "elsu",
+        "annette"
+      ]
+    },
+    {
+      "case_id": "H-08",
+      "category": "sustained_poke",
+      "enemies": [
+        "arthur",
+        "murad",
+        "iggy",
+        "celica",
+        "alice"
+      ]
+    },
+    {
+      "case_id": "H-09",
+      "category": "sustained_poke",
+      "enemies": [
+        "ybneth",
+        "billow",
+        "kahlii",
+        "yorn",
+        "sephera"
+      ]
+    },
+    {
+      "case_id": "H-10",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "allain",
+        "nakroth",
+        "dirak",
+        "hayate",
+        "toro"
+      ]
+    },
+    {
+      "case_id": "H-11",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "omen",
+        "keera",
+        "lauriel",
+        "violet",
+        "baldum"
+      ]
+    },
+    {
+      "case_id": "H-12",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "maloch",
+        "bright",
+        "ignis",
+        "capheny",
+        "lumburr"
+      ]
+    },
+    {
+      "case_id": "H-13",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "florentino",
+        "trieu-van",
+        "veera",
+        "laville",
+        "grakk"
+      ]
+    },
+    {
+      "case_id": "H-14",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "florentino",
+        "nakroth",
+        "krixi",
+        "moren",
+        "alice"
+      ]
+    },
+    {
+      "case_id": "H-15",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "qi",
+        "trieu-van",
+        "dirak",
+        "telannas",
+        "mina"
+      ]
+    },
+    {
+      "case_id": "H-16",
+      "category": "heavy_healing",
+      "enemies": [
+        "taara",
+        "lu-bo",
+        "tulen",
+        "violet",
+        "helen"
+      ]
+    },
+    {
+      "case_id": "H-17",
+      "category": "heavy_healing",
+      "enemies": [
+        "veres",
+        "kilgroth",
+        "iggy",
+        "slimz",
+        "dyadia"
+      ]
+    },
+    {
+      "case_id": "H-18",
+      "category": "heavy_healing",
+      "enemies": [
+        "errol",
+        "nakroth",
+        "mganga",
+        "capheny",
+        "dolia"
+      ]
+    },
+    {
+      "case_id": "H-19",
+      "category": "heavy_shielding",
+      "enemies": [
+        "xeniel",
+        "aoi",
+        "krixi",
+        "hayate",
+        "alice"
+      ]
+    },
+    {
+      "case_id": "H-20",
+      "category": "heavy_shielding",
+      "enemies": [
+        "ybneth",
+        "zill",
+        "dirak",
+        "laville",
+        "aya"
+      ]
+    },
+    {
+      "case_id": "H-21",
+      "category": "heavy_shielding",
+      "enemies": [
+        "cresht",
+        "nakroth",
+        "sephera",
+        "violet",
+        "lumburr"
+      ]
+    },
+    {
+      "case_id": "H-22",
+      "category": "stealth_assassination",
+      "enemies": [
+        "richter",
+        "kaine",
+        "raz",
+        "elsu",
+        "krizzix"
+      ]
+    },
+    {
+      "case_id": "H-23",
+      "category": "stealth_assassination",
+      "enemies": [
+        "allain",
+        "ngo-khong",
+        "liliana",
+        "violet",
+        "alice"
+      ]
+    },
+    {
+      "case_id": "H-24",
+      "category": "stealth_assassination",
+      "enemies": [
+        "omen",
+        "quillen",
+        "veera",
+        "hayate",
+        "annette"
+      ]
+    },
+    {
+      "case_id": "H-25",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "baldum",
+        "nakroth",
+        "aleister",
+        "valhein",
+        "grakk"
+      ]
+    },
+    {
+      "case_id": "H-26",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "arthur",
+        "darcy",
+        "dieu-thuyen",
+        "violet",
+        "arum"
+      ]
+    },
+    {
+      "case_id": "H-27",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "maloch",
+        "aoi",
+        "azzenka",
+        "laville",
+        "gildur"
+      ]
+    },
+    {
+      "case_id": "H-28",
+      "category": "mixed_composition",
+      "enemies": [
+        "bijan",
+        "aoi",
+        "bonnie",
+        "erin",
+        "teemee"
+      ]
+    },
+    {
+      "case_id": "H-29",
+      "category": "mixed_composition",
+      "enemies": [
+        "biron",
+        "murad",
+        "iggy",
+        "hayate",
+        "annette"
+      ]
+    },
+    {
+      "case_id": "H-30",
+      "category": "mixed_composition",
+      "enemies": [
+        "bolt-baron",
+        "billow",
+        "yue",
+        "capheny",
+        "toro"
+      ]
+    },
+    {
+      "case_id": "H-31",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "hayate"
+      ]
+    },
+    {
+      "case_id": "H-32",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "kaine",
+        "helen"
+      ]
+    },
+    {
+      "case_id": "H-33",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "florentino",
+        "tulen",
+        "violet"
+      ]
+    }
+  ]
+}
