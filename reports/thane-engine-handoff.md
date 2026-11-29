@@ -1,27 +1,36 @@
-# Handoff — Thane Intelligence Engine (Milestone 4.2)
+# Handoff — Thane Intelligence Engine (Milestone 4.3 Final Candidate)
 
-- **Phase hiện tại**: Hoàn thành **Milestone 4.2 (Khai thác dữ liệu thô client VN, Hiệu chỉnh cục bộ & Tối ưu Thane SP)**; **chỉ còn chờ holdout độc lập + đầu ra ChatGPT từ giáo sư để chạy đối chứng mù** (chưa công bố chấp nhận thực chiến chính thức cho tới khi có đối chứng mù).
-- **Branch**: `phat-trien/thane-intelligence-engine`
-- **PR**: `https://github.com/Minhlike/item_build/pull/2` (base: `phat-trien/kho-tri-thuc`, chưa merge)
-- **Checkpoints bảo toàn**: M1 (`9bac8c6374edc6e58d645bcac004e54ce6ac84a2`), M2 (`129ff00c6e0537581bffbcd816acf3ccbbafc254`), M3 (`6ce10bec5c841c0d480cd8b102f5470f71670175`), M3.1 Freeze (`8321e50635da59b95bd46b70fedf30b84bd3bd47`, `reports/experiment-freeze-manifest.json`), Release Beta (`9558a7ec86bb3714f8cb1a001d072c0efd6c818b`), `models/pilot_v1/`, `models/pilot_v2/`.
+- **Trạng thái**: **ĐÓNG BĂNG ỨNG VIÊN CUỐI CÙNG (`FROZEN_FINAL_CANDIDATE_READY_FOR_BLIND_HOLDOUT`)** cho Thane SP. **Chưa công bố vượt ChatGPT** khi chưa chạy holdout mù độc lập từ giáo sư ([blind_chatgpt_protocol.md](../evaluations/blind_chatgpt_protocol.md)).
+- **Branch**: `phat-trien/thane-intelligence-engine` | **PR**: `https://github.com/Minhlike/item_build/pull/2` (chưa merge).
+- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), `models/pilot_v1/`, `models/pilot_v2/`.
 
-## 1. Dữ liệu trích xuất & Phân loại bằng chứng (7 ảnh + 6 video client VN)
-Lưu truy vết đầy đủ tại `evaluations/dataset_d/vn_client_observations_m4_2.jsonl` và `reports/m3-external-knowledge-audit.md`:
-- **Quan sát trực tiếp client VN**: Chỉ số gốc Thane cấp `1 / 12 / 15`: HP `3835 / 8015 / 9155`, Giáp `166 (21.6%) / 485 (44.7%) / 572 (48.8%)`, Giáp phép `80 (11.7%) / 228 (27.5%) / 269 (30.9%)`; công thức giáp `k=600`; giá & mô tả Khiên Thánh Quang (`2040g`, `250-530 + 4% max HP`, `+50%` solo, 3s, 10s ICD), Troy (`2320g`, OOC `~9s`), Gaia (`2180g`, `10s ICD`, Huyết thống `+5%/10%` máu mất không giới hạn 25%), Phù chú (`2190g`), Ra (`2060g`, icon tim vỡ `40%` giảm hồi trên Taara cấp 15); ngọc/phù hiệu Rừng nguyên sinh khớp `balanced_tank` + `forest_bind_river`.
-- **Suy luận / Ước lượng**: `raw_damage=1463` từ đòn Valhein (`749` -> `615` khi thêm KTT), hồi nội tại Thane ước lượng bảo thủ `18% max HP / 6s` (chịu giảm hồi) từ tick `+345` + hào quang xanh lục 6s.
-- **Chưa xác định (không tạo dữ liệu giả)**: các phép thử 2 người (`D-09, D-10, D-14, D-15, D-17`), đối chứng trực tiếp `Giày hộ vệ vs KTT` (`D-05`), trần CDR HUD (`D-12`), thứ tự xuyên giáp VN (`D-11` pen order), và validation split (`D-13..D-18`).
+## 1. Chất lượng dữ liệu Dataset D (`vn_client_observations_m4_2.jsonl`)
+- Phân tách nguồn theo từng đại lượng đo (`measurement_sources`): **`20` `direct_observation`**, **`6` `client_description`**, **`10` `formula_derived`**, **`1` `unverified_prior`**.
+- **Chống kiểm chứng vòng lặp**: `calibration.py` tự động loại các phép đo `formula_derived` (`troy_shield`, `ktq_shield`) khỏi khớp/đánh giá công thức (`skipped_circular_formula_derived`), chỉ khớp không vòng lặp trên **`thane_base_stats` (`D-01`)** và **`armor_mitigation` (`D-11`, `k=600`)**, giữ nguyên trạng thái `partial_calibration_fitted` (`8/12` calibration ID, `0/6` validation ID).
+- **Không cộng trùng ngọc/phù hiệu**: Ảnh chụp `photo_3..5` chứng minh bảng chỉ số trong Đấu Tập là chỉ số gốc thuần (`Tốc đánh=0%`, `CDR=0%`, `Tốc chạy=380`, `Hồi/5s=68`); chỉ số ngọc chỉ cộng một lần trong `_sum_item_stats()`.
+- **Giả thuyết nội tại Thane**: `18% max HP / 6s` (`thane_passive_heal_ratio`), hồi chiêu `75s` (`thane_passive_icd_s`) và trạng thái sẵn sàng đầu giao tranh (`thane_passive_ready_at_start`) được tách thành tham số độ nhạy tường minh.
 
-## 2. Kết quả kiểm định Trước → Sau (Simulator vs Thực chiến)
-> **Phân biệt bắt buộc**: Các chỉ số dưới đây là **cải thiện trong mô phỏng đã hiệu chỉnh một phần từ client VN (`partial_calibration_fitted`) trên bộ development**, chưa phải kết quả thắng thực chiến trên holdout mù.
+## 2. Ablation trên CÙNG M4.3 VN Simulator (33 đội hình development)
+Tất cả các cấu hình được chấm lại trên cùng một phiên bản `M4.3 VN Simulator` (cùng kịch bản, mốc vàng và thước đo), tách riêng tác động cập nhật dữ liệu khỏi cải tiến cơ chế/Optimizer:
 
-- **Development benchmark (33 đội hình)**:
-  - **Trước (M3.1 `8321e50`)**: `mean_s3 = 0.7916`, `mean_s4 = 0.8295`, `mean_s6 = 0.8794`, vi phạm `0`, `p95 = 448.82 ms`.
-  - **Sau (M4.2)**: `mean_s3 = 0.7758`, `mean_s4 = 0.8313`, `mean_s6 = 0.8984` (trên thước đo mới có sát thương phục kích tàng hình & hồi nội tại), vi phạm `0`, warm 100-run `p50 = 693.45 ms`, `p95 = 854.98 ms` (`< 1.0 s`).
-- **5 sai lệch quyết định ứng viên (9 tình huống thực chiến)**:
-  - Đội tàng hình (`Kaine, Ngộ Không, Quillen`): `Đại địa thần khiên` → **`Đại địa ma nhãn`**.
-  - Đội nhiều hồi phục (`Helen, Veres, Taara`): `Áo choàng thần Ra` slot 4 → **`Áo choàng thần Ra` slot 3**.
-  - Đội cấu rỉa phép (`Yue, Kahlii, Sephera`): dời `Huân chương Troy` khỏi slot 3 vì bị rỉa vỡ trước giao tranh → ưu tiên `Khiên Thánh Quang` + `Ra`.
-  - Đội sát thương chuẩn %HP (`Florentino, Hayate, Maloch, Lauriel`): bổ sung **`Phù chú trường sinh`** (slot 4) thay vì bỏ qua.
-  - Đội nhiều khống chế phép (`Aleister, Grakk, Điêu Thuyền, Gildur`): `Giày hộ vệ` → **`Giày kiên cường`**.
-- **Độ nhạy tham số chưa xác minh**: `ra_antiheal_uptime` (`0.63` top-1 flip) và `pen_order` / `enemy_penetration_regime` (`0.37` flip) là hai yếu tố nhạy cảm nhất cần lưu ý trong đối chứng mù.
-- **Kỹ thuật & Ứng dụng**: `validate` `880` tệp (`0` drift), `ruff` `0` lỗi, `pytest` **`74 passed`**, EXE ghi đè tại `D:\item_build\dist\Thane Intelligence Engine.exe` (`28.93 MB`), shortcut Desktop mở trực tiếp (`tcp_conns=0`), parity `4/4` với CLI.
+| Cấu hình | `slot3` (`s3`) | `slot4` (`s4`) | `slot6` (`s6`) | `midgame` | `peel` | `worst_case` | `util` | `s4_gold` | Vi phạm |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `pre_m42` (`8321e50`) | `0.7907` | `0.8279` | `0.8903` | `0.8074` | `0.7331` | `0.5746` | `0.6814` | `6864g` | `0` |
+| `data_only` (VN data + `8321e50`) | `0.7900` | `0.8272` | `0.8901` | `0.8067` | `0.7363` | `0.5752` | `0.6810` | `6866g` | `0` |
+| `m42` (`1c8c01c`) | `0.7682` | `0.8217` | `0.8934` | `0.7922` | `0.7942` | `0.5615` | `0.6910` | `6825g` | `0` |
+| `m43_opt_only` (cơ chế/opt mới + prior cũ) | `0.7874` | `0.8331` | `0.8943` | `0.8080` | `0.7933` | `0.5738` | `0.6930` | `6903g` | `0` |
+| **`m43_final` (Pure Optimizer)** | **`0.7854`** | **`0.8323`** | **`0.8950`** | **`0.8065`** | **`0.7989`** | **`0.5727`** | **`0.6939`** | `6854g` | **`0`** |
+| `RuleBasedBaseline` | `0.7470` | `0.8081` | `0.8849` | `0.7745` | `0.7304` | `0.5337` | `0.6732` | `6890g` | `0` |
+| `LightGBM Pilot v2` | `0.7844` | `0.8295` | `0.8855` | `0.8047` | `0.7215` | `0.5712` | `0.6741` | `6957g` | `0` |
+| `CatBoost Pilot v2` | `0.7881` | `0.8330` | `0.8886` | `0.8083` | `0.7255` | `0.5601` | `0.6758` | `6962g` | `0` |
+
+- **Khắc phục đánh đổi giữa trận của M4.2**: Sửa lỗi âm giả trong `peel_counter_engage` (khi `hard_cc=0`), ngưỡng kích hoạt `anti_heal_impact` (`eff_heal_need` loại Ra ở đội ít hồi máu), căn chỉnh Stage 1 với `compute_regime_utilities` (beam 10 cặp) giúp M4.3 tăng lại `+0.0172` `slot3` và `+0.0143` `midgame` so với M4.2 mà vẫn giữ đỉnh `s6=0.8950`, `peel=0.7989`, `util=0.6939`.
+- **Đối chứng chéo trên Simulator cũ (`8321e50` + VN data)**: `m43_final` (`util=0.7449`, `s3=0.7932`) vẫn vượt rõ `m42` (`0.7407`, `0.7753`) và `RuleBaseline` (`0.7140`, `0.7527`).
+- **Quyết định ML**: `LightGBM` (`0.6741`) và `CatBoost` (`0.6758`) kém hơn `Pure Optimizer` (`0.6939`) về bảo kê, cuối trận và utility đa chế độ → giữ `Pure Optimizer` làm mặc định, không huấn luyện lại ML khi chưa có holdout thực chiến.
+
+## 3. Kiểm định cuối, Độ nhạy & Sẵn sàng đối chứng mù
+- **Exhaustive Search (19 đội hình: 8 Golden + 11 đại diện nhóm)**: **`19/19` zero-regret** (`mean_regret_gap = 0.00000`, `max_regret_gap = 0.00000`, `max_utility_gap = 0.00000`, `13/19` khớp chính xác thứ tự 6 món).
+- **Hiệu năng (100 lượt warm, `fast_draft=True`, memoization chính xác theo mốc)**: **`p50 = 180.65 ms`**, **`p95 = 273.71 ms`**, **`max = 284.40 ms`** (`< 1.0 s`).
+- **Độ nhạy tham số chưa xác minh (19 đội hình)**: `pen_order_hypothesis` lật `26.32%` (`slot3-4`), `ra_antiheal_uptime` lật `47.37%` (`31.58%` slot 3-4), `troy_shield_bounds` lật `47.37%` (`42.11%` slot 3-4), `thane_passive_availability` lật `21.05%`, `thane_passive_heal_ratio` lật `15.79%`, `thane_passive_icd_s` (`45s` vs `90s`) lật `0.00%` trong cửa sổ giao tranh `<=12.5s`.
+- **Sẵn sàng đối chứng mù ChatGPT**: `blind-export` hoạt động hoàn chỉnh với `patch_id = vn-2026-11-26` và `knowledge_sha = 158521c6b2f1ed70576ae58faf0c85dd70365d95203288cf2aae08b2f60a6593`.
+- **Bộ kiểm tra & EXE**: `validate` `880` tệp (`0` drift), `ruff` `0` lỗi, `pytest` **`75 passed`**, EXE ghi đè tại `D:\item_build\dist\Thane Intelligence Engine.exe`, shortcut Desktop cũ giữ nguyên, chạy offline (`tcp_conns=0`) và parity `4/4`.

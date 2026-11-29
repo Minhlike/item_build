@@ -51,6 +51,10 @@ class SimAssumptions:
     pen_order: Literal["aov_flat_then_pct", "pct_then_flat"] = "aov_flat_then_pct"
     cdr_cap: float = CDR_CAP
     candidate_weight_scale: float = 1.0
+    # Unverified Thane passive hypotheses exposed to sensitivity analysis
+    thane_passive_heal_ratio: float = 0.18
+    thane_passive_icd_s: float = 75.0
+    thane_passive_ready_at_start: bool = True
 
 
 DEFAULT_ASSUMPTIONS = SimAssumptions()
@@ -87,6 +91,8 @@ class CombatState:
     revive_charges: int = 0
     thane_passive_ready_at: float = 0.0
     thane_passive_end: float = -1.0
+    thane_passive_heal_ratio: float = 0.18
+    thane_passive_icd_s: float = 75.0
     anti_heal_windows: list[tuple[float, float, float]] = field(default_factory=list)
     # Tracking
     total_damage_taken: float = 0.0
@@ -309,16 +315,18 @@ def simulate_timeline(
             state.total_damage_taken += rem
 
             if 0 < state.hp <= 0.30 * state.max_hp and t >= state.thane_passive_ready_at:
-                state.thane_passive_ready_at = t + 75.0
+                state.thane_passive_ready_at = t + state.thane_passive_icd_s
                 state.thane_passive_end = t + 4.0
-                # Conservative 18% max HP heal over 6s observed in Video 3 (14-30-50), subject to anti-heal
-                for dt in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0):
-                    if t + dt <= duration_s + 0.5:
-                        heapq.heappush(
-                            pq,
-                            (t + dt, seq, SimEvent(t + dt, "heal", {"amount": state.max_hp * 0.03, "condition_met": True})),
-                        )
-                        seq += 1
+                # Unverified hypothesis (Video 3: +345 tick with Phu chu): 18% max HP / 6s default, subject to anti-heal & sensitivity
+                if state.thane_passive_heal_ratio > 0.0:
+                    tick_heal = state.max_hp * (state.thane_passive_heal_ratio / 6.0)
+                    for dt in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0):
+                        if t + dt <= duration_s + 0.5:
+                            heapq.heappush(
+                                pq,
+                                (t + dt, seq, SimEvent(t + dt, "heal", {"amount": tick_heal, "condition_met": True})),
+                            )
+                            seq += 1
 
             if state.has_hercule and 0 < state.hp <= 0.40 * state.max_hp and t >= state.hercule_ready_at:
                 state.hercule_ready_at = t + 60.0
@@ -403,8 +411,8 @@ def _sum_item_stats(
         "unknown": 0,
     }
     uncertainties: list[str] = [
-        "Đã hiệu chỉnh từ client VN: chỉ số gốc Thane (3835/166/80), giáp k=600, giá & Quang thuẫn KTQ (2040g; 250-530+4%HP), ICD Gaia 10s, OOC Troy ~9s.",
-        f"Thứ tự xuyên giáp đang chạy giả thuyết `{assumptions.pen_order}` và các phép thử 2 người (D-06/09/10/14/15/17) chưa đo đủ định lượng trên client VN.",
+        "Đã hiệu chỉnh từ client VN: chỉ số gốc thuần Thane không ngọc (3835/166/80), giáp k=600, giá & Quang thuẫn KTQ (2040g; 250-530+4%HP), ICD Gaia 10s, OOC Troy ~9s.",
+        f"Giả thuyết chưa xác minh cần kiểm tra độ nhạy: nội tại Thane {assumptions.thane_passive_heal_ratio:.0%} HP/6s (ICD {assumptions.thane_passive_icd_s:.0f}s), thứ tự xuyên giáp `{assumptions.pen_order}`, và các phép thử 2 người (D-06/09/10/14/15/17).",
     ]
 
     for iid in item_ids:
@@ -524,6 +532,9 @@ def build_combat_state(
         hercule_shield=hercule_sh,
         has_giap_ho_menh="giap-ho-menh" in item_set,
         revive_charges=1 if "giap-ho-menh" in item_set else 0,
+        thane_passive_ready_at=0.0 if assumptions.thane_passive_ready_at_start else assumptions.thane_passive_icd_s,
+        thane_passive_heal_ratio=assumptions.thane_passive_heal_ratio,
+        thane_passive_icd_s=assumptions.thane_passive_icd_s,
     )
     if (
         cfg.support_active_state == "ready"
@@ -668,14 +679,15 @@ def _generate_scenario_events(
             if true_dps > 0 or hp_ratio_sec > 0:
                 events.append(SimEvent(t + 0.2, "damage", {"damage_kind": "true", "flat": true_dps, "target_max_hp_ratio": hp_ratio_sec}))
 
-    else:  # peel_counter_engage: independent tenacity from Giay kien cuong + Mo troi 90s CD + Ma nhan stealth reveal
+    else:  # peel_counter_engage: CC multiplier always >= 1.0 (attenuates extra CC hazard, never grants fake DR at zero CC)
         dur = 5.0
         cc_intensity = max(threat.axis_max["hard_cc"], threat.axis_sum["hard_cc"] / 1.8)
-        cc_amp = 1.0 + 0.40 * cc_intensity
+        cc_extra = 0.45 * cc_intensity
         if "mo-troi" in sup_id:
-            cc_amp *= 0.72
+            cc_extra *= 0.55
         if "giay-kien-cuong" in item_set:
-            cc_amp *= 0.76
+            cc_extra *= 0.65
+        cc_amp = 1.0 + cc_extra
 
         total_amp = cc_amp * ambush_amp
         for t, frac in ((0.6, 0.40), (1.8, 0.35), (3.0, 0.25)):
@@ -698,6 +710,7 @@ def evaluate_build(
     rune_stats: dict[str, float] | None = None,
     record_trace: bool = False,
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+    _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
 ) -> BuildEvaluation:
     """Evaluate a 6-item build across Slot 3, 4, 6 checkpoints & 5 multi-state scenarios."""
     rstats = rune_stats or {}
@@ -713,7 +726,30 @@ def evaluate_build(
     full_stats: dict[str, float] = {}
     full_gold: int | None = None
 
+    use_cache = _cache is not None and not record_trace
     for label, sub_items, lvl, scens in checkpoints_spec:
+        ck = (label, frozenset(sub_items))
+        if use_cache and ck in _cache:
+            cp_base, stats, gold, cached_unc, cached_s6 = _cache[ck]
+            checkpoints[label] = CheckpointSummary(
+                slot_label=cp_base.slot_label,
+                items=tuple(sub_items),
+                gold_cost=cp_base.gold_cost,
+                gold_evidence=cp_base.gold_evidence,
+                total_hp=cp_base.total_hp,
+                total_armor=cp_base.total_armor,
+                total_mr=cp_base.total_mr,
+                total_cdr=cp_base.total_cdr,
+                survival_ratio=cp_base.survival_ratio,
+                worst_case_survival_ratio=cp_base.worst_case_survival_ratio,
+            )
+            all_uncertainties.extend(cached_unc)
+            if label == "slot_6":
+                full_stats = stats
+                full_gold = gold
+                slot6_scores = cached_s6
+            continue
+
         stats, gold, gold_ev, unc = _sum_item_stats(
             sub_items, knowledge, hero_level=lvl, rune_stats=rstats, assumptions=assumptions
         )
@@ -725,6 +761,7 @@ def evaluate_build(
 
         nominal_ratios: list[float] = []
         worst_ratios: list[float] = []
+        local_s6: dict[tuple[str, str], float] = {}
         for scen in scens:
             regimes = ("nominal", "high_pen") if label != "slot_3" or scen != "poke_into_engage" else ("nominal",)
             for regime in regimes:
@@ -739,6 +776,7 @@ def evaluate_build(
                 raw_ratio = max(0.0, res.hp / res.max_hp) if res.deaths == 0 else 0.0
                 ratio = raw_ratio if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp))
                 if label == "slot_6":
+                    local_s6[(scen, regime)] = round(raw_ratio, 4)
                     slot6_scores[(scen, regime)] = round(raw_ratio, 4)
                 if regime == "nominal":
                     nominal_ratios.append(ratio)
@@ -754,7 +792,7 @@ def evaluate_build(
                         }
                 worst_ratios.append(ratio)
 
-        checkpoints[label] = CheckpointSummary(
+        cp = CheckpointSummary(
             slot_label=label,
             items=tuple(sub_items),
             gold_cost=gold,
@@ -766,6 +804,9 @@ def evaluate_build(
             survival_ratio=round(sum(nominal_ratios) / max(len(nominal_ratios), 1), 4),
             worst_case_survival_ratio=round(min(worst_ratios), 4),
         )
+        checkpoints[label] = cp
+        if use_cache:
+            _cache[ck] = (cp, stats, gold, unc, local_s6)
 
     full_set = set(item_ids)
     burst_surv = round(0.50 * slot6_scores[("clean_burst", "nominal")] + 0.50 * slot6_scores[("poke_into_engage", "nominal")], 4)
@@ -778,15 +819,15 @@ def evaluate_build(
     )
 
     # Smoothly normalized Peel utility (never clips stealth bonus prematurely at 1.0)
-    raw_peel = 0.30 * peel_sim + 0.25 * (full_stats["cdr"] / 0.40)
+    raw_peel = 0.30 * peel_sim + 0.16 * (full_stats["cdr"] / 0.40)
     sup_id = item_ids[0]
     enemy_cc = threat.axis_max["hard_cc"] + 0.65 * threat.axis_sum["hard_cc"] / 5.0
     enemy_burst = threat.axis_max["burst"] + threat.interactions["cc_burst_synergy"]
     enemy_stealth = threat.interactions["stealth_ambush_pressure"]
     if "mo-troi" in sup_id:
-        raw_peel += 0.20 + 0.35 * min(1.0, enemy_cc)
+        raw_peel += 0.18 + 0.36 * min(1.0, enemy_cc)
     elif "than-khien" in sup_id:
-        raw_peel += 0.14 + 0.26 * min(1.0, enemy_burst)
+        raw_peel += 0.16 + 0.30 * min(1.0, enemy_burst)
     elif "ma-nhan" in sup_id:
         raw_peel += 0.16 + 0.60 * min(1.0, enemy_stealth)
     elif "hoi-huyet" in sup_id:
@@ -798,19 +839,22 @@ def evaluate_build(
         raw_peel += 0.12
     if "giay-kien-cuong" in full_set:
         raw_peel += 0.16 * min(1.0, enemy_cc)
+    if "khien-that-truyen" in full_set or "khien-huyen-thoai" in full_set:
+        raw_peel += 0.10 * min(1.0, threat.axis_sum["crit"] + 0.45 * threat.axis_sum["attack_freq"] / 2.0)
     if "ao-choang-bang-gia" in full_set:
         raw_peel += 0.08
-    peel_utility = round(min(1.0, raw_peel / 1.45), 4)
+    peel_utility = round(min(1.0, raw_peel / 1.40), 4)
 
     heal_need = min(1.0, threat.axis_sum["healing"] / 1.4 + 0.35 * threat.interactions["heal_amp_synergy"])
+    eff_heal_need = max(0.0, (heal_need - 0.35) / 0.65)
     if "ao-choang-than-ra" in full_set:
         ra_idx = item_ids.index("ao-choang-than-ra")
-        slot_timing_weight = {2: 1.0, 3: 0.62, 4: 0.42, 5: 0.25}.get(ra_idx, 0.25)
+        slot_timing_weight = {2: 1.0, 3: 0.65, 4: 0.40, 5: 0.20}.get(ra_idx, 0.20)
         contact_uptime = (0.85 if threat.axis_max["dive"] > 0.35 else 0.62) * assumptions.ra_antiheal_uptime_scale
         anti_heal_impact = round(
             min(
                 1.0,
-                heal_need
+                eff_heal_need
                 * contact_uptime
                 * slot_timing_weight
                 * (1.0 - 0.35 * threat.interactions["shield_without_heal_ratio"]),
@@ -818,7 +862,7 @@ def evaluate_build(
             4,
         )
     else:
-        anti_heal_impact = round(max(0.0, 0.30 - 0.30 * heal_need), 4)
+        anti_heal_impact = round(max(0.0, 0.22 * (1.0 - eff_heal_need)), 4)
 
     mid_surv = round(0.55 * checkpoints["slot_3"].survival_ratio + 0.45 * checkpoints["slot_4"].survival_ratio, 4)
     s4_gold = checkpoints["slot_4"].gold_cost or 7000

@@ -10,6 +10,7 @@ from .dataset_d import (
     DatasetDObservation,
     load_calibration_observations,
     load_validation_observations,
+    measurement_source,
     validate_dataset_d,
 )
 from .knowledge import KnowledgeAdapter
@@ -101,11 +102,17 @@ def _eval_mechanism_errors(
                 ("thane_base_armor", "armor", "armor", pred_ar),
                 ("thane_base_mr", "magic_defense", "magic_defense", pred_mr),
             ):
+                if measurement_source(r, key) != "direct_observation":
+                    _not_eval(mech_name, unit, "formula_derived_excluded_from_validation")
+                    continue
                 obs = m[key]
                 err = abs(pred - obs)
                 _rec(mech_name, unit, err, err / max(obs, 1.0))
 
         elif r.trial_id == "D-03":
+            if measurement_source(r, "troy_shield_hp") != "direct_observation":
+                _not_eval("troy_shield", "hp", "formula_derived_excluded_from_validation")
+                continue
             pred_sh = (
                 _resolve_bound(460.0, 1300.0, r.hero_level, assumptions.troy_shield_mode)
                 * assumptions.troy_shield_scale
@@ -115,6 +122,9 @@ def _eval_mechanism_errors(
             _rec("troy_shield", "hp", err, err / max(obs, 1.0))
 
         elif r.trial_id == "D-08":
+            if measurement_source(r, "ktq_shield_hp") != "direct_observation":
+                _not_eval("ktq_shield", "hp", "formula_derived_excluded_from_validation")
+                continue
             has_ally = not _is_solo_ktq_obs(r)
             max_hp_used = _ktq_max_hp_for_row(r, assumptions)
             pred_sh = compute_ktq_shield(r.hero_level, max_hp_used, assumptions, has_ally_nearby=has_ally)
@@ -123,6 +133,9 @@ def _eval_mechanism_errors(
             _rec("ktq_shield", "hp", err, err / max(obs, 1.0))
 
         elif r.trial_id == "D-11":
+            if measurement_source(r, "observed_damage") != "direct_observation":
+                _not_eval("armor_mitigation", "damage", "formula_derived_excluded_from_validation")
+                continue
             raw = m["raw_damage"]
             armor = m["target_armor"]
             obs_dmg = m["observed_damage"]
@@ -268,8 +281,13 @@ def _eval_mechanism_errors(
     for mech, info in errors_by_mech.items():
         if info["status"] == "not_evaluable":
             n_not_eval += 1
+            st = (
+                "skipped_circular_formula_derived"
+                if info["reason"] == "formula_derived_excluded_from_validation"
+                else "not_evaluable"
+            )
             summary[mech] = {
-                "status": "not_evaluable",
+                "status": st,
                 "unit": info["unit"],
                 "reason": info["reason"],
                 "n": 0,
@@ -302,14 +320,23 @@ def _eval_mechanism_errors(
 def _fit_subset_mechanisms(
     cal_rows: list[DatasetDObservation],
     baseline: SimAssumptions,
-) -> tuple[SimAssumptions, list[str], list[str], list[str], dict[str, Any]]:
-    """Fit whichever calibration mechanisms are present without requiring the entire 12-trial split."""
+) -> tuple[SimAssumptions, list[str], list[str], list[str], list[str], dict[str, Any]]:
+    """Fit non-circular direct mechanisms without requiring the entire 12-trial split."""
     underdetermined: list[str] = []
     fitted_mechs: list[str] = []
     skipped_mechs: list[str] = []
+    skipped_circular: list[str] = []
 
-    # 1. D-01 Thane base stats
-    d01 = [r for r in cal_rows if r.trial_id == "D-01"]
+    # 1. D-01 Thane base stats (direct_observation only)
+    d01_all = [r for r in cal_rows if r.trial_id == "D-01"]
+    d01 = [
+        r
+        for r in d01_all
+        if all(
+            measurement_source(r, k) == "direct_observation"
+            for k in ("max_hp", "armor", "magic_defense")
+        )
+    ]
     if d01:
         lvls = [r.hero_level for r in d01]
         hp0, hp_g, hp_und = _fit_linear_bounded(lvls, [r.measurements["max_hp"] for r in d01], baseline.base_hp_lv1, baseline.hp_per_lvl, (2600.0, 4400.0), (240.0, 520.0))
@@ -323,10 +350,14 @@ def _fit_subset_mechanisms(
         hp0, hp_g = baseline.base_hp_lv1, baseline.hp_per_lvl
         ar0, ar_g = baseline.base_armor_lv1, baseline.armor_per_lvl
         mr0, mr_g = baseline.base_mr_lv1, baseline.mr_per_lvl
-        skipped_mechs.append("thane_base_stats")
+        if d01_all:
+            skipped_circular.append("thane_base_stats")
+        else:
+            skipped_mechs.append("thane_base_stats")
 
-    # 2. D-11 armor_k in [450, 750] & pen_order hypothesis check
-    d11 = [r for r in cal_rows if r.trial_id == "D-11"]
+    # 2. D-11 armor_k in [450, 750] & pen_order hypothesis check (direct_observation only)
+    d11_all = [r for r in cal_rows if r.trial_id == "D-11"]
+    d11 = [r for r in d11_all if measurement_source(r, "observed_damage") == "direct_observation"]
     best_k = baseline.armor_k
     best_pen_order = baseline.pen_order
     pen_test: dict[str, Any] = {
@@ -334,7 +365,10 @@ def _fit_subset_mechanisms(
         "active_prior": baseline.pen_order,
     }
     if not d11:
-        skipped_mechs.append("armor_mitigation")
+        if d11_all:
+            skipped_circular.append("armor_mitigation")
+        else:
+            skipped_mechs.append("armor_mitigation")
     else:
         armors = [r.measurements["target_armor"] for r in d11]
         if len(d11) < 2 or (max(armors) - min(armors) < 100.0):
@@ -385,8 +419,9 @@ def _fit_subset_mechanisms(
                     "mae_by_order": order_errors,
                 }
 
-    # 3. D-03 troy_shield_scale in [0.70, 1.30]
-    d03 = [r for r in cal_rows if r.trial_id == "D-03"]
+    # 3. D-03 troy_shield_scale in [0.70, 1.30] (direct_observation only; never circularly fit formula-derived tooltip values)
+    d03_all = [r for r in cal_rows if r.trial_id == "D-03"]
+    d03 = [r for r in d03_all if measurement_source(r, "troy_shield_hp") == "direct_observation"]
     if d03:
         ratios = [
             r.measurements["troy_shield_hp"] / max(1.0, _resolve_bound(460.0, 1300.0, r.hero_level, "interpolated"))
@@ -396,13 +431,24 @@ def _fit_subset_mechanisms(
         fitted_mechs.append("troy_shield")
     else:
         troy_scale = baseline.troy_shield_scale
-        skipped_mechs.append("troy_shield")
+        if d03_all:
+            skipped_circular.append("troy_shield")
+        else:
+            skipped_mechs.append("troy_shield")
 
-    # 4. D-08 ktq price & shield scale using full (250-500 + 4% max_hp) * solo_mult
-    d08 = [r for r in cal_rows if r.trial_id == "D-08"]
-    if d08:
-        prices = sorted(int(round(r.measurements["shop_price_gold"])) for r in d08)
-        ktq_price = prices[len(prices) // 2]
+    # 4. D-08 ktq price (client_description/direct_observation) & shield scale (direct_observation only)
+    d08_all = [r for r in cal_rows if r.trial_id == "D-08"]
+    d08_price_rows = [
+        r for r in d08_all
+        if measurement_source(r, "shop_price_gold") in {"direct_observation", "client_description"}
+    ]
+    d08_shield = [r for r in d08_all if measurement_source(r, "ktq_shield_hp") == "direct_observation"]
+    ktq_price = (
+        sorted(int(round(r.measurements["shop_price_gold"])) for r in d08_price_rows)[len(d08_price_rows) // 2]
+        if d08_price_rows
+        else baseline.ktq_price_override
+    )
+    if d08_shield:
         tmp_for_ktq = SimAssumptions(
             base_hp_lv1=hp0,
             hp_per_lvl=hp_g,
@@ -413,7 +459,7 @@ def _fit_subset_mechanisms(
             ktq_shield_scale=1.0,
         )
         k_ratios = []
-        for r in d08:
+        for r in d08_shield:
             has_ally = not _is_solo_ktq_obs(r)
             max_hp_used = _ktq_max_hp_for_row(r, tmp_for_ktq)
             base_pred = max(1.0, compute_ktq_shield(r.hero_level, max_hp_used, tmp_for_ktq, has_ally_nearby=has_ally))
@@ -421,9 +467,11 @@ def _fit_subset_mechanisms(
         ktq_scale = round(_clamp(sum(k_ratios) / len(k_ratios), 0.70, 1.30), 4)
         fitted_mechs.append("ktq_shield")
     else:
-        ktq_price = baseline.ktq_price_override
         ktq_scale = baseline.ktq_shield_scale
-        skipped_mechs.append("ktq_shield")
+        if d08_all:
+            skipped_circular.append("ktq_shield")
+        else:
+            skipped_mechs.append("ktq_shield")
 
     fitted = SimAssumptions(
         base_hp_lv1=hp0,
@@ -438,7 +486,7 @@ def _fit_subset_mechanisms(
         ktq_shield_scale=ktq_scale,
         ktq_price_override=ktq_price,
     )
-    return fitted, fitted_mechs, skipped_mechs, underdetermined, pen_test
+    return fitted, fitted_mechs, skipped_mechs, skipped_circular, underdetermined, pen_test
 
 
 def calibrate_simulator(
@@ -464,7 +512,7 @@ def calibrate_simulator(
             "validation_summary": validation,
         }
 
-    fitted, fitted_mechs, skipped_mechs, underdetermined, pen_test = _fit_subset_mechanisms(cal_rows, baseline)
+    fitted, fitted_mechs, skipped_mechs, skipped_circular, underdetermined, pen_test = _fit_subset_mechanisms(cal_rows, baseline)
     cal_before = _eval_mechanism_errors(cal_rows, baseline, knowledge)
     cal_after = _eval_mechanism_errors(cal_rows, fitted, knowledge)
 
@@ -478,6 +526,7 @@ def calibrate_simulator(
             "reason": "Chỉ mới có một phần Dataset D calibration; hệ số vừa khớp chỉ dùng kiểm tra cục bộ, chưa cập nhật mặc định.",
             "fitted_mechanisms": fitted_mechs,
             "skipped_mechanisms": skipped_mechs,
+            "skipped_circular_mechanisms": skipped_circular,
             "underdetermined_parameters": underdetermined,
             "pen_order_hypothesis_test": pen_test,
             "baseline_assumptions": asdict(baseline),
@@ -527,6 +576,7 @@ def calibrate_simulator(
             "reason": "Đã khớp đủ D-01..D-12 nhưng thiếu hoặc không đánh giá được split validation (D-13..D-18); giữ nguyên baseline.",
             "fitted_mechanisms": fitted_mechs,
             "skipped_mechanisms": skipped_mechs,
+            "skipped_circular_mechanisms": skipped_circular,
             "underdetermined_parameters": underdetermined,
             "pen_order_hypothesis_test": pen_test,
             "baseline_assumptions": asdict(baseline),

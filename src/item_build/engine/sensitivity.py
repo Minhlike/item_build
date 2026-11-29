@@ -11,8 +11,13 @@ from .simulator import SimAssumptions
 from .threat import encode_team_threat
 
 
-def run_sensitivity_analysis(root: Path) -> dict[str, Any]:
-    """Perturb 10 high-impact unverified simulator parameters and rank decision impact."""
+def run_sensitivity_analysis(
+    root: Path,
+    *,
+    save_report: bool = True,
+    out_path: Path | None = None,
+) -> dict[str, Any]:
+    """Perturb unverified simulator & passive parameters and rank decision impact."""
     knowledge = KnowledgeAdapter(root)
     optimizer = ThaneBuildOptimizer()
 
@@ -89,6 +94,30 @@ def run_sensitivity_analysis(root: Path) -> dict[str, Any]:
             SimAssumptions(cdr_cap=0.35),
             SimAssumptions(cdr_cap=0.40),
         ),
+        (
+            "thane_passive_heal_ratio",
+            "Nội tại Thane hồi phục 0% vs 24% max HP / 6s (giả thuyết 18%)",
+            SimAssumptions(thane_passive_heal_ratio=0.0),
+            SimAssumptions(thane_passive_heal_ratio=0.24),
+        ),
+        (
+            "thane_passive_icd_s",
+            "Nội tại Thane hồi chiêu 45s vs 90s (giả thuyết 75s)",
+            SimAssumptions(thane_passive_icd_s=45.0),
+            SimAssumptions(thane_passive_icd_s=90.0),
+        ),
+        (
+            "thane_passive_availability",
+            "Nội tại Thane sẵn sàng vs đang hồi chiêu đầu giao tranh",
+            SimAssumptions(thane_passive_ready_at_start=False),
+            SimAssumptions(thane_passive_ready_at_start=True),
+        ),
+        (
+            "pen_order_hypothesis",
+            "Thứ tự xuyên giáp (aov_flat_then_pct vs pct_then_flat)",
+            SimAssumptions(pen_order="aov_flat_then_pct"),
+            SimAssumptions(pen_order="pct_then_flat"),
+        ),
     ]
 
     results: list[dict[str, Any]] = []
@@ -123,7 +152,7 @@ def run_sensitivity_analysis(root: Path) -> dict[str, Any]:
         "lineups_tested": n,
         "parameters_ranked_by_decision_impact": results,
     }
-    (root / "reports" / "m2-sensitivity.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    if save_report or out_path is not None:
+        target = out_path if out_path is not None else (root / "reports" / "m2-sensitivity.json")
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report

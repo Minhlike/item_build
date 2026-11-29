@@ -150,31 +150,32 @@ def compute_regime_utilities(ev: BuildEvaluation, threat: TeamThreatEncoding) ->
     """Compute interpretable regime utilities from simulator multi-objectives (not a single opaque weight)."""
     obj = ev.objectives
     s_heal = min(1.0, threat.axis_sum["healing"] / 1.4 + 0.3 * threat.interactions["heal_amp_synergy"])
+    s_heal_eff = max(0.0, (s_heal - 0.35) / 0.65)
     s_burst = min(1.0, threat.axis_max["burst"] + 0.3 * threat.interactions["cc_burst_synergy"])
     s_sust = min(1.0, threat.axis_max["sustained"])
 
     midgame_regime = (
-        0.50 * obj["midgame_survival"]
-        + 0.20 * obj["gold_efficiency_mid"]
-        + 0.14 * obj["peel_utility"]
-        + 0.16 * obj["anti_heal_impact"] * s_heal
+        0.53 * obj["midgame_survival"]
+        + 0.19 * obj["gold_efficiency_mid"]
+        + 0.12 * obj["peel_utility"]
+        + 0.16 * obj["anti_heal_impact"] * (s_heal_eff ** 1.5)
     )
     burst_regime = (
-        0.55 * obj["burst_survival"]
-        + 0.25 * obj["peel_utility"]
-        + 0.20 * obj["midgame_survival"]
+        0.52 * obj["burst_survival"]
+        + 0.24 * obj["peel_utility"]
+        + 0.24 * obj["midgame_survival"]
         - 0.08 * obj["uncertainty_penalty"]
     )
     sustained_regime = (
-        0.50 * obj["sustained_survival"]
-        + 0.20 * obj["anti_heal_impact"] * (0.4 + 0.6 * s_heal)
+        0.52 * obj["sustained_survival"]
+        + 0.18 * obj["anti_heal_impact"] * (s_heal_eff ** 1.3)
         + 0.20 * obj["midgame_survival"]
         + 0.10 * obj["peel_utility"]
     )
     worst_case_regime = (
-        0.65 * obj["worst_case_survival"]
-        + 0.20 * obj["peel_utility"]
-        + 0.15 * obj["midgame_survival"]
+        0.62 * obj["worst_case_survival"]
+        + 0.18 * obj["peel_utility"]
+        + 0.20 * obj["midgame_survival"]
         - 0.12 * obj["uncertainty_penalty"]
     )
     # Enforce anti-greedy slot 3-4 floor: punish builds weak in slot 3
@@ -323,6 +324,8 @@ class ThaneBuildOptimizer:
         fixed_support_boots: tuple[str, str] | None = None,
         defense_pool: tuple[str, ...] | None = None,
         assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+        rune_stats: dict[str, float] | None = None,
+        _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
     ) -> list[list[str]]:
         if fixed_support_boots is not None:
             supports = [fixed_support_boots[0]]
@@ -338,38 +341,46 @@ class ThaneBuildOptimizer:
             if include_extended_pool and "giap-ho-menh" not in core_pool:
                 core_pool.append("giap-ho-menh")
 
-        # Stage 1: Evaluate Slot 3 & Slot 4 defense pairs ONCE on representative (sup, boot)
+        # Stage 1: Evaluate Slot 3 & Slot 4 defense pairs ONCE on representative (sup, boot) using aligned regimes
         rep_sup, rep_boot = supports[0], boots[0]
+        rstats = rune_stats or {}
         pair_scores: list[tuple[float, str, str]] = []
         for d3, d4 in permutations(core_pool, 2):
             if "giap-gaia" in (d3, d4) and "huan-chuong-troy" in (d3, d4):
                 continue
+            rem_valid = [
+                x
+                for x in core_pool
+                if x not in (d3, d4)
+                and not (
+                    x in ("giap-gaia", "huan-chuong-troy")
+                    and ("giap-gaia" in (d3, d4) or "huan-chuong-troy" in (d3, d4))
+                )
+            ]
             filler = [
                 x
                 for x in ("phu-chu-truong-sinh", "khien-that-truyen", "khien-thanh-quang", "giap-gaia")
-                if x not in (d3, d4) and x in core_pool
+                if x in rem_valid
             ][:2]
             if len(filler) < 2:
-                filler = [x for x in core_pool if x not in (d3, d4)][:2]
+                filler = rem_valid[:2]
             ev4 = evaluate_build(
                 [rep_sup, rep_boot, d3, d4, *filler],
                 threat,
                 knowledge,
+                rune_stats=rstats,
                 assumptions=assumptions,
+                _cache=_cache,
             )
-            s4_score = (
-                0.50 * ev4.objectives["midgame_survival"]
-                + 0.15 * ev4.objectives["worst_case_survival"]
-                + 0.18 * ev4.objectives["peel_utility"]
-                + 0.17 * ev4.objectives["anti_heal_impact"]
-            )
+            rg = compute_regime_utilities(ev4, threat)
+            s4_score = 0.40 * rg["midgame"] + 0.30 * rg["worst_case"] + 0.30 * (sum(rg.values()) / 4.0)
             pair_scores.append((s4_score, d3, d4))
 
         pair_scores.sort(key=lambda x: (-x[0], x[1], x[2]))
-        top_pairs = [(d3, d4) for _, d3, d4 in pair_scores[: max(6, beam_width // 2)]]
+        top_pairs = [(d3, d4) for _, d3, d4 in pair_scores[: max(10, beam_width)]]
 
         # Stage 2: Expand top slot 3-4 pairs across candidate Support+Boots and Slots 5-6
-        late_priority = {"giap-ho-menh": 3, "phu-chu-truong-sinh": 2}
+        late_priority = {"giap-ho-menh": 3, "phu-chu-truong-sinh": 2, "ao-choang-than-ra": -1}
         complete_builds: list[list[str]] = []
         seen_full: set[tuple[str, ...]] = set()
         for sup in supports:
@@ -408,6 +419,7 @@ class ThaneBuildOptimizer:
         rune_stats = compute_rune_stats(runes, knowledge)
         rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
 
+        cache: dict[tuple[str, frozenset[str]], Any] = {}
         candidates = self.generate_candidates(
             threat,
             knowledge,
@@ -415,6 +427,8 @@ class ThaneBuildOptimizer:
             rune_cdr=rune_cdr,
             beam_width=beam_width,
             assumptions=assumptions,
+            rune_stats=rune_stats,
+            _cache=cache,
         )
         if not candidates:
             for preset in SAVED_PRESETS.values():
@@ -422,7 +436,7 @@ class ThaneBuildOptimizer:
                     candidates.append(list(preset["items"]))
 
         evals = [
-            evaluate_build(c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
+            evaluate_build(c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions, _cache=cache)
             for c in candidates
         ]
         ranked = rank_candidates_minimax_regret(evals, threat)
@@ -496,12 +510,20 @@ class ThaneBuildOptimizer:
         rune_stats = compute_rune_stats(runes, knowledge)
         rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
         evals: list[BuildEvaluation] = []
+        cache: dict[tuple[str, frozenset[str]], Any] = {}
         for comb in combinations(defense_pool, 4):
             for perm in permutations(comb):
                 cand = [support_id, boots_id, *perm]
                 if not validate_items(cand, knowledge, rune_cdr=rune_cdr):
                     evals.append(
-                        evaluate_build(cand, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
+                        evaluate_build(
+                            cand,
+                            threat,
+                            knowledge,
+                            rune_stats=rune_stats,
+                            assumptions=assumptions,
+                            _cache=cache,
+                        )
                     )
         per_build_regimes = {ev.items: compute_regime_utilities(ev, threat) for ev in evals}
         envelope = {
@@ -544,6 +566,7 @@ class ThaneBuildOptimizer:
         oracle_best = exh["best"]
         envelope = exh["envelope"]
 
+        cache: dict[tuple[str, frozenset[str]], Any] = {}
         approx_cands = self.generate_candidates(
             threat,
             knowledge,
@@ -553,9 +576,13 @@ class ThaneBuildOptimizer:
             fixed_support_boots=(support_id, boots_id),
             defense_pool=defense_pool,
             assumptions=assumptions,
+            rune_stats=rune_stats,
+            _cache=cache,
         )
         approx_evals = [
-            evaluate_build(c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions)
+            evaluate_build(
+                c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions, _cache=cache
+            )
             for c in approx_cands
         ]
         # Score approximate candidates against the EXACT SAME exhaustive regret envelope

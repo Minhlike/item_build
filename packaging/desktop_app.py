@@ -152,8 +152,8 @@ def launch_beta_desktop(bundle_root: Path, *, initial_query: str | None = None) 
     banner = tk.Label(
         main,
         text=(
-            "Phiên bản v1.0 Beta (M4.2 Calibrated • Offline) • Mặc định: Pure Optimizer • "
-            "Đã hiệu chỉnh từ client VN; chờ phép thử 2 người & đối chứng mù."
+            "v1.0 Beta (M4.3 Final Candidate — Đã hiệu chỉnh cục bộ VN, chờ holdout mù) • "
+            "Mặc định: Pure Optimizer • Offline"
         ),
         bg="#fff8e1",
         fg="#6d4c00",

@@ -14,6 +14,18 @@ from .knowledge import KnowledgeAdapter
 PLACEHOLDER_EVIDENCE = {"", "pending_screenshot", "none", "tbd", "n/a", "pending"}
 PLACEHOLDER_RESULTS = {"", "pending_user_observation", "pending", "tbd"}
 BENIGN_CONFOUNDERS = {"", "none", "không", "khong", "n/a", "-", "chưa đo", "chua do"}
+MeasurementProvenance = Literal[
+    "direct_observation",
+    "client_description",
+    "formula_derived",
+    "unverified_prior",
+]
+PROVENANCE_KEYS: tuple[MeasurementProvenance, ...] = (
+    "direct_observation",
+    "client_description",
+    "formula_derived",
+    "unverified_prior",
+)
 
 
 @dataclass(frozen=True)
@@ -148,9 +160,15 @@ class DatasetDObservation(BaseModel):
     trigger_time_s: float = Field(ge=0)
     trigger_condition: str
     measurements: dict[str, float] = Field(default_factory=dict)
+    measurement_sources: dict[str, MeasurementProvenance] = Field(default_factory=dict)
     observed_result: str
     evidence_ref: str
     confounders: str
+
+
+def measurement_source(obs: DatasetDObservation, key: str) -> str:
+    """Return provenance category for a measurement key (defaults to direct_observation)."""
+    return obs.measurement_sources.get(key, "direct_observation")
 
 
 def _ensure_finite(val: float, label: str, line_no: int) -> None:
@@ -394,6 +412,37 @@ def validate_dataset_d(path: Path, knowledge: KnowledgeAdapter) -> dict[str, Any
         {MECHANISM_BY_TRIAL[tid] for tid in cal_observed_ids if tid in MECHANISM_BY_TRIAL}
     )
 
+    provenance_counts: dict[str, int] = {k: 0 for k in PROVENANCE_KEYS}
+    circular_or_derived: list[dict[str, str]] = []
+    non_circ_mechs: set[str] = set()
+    for r in cal_obs + val_obs:
+        for mk in r.measurements:
+            src = measurement_source(r, mk)
+            provenance_counts[src] = provenance_counts.get(src, 0) + 1
+            if src in {"formula_derived", "unverified_prior"}:
+                circular_or_derived.append(
+                    {
+                        "trial_id": r.trial_id,
+                        "condition_id": r.condition_id,
+                        "measurement": mk,
+                        "source": src,
+                    }
+                )
+        if r.split == "calibration":
+            if r.trial_id == "D-01" and all(
+                measurement_source(r, k) == "direct_observation"
+                for k in ("max_hp", "armor", "magic_defense")
+            ):
+                non_circ_mechs.add("thane_base_stats")
+            elif r.trial_id == "D-03" and measurement_source(r, "troy_shield_hp") == "direct_observation":
+                non_circ_mechs.add("troy_shield")
+            elif r.trial_id == "D-04" and measurement_source(r, "gaia_heal_hp") == "direct_observation":
+                non_circ_mechs.add("gaia_heal")
+            elif r.trial_id == "D-08" and measurement_source(r, "ktq_shield_hp") == "direct_observation":
+                non_circ_mechs.add("ktq_shield")
+            elif r.trial_id == "D-11" and measurement_source(r, "observed_damage") == "direct_observation":
+                non_circ_mechs.add("armor_mitigation")
+
     ready_cal = len(missing_cal) == 0 and len(cal_pending) == 0
     ready_acc = ready_cal and len(missing_val) == 0 and len(val_pending) == 0
 
@@ -410,6 +459,9 @@ def validate_dataset_d(path: Path, knowledge: KnowledgeAdapter) -> dict[str, Any
         "incomplete_calibration_trials": cal_incomplete,
         "incomplete_validation_trials": val_incomplete,
         "evaluable_mechanisms": evaluable_mechanisms,
+        "non_circular_evaluable_mechanisms": sorted(non_circ_mechs),
+        "measurement_provenance_counts": provenance_counts,
+        "circular_or_derived_measurements": circular_or_derived,
         "hypothesis_refutations_count": len(refutations),
         "hypothesis_refutations": refutations,
         "suspected_confounders_count": len(confounders),
