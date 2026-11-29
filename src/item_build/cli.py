@@ -61,9 +61,66 @@ def main() -> int:
     variant.add_argument("--catalogs", action="store_true")
     variant.add_argument("--reasoning", action="store_true")
     variant.add_argument("--progressive", action="store_true")
+
+    advise = commands.add_parser("advise")
+    advise.add_argument("enemies", nargs="*", default=[])
+    advise.add_argument("--fast-draft", action="store_true")
+    advise.add_argument("--explain", action="store_true")
+    advise.add_argument("--allies", nargs="*")
+    advise.add_argument("--fed", nargs="*")
+    advise.add_argument("--bought", nargs="*", default=[])
+    advise.add_argument("--gold", type=int)
+    advise.add_argument("--phase", choices=["early", "mid", "late"])
+    advise.add_argument("--state", choices=["ahead", "even", "behind"])
+    advise.add_argument(
+        "--ranker",
+        choices=["optimizer", "rule_baseline", "lgbm", "catboost", "mlp", "hybrid"],
+        default="optimizer",
+    )
+    advise.add_argument("--preset")
+    advise.add_argument("--json", action="store_true", dest="as_json")
+
+    commands.add_parser("ui")
+
+    train_pilot = commands.add_parser("train-pilot")
+    train_pilot.add_argument("--seed", type=int, default=42)
+    train_pilot.add_argument("--regenerate", action="store_true")
+
+    eval_engine = commands.add_parser("eval-engine")
+    eval_engine.add_argument("--runs", type=int, default=100)
+
     options = parser.parse_args()
     root = options.root.resolve()
     try:
+        if options.command == "ui":
+            from .engine.gui import launch_gui
+
+            return launch_gui(root)
+        if options.command == "advise" and not options.as_json:
+            from .engine.service import AdviceRequest, ThaneEngine
+
+            engine = ThaneEngine(root)
+            enemies_arg = options.enemies if options.enemies else (["Thane"] if options.preset else [])
+            resp = engine.advise(
+                AdviceRequest(
+                    enemies=enemies_arg,
+                    allies=options.allies,
+                    fed_enemies=options.fed,
+                    bought_items=options.bought,
+                    current_gold=options.gold,
+                    game_phase=options.phase,
+                    match_state=options.state,
+                    fast_draft=options.fast_draft,
+                    explain=options.explain,
+                    ranker=options.ranker,
+                    preset=options.preset,
+                )
+            )
+            text = engine.format_text(
+                resp, fast_draft=options.fast_draft, explain=options.explain
+            )
+            sys.stdout.buffer.write((text + "\n").encode("utf-8"))
+            return 0
         result = run(root, options)
     except (ValueError, KeyError, OSError, subprocess.SubprocessError, httpx.HTTPError) as error:
         sys.stderr.buffer.write(f"Lỗi: {error}\n".encode())
@@ -187,6 +244,37 @@ def run(root: Path, options) -> dict:
             if options.save:
                 write(root / "reports" / name, encode(result))
             return result
+        case "advise":
+            from .engine.service import AdviceRequest, ThaneEngine
+
+            engine = ThaneEngine(root)
+            enemies_arg = options.enemies if options.enemies else (["Thane"] if options.preset else [])
+            resp = engine.advise(
+                AdviceRequest(
+                    enemies=enemies_arg,
+                    allies=options.allies,
+                    fed_enemies=options.fed,
+                    bought_items=options.bought,
+                    current_gold=options.gold,
+                    game_phase=options.phase,
+                    match_state=options.state,
+                    fast_draft=options.fast_draft,
+                    explain=options.explain,
+                    ranker=options.ranker,
+                    preset=options.preset,
+                )
+            )
+            return resp.model_dump(mode="json")
+        case "train-pilot":
+            from .engine.ml_pipeline import train_and_evaluate_pilot
+
+            return train_and_evaluate_pilot(
+                root, seed=options.seed, regenerate=options.regenerate
+            )
+        case "eval-engine":
+            from .engine.eval_runner import run_engine_evaluation
+
+            return run_engine_evaluation(root, warmup_runs=options.runs)
     raise ValueError("Lệnh không hợp lệ.")
 
 

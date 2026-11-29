@@ -1,0 +1,394 @@
+{
+  "experiment_id": "pilot_v1",
+  "seed": 42,
+  "patch_id": "vn-2026-11-26",
+  "knowledge_as_of": "2026-11-27",
+  "dataset": {
+    "dataset_id": "pilot_v1",
+    "seed": 42,
+    "patch_id": "vn-2026-11-26",
+    "knowledge_as_of": "2026-11-27",
+    "provenance": "Dataset_A_C_knowledge_and_surrogate_simulator",
+    "warning": "Synthetic surrogate simulator labels only; NOT real-match win/loss proof.",
+    "feature_count": 110,
+    "feature_names": [
+      "sum_physical",
+      "sum_magic",
+      "sum_true_dmg",
+      "sum_fixed_dmg",
+      "sum_hp_scaled",
+      "sum_burst",
+      "sum_sustained",
+      "sum_crit",
+      "sum_armor_pen",
+      "sum_magic_pen",
+      "sum_attack_freq",
+      "sum_ability_freq",
+      "sum_healing",
+      "sum_shielding",
+      "sum_anti_healing",
+      "sum_hard_cc",
+      "sum_soft_cc",
+      "sum_cc_immunity",
+      "sum_mobility",
+      "sum_stealth",
+      "sum_poke",
+      "sum_dive",
+      "sum_carry_access",
+      "sum_early_power",
+      "sum_mid_power",
+      "sum_late_power",
+      "max_physical",
+      "max_magic",
+      "max_true_dmg",
+      "max_fixed_dmg",
+      "max_hp_scaled",
+      "max_burst",
+      "max_sustained",
+      "max_crit",
+      "max_armor_pen",
+      "max_magic_pen",
+      "max_attack_freq",
+      "max_ability_freq",
+      "max_healing",
+      "max_shielding",
+      "max_anti_healing",
+      "max_hard_cc",
+      "max_soft_cc",
+      "max_cc_immunity",
+      "max_mobility",
+      "max_stealth",
+      "max_poke",
+      "max_dive",
+      "max_carry_access",
+      "max_early_power",
+      "max_mid_power",
+      "max_late_power",
+      "inter_heal_amp_synergy",
+      "inter_cc_burst_synergy",
+      "inter_split_dive_pressure",
+      "inter_magic_adc_shift",
+      "inter_stealth_ambush_pressure",
+      "inter_shield_without_heal_ratio",
+      "inter_matched_team_threats_count",
+      "team_uncertainty",
+      "missing_enemy_slots",
+      "sup_dai-dia-mo-troi",
+      "sup_dai-dia-than-khien",
+      "sup_dai-dia-ma-nhan",
+      "sup_dai-dia-hoi-huyet",
+      "sup_dai-dia-than-toc",
+      "boot_giay-kien-cuong",
+      "boot_giay-ho-ve",
+      "boot_giay-thuat-si",
+      "boot_giay-hermes",
+      "has_khien-that-truyen",
+      "slot_khien-that-truyen",
+      "has_ao-choang-than-ra",
+      "slot_ao-choang-than-ra",
+      "has_khien-thanh-quang",
+      "slot_khien-thanh-quang",
+      "has_giap-gaia",
+      "slot_giap-gaia",
+      "has_huan-chuong-troy",
+      "slot_huan-chuong-troy",
+      "has_phu-chu-truong-sinh",
+      "slot_phu-chu-truong-sinh",
+      "has_khien-huyen-thoai",
+      "slot_khien-huyen-thoai",
+      "has_ao-choang-bang-gia",
+      "slot_ao-choang-bang-gia",
+      "has_giap-ho-menh",
+      "slot_giap-ho-menh",
+      "s3_hp",
+      "s3_armor",
+      "s3_mr",
+      "s3_gold",
+      "s4_hp",
+      "s4_armor",
+      "s4_mr",
+      "s4_gold",
+      "s6_hp",
+      "s6_armor",
+      "s6_mr",
+      "s6_cdr",
+      "unverified_price_cnt",
+      "cross_ra_heal",
+      "cross_troy_magic_burst",
+      "cross_gaia_magic",
+      "cross_ktt_sust_crit",
+      "cross_ktq_burst",
+      "cross_mo_troi_cc",
+      "cross_ma_nhan_stealth",
+      "cross_kien_cuong_magic_cc",
+      "cross_ho_ve_phys"
+    ],
+    "heldout_heroes": [
+      "dolia",
+      "ignis",
+      "kaine",
+      "murad",
+      "natalya",
+      "raz",
+      "skud",
+      "taara",
+      "veres",
+      "volkath",
+      "yorn",
+      "zill"
+    ],
+    "golden_cases_excluded": 8,
+    "rows_total": 3840,
+    "split_rows": {
+      "train": 1920,
+      "val": 480,
+      "test_unseen_lineups": 576,
+      "test_heldout_heroes": 480,
+      "test_partial_lineups": 384
+    },
+    "split_groups": {
+      "train": 120,
+      "val": 30,
+      "test_unseen_lineups": 36,
+      "test_heldout_heroes": 30,
+      "test_partial_lineups": 24
+    },
+    "path": ".local\\datasets\\pilot_v1.jsonl"
+  },
+  "training_metadata": {
+    "LightGBMRanker": {
+      "params": {
+        "objective": "lambdarank",
+        "n_estimators": 250,
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 15,
+        "subsample": 0.85,
+        "colsample_bytree": 0.85,
+        "random_state": 42,
+        "n_jobs": 2,
+        "verbose": -1
+      },
+      "best_iteration": 3,
+      "train_s": 0.088
+    },
+    "CatBoostRanker": {
+      "params": {
+        "loss_function": "YetiRank",
+        "iterations": 300,
+        "learning_rate": 0.06,
+        "depth": 5,
+        "random_seed": 42,
+        "thread_count": 2,
+        "verbose": 0
+      },
+      "best_iteration": 94,
+      "train_s": 1.159
+    },
+    "PyTorchPairwiseMLP": {
+      "architecture": "Linear(in,64)+LN+ReLU+Dropout(0.15) -> Linear(64,32)+LN+ReLU -> Linear(32,1)",
+      "params_count": 9409,
+      "best_epoch": 16,
+      "best_val_ndcg3": 0.7491,
+      "train_s": 16.916
+    }
+  },
+  "artifact_sizes_kb": {
+    "lgbm_kb": 11.17,
+    "catboost_kb": 65.48,
+    "mlp_json_kb": 202.37
+  },
+  "metrics_by_split": {
+    "RuleBasedBaseline": {
+      "train": {
+        "ndcg@1": 0.0694,
+        "ndcg@3": 0.4978,
+        "pairwise_acc": 0.0469,
+        "mean_top1_regret": 0.07918,
+        "groups": 120
+      },
+      "val": {
+        "ndcg@1": 0.0844,
+        "ndcg@3": 0.5148,
+        "pairwise_acc": 0.05,
+        "mean_top1_regret": 0.08412,
+        "groups": 30
+      },
+      "test_unseen_lineups": {
+        "ndcg@1": 0.0481,
+        "ndcg@3": 0.5087,
+        "pairwise_acc": 0.0404,
+        "mean_top1_regret": 0.09225,
+        "groups": 36
+      },
+      "test_heldout_heroes": {
+        "ndcg@1": 0.0556,
+        "ndcg@3": 0.5508,
+        "pairwise_acc": 0.0415,
+        "mean_top1_regret": 0.09624,
+        "groups": 30
+      },
+      "test_partial_lineups": {
+        "ndcg@1": 0.1056,
+        "ndcg@3": 0.5615,
+        "pairwise_acc": 0.0599,
+        "mean_top1_regret": 0.05973,
+        "groups": 24
+      }
+    },
+    "PureOptimizer_OracleOnDatasetC": {
+      "train": {
+        "ndcg@1": 1.0,
+        "ndcg@3": 1.0,
+        "pairwise_acc": 1.0,
+        "mean_top1_regret": 0.0,
+        "groups": 120
+      },
+      "val": {
+        "ndcg@1": 1.0,
+        "ndcg@3": 1.0,
+        "pairwise_acc": 1.0,
+        "mean_top1_regret": 0.0,
+        "groups": 30
+      },
+      "test_unseen_lineups": {
+        "ndcg@1": 1.0,
+        "ndcg@3": 1.0,
+        "pairwise_acc": 1.0,
+        "mean_top1_regret": 0.0,
+        "groups": 36
+      },
+      "test_heldout_heroes": {
+        "ndcg@1": 1.0,
+        "ndcg@3": 1.0,
+        "pairwise_acc": 1.0,
+        "mean_top1_regret": 0.0,
+        "groups": 30
+      },
+      "test_partial_lineups": {
+        "ndcg@1": 1.0,
+        "ndcg@3": 1.0,
+        "pairwise_acc": 1.0,
+        "mean_top1_regret": 0.0,
+        "groups": 24
+      }
+    },
+    "LightGBMRanker": {
+      "train": {
+        "ndcg@1": 0.9111,
+        "ndcg@3": 0.9326,
+        "pairwise_acc": 0.8426,
+        "mean_top1_regret": 0.00065,
+        "groups": 120
+      },
+      "val": {
+        "ndcg@1": 0.8489,
+        "ndcg@3": 0.9124,
+        "pairwise_acc": 0.8442,
+        "mean_top1_regret": 0.00114,
+        "groups": 30
+      },
+      "test_unseen_lineups": {
+        "ndcg@1": 0.837,
+        "ndcg@3": 0.902,
+        "pairwise_acc": 0.8431,
+        "mean_top1_regret": 0.00071,
+        "groups": 36
+      },
+      "test_heldout_heroes": {
+        "ndcg@1": 0.92,
+        "ndcg@3": 0.9287,
+        "pairwise_acc": 0.8401,
+        "mean_top1_regret": 0.00192,
+        "groups": 30
+      },
+      "test_partial_lineups": {
+        "ndcg@1": 0.8778,
+        "ndcg@3": 0.8887,
+        "pairwise_acc": 0.8183,
+        "mean_top1_regret": 0.00409,
+        "groups": 24
+      }
+    },
+    "CatBoostRanker": {
+      "train": {
+        "ndcg@1": 0.8222,
+        "ndcg@3": 0.8848,
+        "pairwise_acc": 0.9509,
+        "mean_top1_regret": 0.00126,
+        "groups": 120
+      },
+      "val": {
+        "ndcg@1": 0.8489,
+        "ndcg@3": 0.9015,
+        "pairwise_acc": 0.9374,
+        "mean_top1_regret": 0.00125,
+        "groups": 30
+      },
+      "test_unseen_lineups": {
+        "ndcg@1": 0.8444,
+        "ndcg@3": 0.8894,
+        "pairwise_acc": 0.9335,
+        "mean_top1_regret": 0.00097,
+        "groups": 36
+      },
+      "test_heldout_heroes": {
+        "ndcg@1": 0.7778,
+        "ndcg@3": 0.8607,
+        "pairwise_acc": 0.9363,
+        "mean_top1_regret": 0.00379,
+        "groups": 30
+      },
+      "test_partial_lineups": {
+        "ndcg@1": 0.8278,
+        "ndcg@3": 0.8561,
+        "pairwise_acc": 0.9214,
+        "mean_top1_regret": 0.00346,
+        "groups": 24
+      }
+    },
+    "PyTorchPairwiseMLP": {
+      "train": {
+        "ndcg@1": 0.5744,
+        "ndcg@3": 0.7516,
+        "pairwise_acc": 0.9263,
+        "mean_top1_regret": 0.00154,
+        "groups": 120
+      },
+      "val": {
+        "ndcg@1": 0.5111,
+        "ndcg@3": 0.7491,
+        "pairwise_acc": 0.9152,
+        "mean_top1_regret": 0.0025,
+        "groups": 30
+      },
+      "test_unseen_lineups": {
+        "ndcg@1": 0.4963,
+        "ndcg@3": 0.7097,
+        "pairwise_acc": 0.8962,
+        "mean_top1_regret": 0.00238,
+        "groups": 36
+      },
+      "test_heldout_heroes": {
+        "ndcg@1": 0.5022,
+        "ndcg@3": 0.7262,
+        "pairwise_acc": 0.9032,
+        "mean_top1_regret": 0.00636,
+        "groups": 30
+      },
+      "test_partial_lineups": {
+        "ndcg@1": 0.4833,
+        "ndcg@3": 0.6455,
+        "pairwise_acc": 0.8648,
+        "mean_top1_regret": 0.00675,
+        "groups": 24
+      }
+    }
+  },
+  "production_decision": "Keep PureOptimizer as primary decision engine for production inference because all ML rankers are trained on Dataset A+C (surrogate simulator labels) where PureOptimizer is the reference upper bound, and ML models act as fast learned surrogates pending Dataset D/E (practice & real matches).",
+  "limitations": [
+    "Labels come from Dataset A+C (knowledge + uncalibrated surrogate simulator), NOT real ranked matches.",
+    "ML rankers cannot discover mechanics missing from the simulator.",
+    "Hero base stats & several item prices remain UNVERIFIED candidates."
+  ]
+}

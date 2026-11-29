@@ -1,0 +1,39 @@
+{
+  "model_version": "pilot_v1",
+  "seed": 42,
+  "patch_id": "vn-2026-11-26",
+  "knowledge_as_of": "2026-11-27",
+  "artifact_sizes_kb": {
+    "lgbm_kb": 11.17,
+    "catboost_kb": 65.48,
+    "mlp_json_kb": 202.37
+  },
+  "metrics_summary": {
+    "RuleBasedBaseline": {
+      "test_unseen_ndcg3": 0.5087,
+      "test_heldout_ndcg3": 0.5508,
+      "test_partial_ndcg3": 0.5615
+    },
+    "PureOptimizer_OracleOnDatasetC": {
+      "test_unseen_ndcg3": 1.0,
+      "test_heldout_ndcg3": 1.0,
+      "test_partial_ndcg3": 1.0
+    },
+    "LightGBMRanker": {
+      "test_unseen_ndcg3": 0.902,
+      "test_heldout_ndcg3": 0.9287,
+      "test_partial_ndcg3": 0.8887
+    },
+    "CatBoostRanker": {
+      "test_unseen_ndcg3": 0.8894,
+      "test_heldout_ndcg3": 0.8607,
+      "test_partial_ndcg3": 0.8561
+    },
+    "PyTorchPairwiseMLP": {
+      "test_unseen_ndcg3": 0.7097,
+      "test_heldout_ndcg3": 0.7262,
+      "test_partial_ndcg3": 0.6455
+    }
+  },
+  "default_production_ranker": "optimizer"
+}

@@ -1,0 +1,1100 @@
+{
+  "patch_id": "vn-2026-11-26",
+  "knowledge_as_of": "2026-11-27",
+  "performance": {
+    "cold_start_cli_ms": 1154.43,
+    "engine_init_ms": 11.92,
+    "warm_runs": 100,
+    "warm_p50_ms": 562.38,
+    "warm_p95_ms": 641.8,
+    "warm_p99_ms": 686.98,
+    "warm_mean_ms": 551.12,
+    "tracemalloc_peak_mb": 0.365,
+    "os_process_memory_mb": null,
+    "footprint_mb": {
+      "src_mb": 0.709,
+      "packs_mb": 1.606,
+      "knowledge_mb": 1.136,
+      "models_pilot_v1_mb": 0.277,
+      "total_app_data_models_mb": 3.728
+    }
+  },
+  "saved_presets": {
+    "ra-slot-3": {
+      "title": "Áo choàng thần Ra slot 3 (Chống hồi phục sớm)",
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "valid": true
+    },
+    "anti-magic-peel": {
+      "title": "Chống dồn phép & Bảo kê chủ lực",
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "valid": true
+    },
+    "anti-dps-sustain": {
+      "title": "Chống xạ thủ đánh thường & Giao tranh kéo dài",
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-ho-ve",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "valid": true
+    }
+  },
+  "exhaustive_checks": [
+    {
+      "case_id": 1,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-ho-ve"
+      ],
+      "exhaustive_checked": 216,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang"
+      ],
+      "exact_match": false,
+      "regret_gap": -0.0073,
+      "utility_gap": 0.0112
+    },
+    {
+      "case_id": 2,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-ho-ve"
+      ],
+      "exhaustive_checked": 216,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "phu-chu-truong-sinh",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen"
+      ],
+      "exact_match": false,
+      "regret_gap": -0.00081,
+      "utility_gap": 0.00493
+    },
+    {
+      "case_id": 7,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong"
+      ],
+      "exhaustive_checked": 216,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "ao-choang-than-ra",
+        "khien-thanh-quang"
+      ],
+      "exact_match": false,
+      "regret_gap": 0.02524,
+      "utility_gap": 0.01215
+    },
+    {
+      "case_id": 8,
+      "support_boots": [
+        "dai-dia-than-khien",
+        "giay-ho-ve"
+      ],
+      "exhaustive_checked": 216,
+      "optimizer_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-that-truyen",
+        "khien-thanh-quang"
+      ],
+      "exhaustive_items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang"
+      ],
+      "exact_match": false,
+      "regret_gap": 0.00066,
+      "utility_gap": 0.02344
+    }
+  ],
+  "golden_regression_cases": [
+    {
+      "case_id": 1,
+      "enemies": [
+        "helen",
+        "ngo-khong",
+        "tulen",
+        "valhein",
+        "florentino"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-kien-cuong",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟠",
+            "🔵",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5445,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. chặn chiêu cuối Tulen khi còn đủ máu sống sót. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 8.28
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.688,
+          "worst_case_survival": 0.1588,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. chặn chiêu cuối Tulen khi còn đủ máu sống sót. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 262.47
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.688,
+          "worst_case_survival": 0.1588,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. chặn chiêu cuối Tulen khi còn đủ máu sống sót. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 4059.58
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.688,
+          "worst_case_survival": 0.1588,
+          "tactic_fast_words": 30,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. chặn chiêu cuối Tulen khi còn đủ máu sống sót. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 143.16
+        }
+      }
+    },
+    {
+      "case_id": 2,
+      "enemies": [
+        "dyadia",
+        "florentino",
+        "erin",
+        "nakroth",
+        "liliana"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "khien-thanh-quang",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🟡",
+            "🟠",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6604,
+          "worst_case_survival": 0.1762,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. giữ khống chế sau cửa sổ miễn khống Nakroth. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 11.86
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.7168,
+          "worst_case_survival": 0.2687,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. giữ khống chế sau cửa sổ miễn khống Nakroth. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 748.98
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.716,
+          "worst_case_survival": 0.262,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. giữ khống chế sau cửa sổ miễn khống Nakroth. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 211.0
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "ao-choang-than-ra"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🔴"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.7168,
+          "worst_case_survival": 0.2687,
+          "tactic_fast_words": 29,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. giữ khống chế sau cửa sổ miễn khống Nakroth. canh giảm hồi đúng nhịp hồi Helen.",
+          "latency_ms": 148.33
+        }
+      }
+    },
+    {
+      "case_id": 3,
+      "enemies": [
+        "keera",
+        "florentino",
+        "yue",
+        "elsu",
+        "xeniel"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-ma-nhan",
+            "giay-kien-cuong",
+            "khien-thanh-quang",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟠",
+            "🔵",
+            "🟡",
+            "🟠",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5519,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 17.56
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6211,
+          "worst_case_survival": 0.0066,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 615.5
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6211,
+          "worst_case_survival": 0.0066,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 169.53
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6211,
+          "worst_case_survival": 0.0066,
+          "tactic_fast_words": 33,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 134.31
+        }
+      }
+    },
+    {
+      "case_id": 4,
+      "enemies": [
+        "tamyn",
+        "darcy",
+        "violet",
+        "bolt-baron",
+        "ormarr"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "khien-that-truyen",
+            "giap-gaia",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🔵",
+            "🟢",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.4603,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "tactic_fast": "Mid đầu trận, ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 12.89
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5932,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "tactic_fast": "Mid đầu trận, ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 688.17
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5932,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "tactic_fast": "Mid đầu trận, ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 210.01
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5932,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 15,
+          "tactic_full_words": 110,
+          "tactic_fast": "Mid đầu trận, ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 141.93
+        }
+      }
+    },
+    {
+      "case_id": 5,
+      "enemies": [
+        "trieu-van",
+        "paine",
+        "dieu-thuyen",
+        "violet",
+        "maloch"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-ho-ve",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "⚪",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.4458,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, không ném khống chế chính vào mục tiêu đang không thể chọn. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 17.41
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5574,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, không ném khống chế chính vào mục tiêu đang không thể chọn. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 561.91
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5574,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, không ném khống chế chính vào mục tiêu đang không thể chọn. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 183.47
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5574,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 27,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, không ném khống chế chính vào mục tiêu đang không thể chọn. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 187.43
+        }
+      }
+    },
+    {
+      "case_id": 6,
+      "enemies": [
+        "thorne",
+        "florentino",
+        "billow",
+        "preyta",
+        "aleister"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "khien-thanh-quang",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟡",
+            "🟠",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.569,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 22.22
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-that-truyen",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔵",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6242,
+          "worst_case_survival": 0.0499,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 625.24
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🟡",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6036,
+          "worst_case_survival": 0.0196,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 180.54
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "khien-thanh-quang",
+            "ao-choang-than-ra",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🟡",
+            "🔴",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.6072,
+          "worst_case_survival": 0.0307,
+          "tactic_fast_words": 25,
+          "tactic_full_words": 116,
+          "tactic_fast": "Mid đầu trận, tránh đứng tuyến nhặt hoa Florentino, không ỷ nhiều máu. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 134.5
+        }
+      }
+    },
+    {
+      "case_id": 7,
+      "enemies": [
+        "alice",
+        "hayate",
+        "arthur",
+        "trieu-van",
+        "lauriel"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.4569,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 21.34
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.4968,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 622.86
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5033,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 195.34
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5033,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 118,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. không ném khống chế chính vào mục tiêu đang không thể chọn. giảm hồi không làm giảm lá chắn địch.",
+          "latency_ms": 143.03
+        }
+      }
+    },
+    {
+      "case_id": 8,
+      "enemies": [
+        "evita",
+        "toro",
+        "hayate",
+        "trieu-van",
+        "ryoma"
+      ],
+      "rankers": {
+        "rule_baseline": {
+          "items": [
+            "dai-dia-mo-troi",
+            "giay-kien-cuong",
+            "ao-choang-than-ra",
+            "giap-gaia",
+            "khien-that-truyen",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟢",
+            "🔵",
+            "🔴",
+            "🟢",
+            "🔵",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.4263,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. giảm hồi không làm giảm lá chắn địch. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 26.97
+        },
+        "optimizer": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5661,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. giảm hồi không làm giảm lá chắn địch. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 738.84
+        },
+        "lgbm": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-ho-ve",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-thanh-quang",
+            "phu-chu-truong-sinh"
+          ],
+          "dots": [
+            "🟡",
+            "⚪",
+            "🟠",
+            "🔴",
+            "🟡",
+            "🟢"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5661,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. giảm hồi không làm giảm lá chắn địch. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 184.48
+        },
+        "mlp": {
+          "items": [
+            "dai-dia-than-khien",
+            "giay-kien-cuong",
+            "huan-chuong-troy",
+            "ao-choang-than-ra",
+            "khien-that-truyen",
+            "khien-thanh-quang"
+          ],
+          "dots": [
+            "🟡",
+            "🔵",
+            "🟠",
+            "🔴",
+            "🔵",
+            "🟡"
+          ],
+          "violations": [],
+          "spell": "toc-bien",
+          "midgame_survival": 0.5397,
+          "worst_case_survival": 0.0,
+          "tactic_fast_words": 32,
+          "tactic_full_words": 107,
+          "tactic_fast": "Mid đầu trận, giữ đẩy ngắt chiêu cuối Hayate khi áp sát. giảm hồi không làm giảm lá chắn địch. ưu tiên bảo kê chủ lực, phản giao tranh khi bất lợi.",
+          "latency_ms": 142.98
+        }
+      }
+    }
+  ]
+}

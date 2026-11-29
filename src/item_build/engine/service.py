@@ -1,0 +1,389 @@
+from __future__ import annotations
+
+import json
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from .constraints import (
+    EnchantmentConfig,
+    RuneAllocation,
+    compute_rune_stats,
+    validate_build,
+)
+from .knowledge import KnowledgeAdapter
+from .ml_pipeline import PilotMLRanker, extract_pair_features
+from .optimizer import (
+    RuleBasedBaseline,
+    ThaneBuildOptimizer,
+    get_validated_preset,
+    select_support_config,
+)
+from .simulator import evaluate_build
+from .tactics import generate_tactics
+from .threat import TeamThreatEncoding, encode_team_threat
+
+
+class AdviceRequest(BaseModel):
+    enemies: list[str] | str
+    patch: str | None = None
+    allies: list[str] | str | None = None
+    fed_enemies: list[str] | str | None = None
+    bought_items: list[str] = Field(default_factory=list)
+    current_gold: int | None = None
+    game_phase: Literal["early", "mid", "late"] | None = None
+    match_state: Literal["ahead", "even", "behind"] | None = None
+    fast_draft: bool = False
+    explain: bool = False
+    ranker: Literal["optimizer", "rule_baseline", "lgbm", "catboost", "mlp", "hybrid"] = "optimizer"
+    preset: str | None = None
+
+
+class ItemRecommendation(BaseModel):
+    slot: int
+    id: str
+    name: str
+    dot: str
+    price: int | None
+    price_status: str
+
+
+class AdviceResponse(BaseModel):
+    patch_id: str
+    as_of: str
+    ranker_used: str
+    enemies: list[dict[str, str]]
+    missing_enemy_slots: int
+    items: list[ItemRecommendation]
+    enchantments: EnchantmentConfig
+    runes: RuneAllocation
+    spell: str
+    spell_name: str
+    alt_spell: str | None = None
+    tactic_fast_draft: str
+    tactic_full: str
+    constraint_violations: list[str]
+    latency_ms: float
+    explanation: dict[str, Any] | None = None
+
+
+class ThaneEngine:
+    """In-memory cached Thane SP Hybrid Decision Engine."""
+
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+        self.knowledge = KnowledgeAdapter(self.root)
+        self.optimizer = ThaneBuildOptimizer()
+        self.baseline = RuleBasedBaseline()
+        self.ml_ranker = PilotMLRanker(self.root)
+
+    def _parse_optional_heroes(self, raw: list[str] | str | None) -> list[str]:
+        if not raw:
+            return []
+        if isinstance(raw, str) and not raw.strip():
+            return []
+        return self.knowledge.parse_hero_list(raw)
+
+    def _format_items(self, item_ids: list[str]) -> list[ItemRecommendation]:
+        out: list[ItemRecommendation] = []
+        for idx, iid in enumerate(item_ids, 1):
+            rec = self.knowledge.items[iid]
+            price_val = int(rec.price.value) if rec.price.is_known and isinstance(rec.price.value, (int, float)) else None
+            out.append(
+                ItemRecommendation(
+                    slot=idx,
+                    id=iid,
+                    name=rec.name,
+                    dot=rec.dot,
+                    price=price_val,
+                    price_status=rec.price.evidence_layer,
+                )
+            )
+        return out
+
+    def _rank_with_ml(
+        self,
+        backend: str,
+        threat: TeamThreatEncoding,
+        bought_items: list[str],
+    ) -> tuple[list[str], dict[str, Any]]:
+        runes, ench, spell, alt_spell = select_support_config(threat, self.knowledge)
+        rune_stats = compute_rune_stats(runes, self.knowledge)
+        rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
+        candidates = self.optimizer.generate_candidates(
+            threat,
+            self.knowledge,
+            bought_items=bought_items,
+            rune_cdr=rune_cdr,
+            beam_width=8,
+        )
+        feats = [extract_pair_features(threat, c, self.knowledge) for c in candidates]
+        if backend == "hybrid":
+            avail = self.ml_ranker.available()
+            if "lgbm" in avail:
+                ml_scores = self.ml_ranker.score("lgbm", feats)
+                # Re-score top 8 ML candidates with exact simulator
+                top_idx = sorted(range(len(candidates)), key=lambda i: -ml_scores[i])[:8]
+                opt_evals = [
+                    evaluate_build(candidates[i], threat, self.knowledge, rune_stats=rune_stats)
+                    for i in top_idx
+                ]
+                from .optimizer import rank_candidates_minimax_regret
+
+                ranked = rank_candidates_minimax_regret(opt_evals, threat)
+                best_ev = evaluate_build(
+                    list(ranked[0].items), threat, self.knowledge, rune_stats=rune_stats, record_trace=True
+                )
+                return list(ranked[0].items), {
+                    "runes": runes,
+                    "enchantments": ench,
+                    "spell": spell,
+                    "alt_spell": alt_spell,
+                    "eval": best_ev,
+                    "alternatives": [list(r.items) for r in ranked[1:4]],
+                    "preference_audit": [],
+                }
+        scores = self.ml_ranker.score(backend, feats)
+        best_idx = max(range(len(candidates)), key=lambda i: scores[i])
+        best_items = candidates[best_idx]
+        best_ev = evaluate_build(best_items, threat, self.knowledge, rune_stats=rune_stats, record_trace=True)
+        order = sorted(range(len(candidates)), key=lambda i: -scores[i])
+        return best_items, {
+            "runes": runes,
+            "enchantments": ench,
+            "spell": spell,
+            "alt_spell": alt_spell,
+            "eval": best_ev,
+            "alternatives": [candidates[i] for i in order[1:4]],
+            "preference_audit": [],
+        }
+
+    def advise(self, request: AdviceRequest) -> AdviceResponse:
+        t0 = time.perf_counter()
+        if request.patch and request.patch != self.knowledge.patch_id:
+            raise ValueError(
+                f"Phiên bản yêu cầu '{request.patch}' khác tri thức hiện có '{self.knowledge.patch_id}'."
+            )
+
+        enemy_ids = self.knowledge.parse_hero_list(request.enemies)
+        ally_ids = self._parse_optional_heroes(request.allies)
+        fed_ids = self._parse_optional_heroes(request.fed_enemies)
+
+        threat = encode_team_threat(
+            enemy_ids,
+            self.knowledge,
+            fed_enemies=fed_ids,
+            allies=ally_ids,
+            game_phase=request.game_phase,
+            match_state=request.match_state,
+        )
+
+        if request.preset:
+            preset_data = get_validated_preset(request.preset, self.knowledge)
+            chosen_items = preset_data["items"]
+            runes = preset_data["runes"]
+            ench = preset_data["enchantments"]
+            spell = preset_data["spell"]
+            alt_spell = None
+            rune_stats = compute_rune_stats(runes, self.knowledge)
+            best_eval = evaluate_build(
+                chosen_items, threat, self.knowledge, rune_stats=rune_stats, record_trace=request.explain
+            )
+            alternatives: list[list[str]] = []
+            pref_audit = [f"Đang dùng cấu hình lưu sẵn '{request.preset}': {preset_data['title']}"]
+            ranker_used = f"preset:{request.preset}"
+        elif request.ranker == "rule_baseline":
+            runes, ench, spell, alt_spell = select_support_config(threat, self.knowledge)
+            chosen_items = self.baseline.recommend(
+                threat, self.knowledge, bought_items=request.bought_items
+            )
+            rune_stats = compute_rune_stats(runes, self.knowledge)
+            best_eval = evaluate_build(
+                chosen_items, threat, self.knowledge, rune_stats=rune_stats, record_trace=request.explain
+            )
+            alternatives = []
+            pref_audit = []
+            ranker_used = "rule_baseline"
+        elif request.ranker in {"lgbm", "catboost", "mlp", "hybrid"}:
+            chosen_items, ml_out = self._rank_with_ml(
+                request.ranker, threat, request.bought_items
+            )
+            runes = ml_out["runes"]
+            ench = ml_out["enchantments"]
+            spell = ml_out["spell"]
+            alt_spell = ml_out["alt_spell"]
+            best_eval = ml_out["eval"]
+            alternatives = ml_out["alternatives"]
+            pref_audit = ml_out["preference_audit"]
+            ranker_used = request.ranker
+        else:
+            opt_out = self.optimizer.optimize(
+                threat, self.knowledge, bought_items=request.bought_items
+            )
+            best = opt_out["best"]
+            chosen_items = list(best.items)
+            best_eval = best.evaluation
+            runes = opt_out["runes"]
+            ench = opt_out["enchantments"]
+            spell = opt_out["spell"]
+            alt_spell = opt_out["alt_spell"]
+            alternatives = [list(a.items) for a in opt_out["alternatives"]]
+            pref_audit = opt_out["preference_audit"]
+            ranker_used = "optimizer"
+
+        violations = validate_build(chosen_items, runes, ench, spell, self.knowledge)
+        tactics = generate_tactics(threat, chosen_items, self.knowledge)
+        spell_name = self.knowledge.spells[spell]["name"]
+
+        explanation = None
+        if request.explain or not request.fast_draft:
+            top_threats = sorted(
+                ((k, v) for k, v in threat.axis_sum.items() if k not in {"early_power", "mid_power", "late_power"}),
+                key=lambda kv: -kv[1],
+            )[:6]
+            explanation = {
+                "simulator_model_kind": best_eval.model_kind,
+                "top_threat_axes": dict(top_threats),
+                "interactions": threat.interactions,
+                "per_hero_profiles": [
+                    {
+                        "id": p.hero_id,
+                        "name": p.name,
+                        "physical": p.scores["physical"],
+                        "magic": p.scores["magic"],
+                        "true_dmg": p.scores["true_dmg"],
+                        "hp_scaled": p.scores["hp_scaled"],
+                        "healing": p.scores["healing"],
+                        "shielding": p.scores["shielding"],
+                        "hard_cc": p.scores["hard_cc"],
+                        "stealth": p.scores["stealth"],
+                        "uncertainty": p.data_uncertainty,
+                    }
+                    for p in threat.heroes
+                ],
+                "objectives": best_eval.objectives,
+                "checkpoints": {
+                    k: {
+                        "items": [self.knowledge.items[i].name for i in cp.items],
+                        "gold_cost": cp.gold_cost,
+                        "gold_evidence": cp.gold_evidence,
+                        "hp": cp.total_hp,
+                        "armor": cp.total_armor,
+                        "mr": cp.total_mr,
+                        "cdr": cp.total_cdr,
+                        "survival_ratio": cp.survival_ratio,
+                        "worst_case_survival": cp.worst_case_survival_ratio,
+                    }
+                    for k, cp in best_eval.checkpoints.items()
+                },
+                "sensitivity_deltas": best_eval.sensitivity_deltas,
+                "alternatives": [
+                    [self.knowledge.items[i].name for i in alt] for alt in alternatives
+                ],
+                "preference_audit": pref_audit,
+                "tactics_active_rules": tactics["active_rules"],
+                "matched_team_threats": tactics["matched_team_threats"],
+                "uncertainty_notes": list(best_eval.uncertainty_notes),
+                "current_gold": request.current_gold,
+                "scenario_trace": best_eval.scenario_trace if request.explain else {},
+            }
+
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return AdviceResponse(
+            patch_id=self.knowledge.patch_id,
+            as_of=self.knowledge.as_of,
+            ranker_used=ranker_used,
+            enemies=[{"id": p.hero_id, "name": p.name} for p in threat.heroes],
+            missing_enemy_slots=threat.missing_enemy_slots,
+            items=self._format_items(chosen_items),
+            enchantments=ench,
+            runes=runes,
+            spell=spell,
+            spell_name=spell_name,
+            alt_spell=alt_spell,
+            tactic_fast_draft=tactics["fast_draft"],
+            tactic_full=tactics["full"],
+            constraint_violations=violations,
+            latency_ms=latency_ms,
+            explanation=explanation,
+        )
+
+    def format_text(self, resp: AdviceResponse, *, fast_draft: bool = False, explain: bool = False) -> str:
+        enemies_str = ", ".join(e["name"] for e in resp.enemies)
+        if resp.missing_enemy_slots > 0:
+            enemies_str += f" (thiếu {resp.missing_enemy_slots} tướng)"
+        build_str = " → ".join(f"{it.name} {it.dot}" for it in resp.items)
+
+        ench_main = self.knowledge.enchantments[resp.enchantments.main_branch].name
+        ench_s1 = self.knowledge.enchantments[resp.enchantments.sub_branch_1].name
+        ench_s2 = self.knowledge.enchantments[resp.enchantments.sub_branch_2].name
+
+        def _fmt_rune_dict(d: dict[str, int]) -> str:
+            return ", ".join(f"{cnt}x {self.knowledge.runes[rid].name}" for rid, cnt in d.items())
+
+        lines = [
+            f"[Thane SP | {resp.patch_id} | Ranker: {resp.ranker_used} | {resp.latency_ms} ms]",
+            f"Đội địch: {enemies_str}",
+            f"Trang bị: {build_str}",
+            f"Phù hiệu: {ench_main} ({resp.enchantments.main_tier1} / {resp.enchantments.main_tier2} / {resp.enchantments.main_tier3}) + {ench_s1} ({resp.enchantments.sub_node_1}) + {ench_s2} ({resp.enchantments.sub_node_2})",
+            f"Ngọc: Đỏ [{_fmt_rune_dict(resp.runes.red)}] | Tím [{_fmt_rune_dict(resp.runes.purple)}] | Xanh [{_fmt_rune_dict(resp.runes.green)}]",
+            f"Phép bổ trợ: {resp.spell_name}" + (f" (Thay thế: {resp.alt_spell})" if resp.alt_spell else ""),
+        ]
+        if fast_draft:
+            lines.append(f"Chiến thuật ({len(resp.tactic_fast_draft.split())} từ): {resp.tactic_fast_draft}")
+        else:
+            lines.append(f"Chiến thuật ({len(resp.tactic_full.split())} từ): {resp.tactic_full}")
+
+        if explain and resp.explanation:
+            exp = resp.explanation
+            lines.append("\n--- Giải thích & Mốc vàng (Surrogate uncalibrated) ---")
+            for k in ("slot_3", "slot_4", "slot_6"):
+                cp = exp["checkpoints"][k]
+                lines.append(
+                    f"  {k}: {cp['gold_cost']}g ({cp['gold_evidence']}) | HP={cp['hp']} Giáp={cp['armor']} GP={cp['mr']} CDR={cp['cdr']:.0%} | Surv={cp['survival_ratio']:.3f} (Worst={cp['worst_case_survival']:.3f})"
+                )
+            lines.append(f"  Objectives: {exp['objectives']}")
+            if exp["matched_team_threats"]:
+                lines.append(
+                    "  Phối hợp địch: "
+                    + "; ".join(f"{t['id']}: {t['response']}" for t in exp["matched_team_threats"])
+                )
+            if exp["preference_audit"]:
+                lines.append("  Kiểm tra ràng buộc/sở thích: " + " | ".join(exp["preference_audit"]))
+        return "\n".join(lines)
+
+    def log_match_feedback(
+        self,
+        *,
+        enemies: list[str],
+        items: list[str],
+        outcome: Literal["win", "loss"],
+        fed_enemy: str | None = None,
+        match_state_mid: Literal["ahead", "even", "behind"] = "even",
+        duration_min: float = 15.0,
+        slot3_4_tankiness_rating: int = 3,
+        peel_rating: int = 3,
+        notes: str = "",
+    ) -> Path:
+        """Phase 6 personalization hook: log structured match observations separately from raw win/loss."""
+        log_path = self.root / ".local" / "match_history.jsonl"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "timestamp_utc": datetime.now(UTC).isoformat(),
+            "patch_id": self.knowledge.patch_id,
+            "enemies": self.knowledge.parse_hero_list(enemies),
+            "items": items,
+            "outcome": outcome,
+            "fed_enemy": fed_enemy,
+            "match_state_mid": match_state_mid,
+            "duration_min": duration_min,
+            "slot3_4_tankiness_rating": slot3_4_tankiness_rating,
+            "peel_rating": peel_rating,
+            "notes": notes,
+        }
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return log_path
