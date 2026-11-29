@@ -1,0 +1,55 @@
+{
+  "freeze_milestone": "3.1",
+  "freeze_status": "FROZEN_FOR_EMPIRICAL_COLLECTION_AND_BLIND_HOLDOUT",
+  "branch": "phat-trien/thane-intelligence-engine",
+  "parent_checkpoint_sha": "6ce10bec5c841c0d480cd8b102f5470f71670175",
+  "milestone_checkpoints": {
+    "m1": "9bac8c6374edc6e58d645bcac004e54ce6ac84a2",
+    "m2": "129ff00c6e0537581bffbcd816acf3ccbbafc254",
+    "m3": "6ce10bec5c841c0d480cd8b102f5470f71670175"
+  },
+  "verification": {
+    "pytest_passed": 71,
+    "pytest_failed": 0,
+    "ruff_errors": 0,
+    "knowledge_validate": {
+      "files": 880,
+      "changed": 0,
+      "removed": 0
+    },
+    "warm_inference_ms": {
+      "runs": 100,
+      "p50_ms": 322.35,
+      "p95_ms": 361.97,
+      "max_ms": 364.62
+    }
+  },
+  "sha256_files": {
+    "src\\item_build\\engine\\__init__.py": "7abf9219e6b057f8fb298ae366d7ccb1f93fd982f50dc8797fa349821eaf2416",
+    "src\\item_build\\engine\\blind_eval.py": "e344659c23d10cdef1e8253b2a92ea383c97a18ce9a76f79fee09baf7a15a4e3",
+    "src\\item_build\\engine\\calibration.py": "2313b442e4af175f09e2602eb392e5e4bfed809110b1cf36bcefe819a9cee79f",
+    "src\\item_build\\engine\\constraints.py": "898bf8dbdbd3be6f68e8738cdf9d873b6fa15104263d9a850b7784a1dfc027b8",
+    "src\\item_build\\engine\\dataset_d.py": "6a66d4235bb6721668216196487441566e37473abfd77df280deb870b1bf4163",
+    "src\\item_build\\engine\\eval_runner.py": "0bcf262c0fe879d6048384f6bcbe3fa96ff284dad4ce01514c40258cab134746",
+    "src\\item_build\\engine\\gui.py": "0eade2da719d9a9fa00aaf5857b0886ba6c7bb5c0165a8237360230a236b23dd",
+    "src\\item_build\\engine\\knowledge.py": "9019085eb2925d2cedb9cbf9f2cad658a0e0ca0a2535006dbcd63aa62d5fcc74",
+    "src\\item_build\\engine\\ml_pipeline.py": "831f88bab0c4d014c1347694f0bf54c3772676f2d5c8460ec17eb17b072b5f25",
+    "src\\item_build\\engine\\optimizer.py": "c461627720d30c571a23d7aea3bf3a432c54df2135e98cd73b9477831b24b8e4",
+    "src\\item_build\\engine\\sensitivity.py": "035830abb2be0c7e69aa5a5b3d8e94214a0c73c34aeb987c49bc37724d226ea8",
+    "src\\item_build\\engine\\service.py": "609bfe8c7c293ea259feb1725ebc3b9e1a2b1f0d50b294e23aa7c9e97fd00e0f",
+    "src\\item_build\\engine\\simulator.py": "d3d4fae52caaf524fe238036857f7221990085db6248be7b6557c400b394d46f",
+    "src\\item_build\\engine\\tactics.py": "5a0eb579b1703a9e02f16ebfea941c2cdb5e3084d567b1cb46f3c6d0fb29c845",
+    "src\\item_build\\engine\\threat.py": "9e6bd1e092768ea1f06ac452b44f0a637082e99d06f3d3065310f1657a1bfc2c",
+    "knowledge/VERSION.json": "48d0021906b92033b0d7aba4768c4244c881922e8af740d8f8b0f2cd882c9036",
+    "packs/l1/thane-support.json": "217e503acbd0bfc243f07cb545c91d9acfc22dee351e64f12cba4b3df574e5f0",
+    "evaluations/blind_chatgpt_protocol.md": "83282c0a47424b4c448444f1bf646fa3c591e3d4347291e61efcf68c868ba1a8",
+    "evaluations/holdout_template.json": "57d7004faad39f688f7936cf0b96640a05b7967a7afe0b1da4f6064420e4c218",
+    "evaluations/dataset_d/observations_form.csv": "b915753f58ec6c43662bbbd35d93239c6c82d15abc19b963c9586dc7615a26a0",
+    "evaluations/dataset_d/protocol.md": "b244481f2da621f47dd8b93bbdfcc3b10ca3a611310055fac69014333a8783e2",
+    "evaluations/dataset_d/schema.json": "2bb15a8b0a0c85332de1615fae9b3b4b2d769d0c94ef6a80c421b511512c4565",
+    "evaluations/dataset_d/template.jsonl": "74791e291ec777f1c3d315e17e081997ccb49de66711182fb4b50c58c262fd34",
+    "START_HERE_DATASET_D.md": "908aea1870ce55011413c948548a48e3b8e1e3d9abaad51f19ec7b5aef7581c0",
+    "models/pilot_v1/manifest.json": "9af34573ae728d8138b3ce3b43735b621a208977515e5618315d8b3edc1a2048",
+    "models/pilot_v2/manifest.json": "3df802ce23215b82dc93041b465811602833567950024c93c26ac27db503f999"
+  }
+}

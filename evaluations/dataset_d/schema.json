@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Dataset D Practice-Room Observation Schema (v2 Strict)",
+  "title": "Dataset D Practice-Room Observation Schema (v3 Anti-Confirmation-Bias)",
+  "description": "Valid observations that refute simulator hypotheses (e.g. D-06, D-07, D-11, D-15) MUST be retained and flagged under hypothesis_refutations, never silently rejected. All numeric values must be finite (no NaN/Infinity).",
   "type": "object",
   "required": [
     "trial_id",

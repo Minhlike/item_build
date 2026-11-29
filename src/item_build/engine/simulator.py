@@ -76,6 +76,8 @@ class CombatState:
     has_khien_thanh_quang: bool = False
     ktq_ready_at: float = 0.0
     ktq_base_shield: float = 350.0
+    ktq_shield_scale: float = 1.0
+    ktq_has_ally_nearby: bool = True
     has_hercule: bool = False
     hercule_ready_at: float = 0.0
     hercule_shield: float = 1200.0
@@ -119,7 +121,8 @@ def _effective_defense(
 ) -> float:
     """Compute effective defense.
 
-    AoV standard order: % reduction -> flat reduction -> flat pierce -> % pierce.
+    Tests AoV candidate order (% reduction -> flat reduction -> flat pierce -> % pierce)
+    as an unverified hypothesis pending VN client test (D-11), not confirmed truth.
     """
     after_pct_red = max(0.0, base_def * (1.0 - armor_red))
     after_flat_red = max(0.0, after_pct_red - flat_red)
@@ -275,10 +278,15 @@ def simulate_timeline(
             # KTQ activates on melee contact with 10s ICD (never pre-loaded before contact)
             if state.has_khien_thanh_quang and t >= state.ktq_ready_at:
                 state.ktq_ready_at = t + 10.0
-                sh = state.ktq_base_shield + state.max_hp * 0.04
+                sh = (
+                    (state.ktq_base_shield + state.max_hp * 0.04)
+                    * (1.0 if state.ktq_has_ally_nearby else 1.5)
+                    * state.ktq_shield_scale
+                )
                 state.general_shield = max(state.general_shield, sh)
                 state.general_shield_end = max(state.general_shield_end, t + 3.0)
-                state.ally_shield_granted += sh
+                if state.ktq_has_ally_nearby:
+                    state.ally_shield_granted += sh
 
             absorbed = 0.0
             rem = after_def
@@ -385,7 +393,8 @@ def _sum_item_stats(
         "unknown": 0,
     }
     uncertainties: list[str] = [
-        "Chỉ số gốc theo cấp của Thane dùng prior cộng đồng AoV (community_candidate_prior, chưa xác minh client VN)."
+        "Chỉ số gốc theo cấp của Thane dùng prior cộng đồng AoV (community_candidate_prior, chưa xác minh client VN).",
+        f"Thứ tự xuyên giáp đang chạy giả thuyết `{assumptions.pen_order}` (chưa xác minh client VN qua D-11).",
     ]
 
     for iid in item_ids:
@@ -444,6 +453,19 @@ def _resolve_bound(low: float, high: float, hero_level: int, mode: Literal["low"
     return low + (high - low) * (hero_level - 1) / 14.0
 
 
+def compute_ktq_shield(
+    hero_level: int,
+    max_hp: float,
+    assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+    *,
+    has_ally_nearby: bool = True,
+) -> float:
+    """LIVE_VN Khiên Thánh Quang shield: (250-500 + 4% max HP) * (1.5 if alone else 1.0)."""
+    base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode)
+    solo_mult = 1.0 if has_ally_nearby else 1.5
+    return (base + 0.04 * max_hp) * solo_mult * assumptions.ktq_shield_scale
+
+
 def build_combat_state(
     item_ids: list[str],
     stats: dict[str, float],
@@ -451,6 +473,7 @@ def build_combat_state(
     hero_level: int,
     shield_cfg: ShieldStateConfig | None = None,
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+    ktq_has_ally_nearby: bool = True,
 ) -> CombatState:
     """Construct CombatState respecting explicit shield availability & cooldown configuration."""
     cfg = shield_cfg or ShieldStateConfig()
@@ -464,7 +487,7 @@ def build_combat_state(
     troy_mult = {"full": 1.0, "partial": 0.5, "broken": 0.0, "unavailable": 0.0}[cfg.troy_state]
     troy_init = troy_max * troy_mult
 
-    ktq_base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode) * assumptions.ktq_shield_scale
+    ktq_base = _resolve_bound(250.0, 500.0, hero_level, assumptions.ktq_base_mode)
     hercule_sh = 880.0 + (1120.0 * (hero_level - 1) / 14.0)
 
     st = CombatState(
@@ -485,6 +508,8 @@ def build_combat_state(
         has_khien_thanh_quang="khien-thanh-quang" in item_set,
         ktq_ready_at=0.0 if cfg.ktq_state == "ready" else 10.0,
         ktq_base_shield=ktq_base,
+        ktq_shield_scale=assumptions.ktq_shield_scale,
+        ktq_has_ally_nearby=ktq_has_ally_nearby,
         has_hercule="hercule-thinh-no" in item_set,
         hercule_shield=hercule_sh,
         has_giap_ho_menh="giap-ho-menh" in item_set,
