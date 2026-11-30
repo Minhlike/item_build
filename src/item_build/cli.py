@@ -122,6 +122,8 @@ def main() -> int:
     b_score.add_argument("--out", type=Path)
     b_score.add_argument("--seed", type=int, default=42)
 
+    commands.add_parser("v2-ablation")
+
     options = parser.parse_args()
     root = options.root.resolve()
     try:
@@ -362,6 +364,10 @@ def run(root: Path, options) -> dict:
                 out_report_path=options.out,
                 seed=options.seed,
             )
+        case "v2-ablation":
+            from .engine.v2_eval import run_v2_ablation
+
+            return run_v2_ablation(root)
     raise ValueError("Lệnh không hợp lệ.")
 
 

@@ -1,8 +1,10 @@
 {
   "holdout_id": "professor_holdout_frozen_m4_v1",
+  "benchmark_role": "development_benchmark_v2_unblinded_do_not_use_for_final_blind_eval",
+  "original_holdout_sha256": "8782875966a870544ca3ddb05ee3c36b6002bf7405e539c10edbe995bbd3b8ff",
   "provided_by": "chief_ai_scientist",
   "patch_id": "vn-2026-11-26",
-  "note": "33 cases for the frozen pre-calibration baseline; category labels are sampling strata, not confirmed mechanics or expected answers. Check exact overlap with local pilot datasets before scoring; disclose overlaps, do not tune on these cases. Do not reuse as a final untouched holdout after calibration.",
+  "note": "RECLASSIFIED AS DEVELOPMENT DATA AFTER MILESTONE 5 BLIND EVALUATION (2W-1T-30L at M4.3 commit 29ecbcf, result preserved at reports/blind-chatgpt-result.json). MUST NEVER BE REUSED AS AN INDEPENDENT HOLDOUT FOR V2 ACCEPTANCE.",
   "cases": [
     {
       "case_id": "H-01",

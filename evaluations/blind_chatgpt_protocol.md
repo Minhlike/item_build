@@ -1,8 +1,14 @@
 # Giao Thức Đối Chứng Mù: Pure Optimizer vs ChatGPT Cloud
 
 ## Nguyên tắc bảo mật tập holdout
-- Bộ 33 đội hình trong `evaluations/independent_benchmark_v1.json` đã được dùng để phân tích sai lệch ở Milestone 2 nên nay chuyển thành **development benchmark**, không dùng làm bằng chứng kiểm định mù cuối cùng.
-- Kiểm định mù cuối cùng sử dụng **tập holdout mới do giáo sư giám sát cung cấp** theo mẫu [holdout_template.json](holdout_template.json).
+- Bộ 33 đội hình trong `evaluations/independent_benchmark_v1.json` (M2) và bộ 33 ca đã giải mã trong `evaluations/thane_holdout.json` (M5, SHA-256 gốc `8782875966a870544ca3ddb05ee3c36b6002bf7405e539c10edbe995bbd3b8ff`) đều đã chuyển thành **development data** (`development_benchmark_v1` và `development_benchmark_v2_unblinded`). Tuyệt đối **không** tái sử dụng cả hai tập này làm holdout độc lập hay để công bố vượt ChatGPT.
+- Phép nghiệm thu V2 tương lai phải dùng **tập holdout V2 mới tinh** do giáo sư cung cấp, tách rời hoàn toàn (`disjoint`) khỏi mọi ca development từng sử dụng.
+
+## Cải tiến giao thức cho Nghiệm thu V2 (Giảm thiên lệch văn phong & tự chứng minh)
+- **Tách 2 kênh chấm mù độc lập**:
+  1. **Track 1 — Build-Only Blind**: Chỉ chấm 6 món (đặc biệt slot 1–2 và lộ trình mốc vàng 3–4), ngọc, phù hiệu, phép bổ trợ **không kèm văn bản giải thích**, loại bỏ triệt để hiện tượng lộ danh tính LLM qua văn phong.
+  2. **Track 2 — Standardized Explanation & Tactics**: Chuẩn hóa cấu trúc trình bày về cùng khung trung tính; **ẩn mọi chỉ số nội bộ của Simulator** (như `survival_ratio` hay điểm V2 axes) khỏi phiếu chấm để chống tự chứng minh bằng Simulator.
+- **Chống hiệu ứng trần & tăng độ tin cậy chấm điểm**: Khuyến nghị tối thiểu **2 người chấm mù độc lập** (báo cáo độ đồng thuận Cohen's kappa / Krippendorff's alpha), chấm tách riêng quyết định trang bị với chất lượng diễn giải, và bổ sung kiểm định hậu nghiệm trên nhật ký thực chiến VN thay vì dựa thuần mô phỏng.
 
 ## Quy trình 3 bước bằng CLI
 1. **Xuất khuyến nghị từ Pure Optimizer** (cùng `vn-2026-11-26`, không đổi dữ kiện):

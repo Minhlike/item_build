@@ -8,13 +8,16 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from .cbr import CaseBasedReasoner
 from .constraints import (
     EnchantmentConfig,
     RuneAllocation,
     compute_rune_stats,
     validate_build,
 )
+from .hybrid_optimizer import HybridThaneOptimizer
 from .knowledge import KnowledgeAdapter
+from .mechanism_graph import MechanismKnowledgeGraph
 from .ml_pipeline import PilotMLRanker, extract_pair_features
 from .optimizer import (
     RuleBasedBaseline,
@@ -23,8 +26,11 @@ from .optimizer import (
     select_support_config,
 )
 from .simulator import evaluate_build
+from .symbolic import SymbolicReasoner
+from .tactical_planner import TacticalPlanner
 from .tactics import generate_tactics
 from .threat import TeamThreatEncoding, encode_team_threat
+from .verifier import SemanticVerifier
 
 
 class AdviceRequest(BaseModel):
@@ -40,6 +46,8 @@ class AdviceRequest(BaseModel):
     explain: bool = False
     ranker: Literal["optimizer", "rule_baseline", "lgbm", "catboost", "mlp", "hybrid"] = "optimizer"
     preset: str | None = None
+    ablation_mode: Literal["A", "B", "C", "D", "E"] | None = None
+    cbr_exclude_exact: bool = False
 
 
 class ItemRecommendation(BaseModel):
@@ -79,6 +87,12 @@ class ThaneEngine:
         self.optimizer = ThaneBuildOptimizer()
         self.baseline = RuleBasedBaseline()
         self.ml_ranker = PilotMLRanker(self.root)
+        self.mgraph = MechanismKnowledgeGraph(self.knowledge)
+        self.symbolic = SymbolicReasoner()
+        self.cbr = CaseBasedReasoner(self.knowledge)
+        self.hybrid_opt = HybridThaneOptimizer()
+        self.planner = TacticalPlanner()
+        self.verifier = SemanticVerifier(self.knowledge)
 
     def _parse_optional_heroes(self, raw: list[str] | str | None) -> list[str]:
         if not raw:
@@ -172,6 +186,16 @@ class ThaneEngine:
         ally_ids = self._parse_optional_heroes(request.allies)
         fed_ids = self._parse_optional_heroes(request.fed_enemies)
 
+        use_v1_frozen = request.ablation_mode == "A"
+        v2_summary = None
+        v2_sym_report = None
+        v2_retrieved = []
+        v2_axes = None
+        v2_axis_trace = None
+        v2_actions = []
+        v2_explanation_text = None
+        v2_verifier_report = None
+
         threat = encode_team_threat(
             enemy_ids,
             self.knowledge,
@@ -195,6 +219,7 @@ class ThaneEngine:
             alternatives: list[list[str]] = []
             pref_audit = [f"Đang dùng cấu hình lưu sẵn '{request.preset}': {preset_data['title']}"]
             ranker_used = f"preset:{request.preset}"
+            tactics = generate_tactics(threat, chosen_items, self.knowledge)
         elif request.ranker == "rule_baseline":
             runes, ench, spell, alt_spell = select_support_config(threat, self.knowledge)
             chosen_items = self.baseline.recommend(
@@ -207,6 +232,7 @@ class ThaneEngine:
             alternatives = []
             pref_audit = []
             ranker_used = "rule_baseline"
+            tactics = generate_tactics(threat, chosen_items, self.knowledge)
         elif request.ranker in {"lgbm", "catboost", "mlp", "hybrid"}:
             chosen_items, ml_out = self._rank_with_ml(
                 request.ranker, threat, request.bought_items
@@ -219,7 +245,8 @@ class ThaneEngine:
             alternatives = ml_out["alternatives"]
             pref_audit = ml_out["preference_audit"]
             ranker_used = request.ranker
-        else:
+            tactics = generate_tactics(threat, chosen_items, self.knowledge)
+        elif use_v1_frozen:
             opt_out = self.optimizer.optimize(
                 threat, self.knowledge, bought_items=request.bought_items
             )
@@ -232,10 +259,75 @@ class ThaneEngine:
             alt_spell = opt_out["alt_spell"]
             alternatives = [list(a.items) for a in opt_out["alternatives"]]
             pref_audit = opt_out["preference_audit"]
-            ranker_used = "optimizer"
+            ranker_used = "optimizer_m4_3"
+            tactics = generate_tactics(threat, chosen_items, self.knowledge)
+        else:
+            mode = request.ablation_mode or "E"
+            v2_summary = self.mgraph.summarize_team(
+                enemy_ids,
+                allies=ally_ids,
+                fed_enemies=fed_ids,
+                game_phase=request.game_phase,
+                match_state=request.match_state,
+            )
+            threat = v2_summary.enhanced_threat
+            v2_sym_report = self.symbolic.infer(v2_summary, self.knowledge)
+            exclude_sets = {frozenset(enemy_ids)} if request.cbr_exclude_exact else None
+            if mode in {"C", "D", "E"}:
+                v2_retrieved = self.cbr.retrieve(
+                    v2_summary, top_k=5, exclude_enemy_sets=exclude_sets
+                )
+                cbr_cands = self.cbr.reuse_and_revise(
+                    v2_retrieved,
+                    v2_summary,
+                    v2_sym_report,
+                    self.knowledge,
+                    bought_items=request.bought_items,
+                )
+            else:
+                cbr_cands = []
+
+            opt_out = self.hybrid_opt.optimize(
+                v2_summary,
+                v2_sym_report,
+                cbr_cands,
+                self.knowledge,
+                bought_items=request.bought_items,
+                enable_symbolic=(mode in {"B", "C", "D", "E"}),
+                enable_cbr=(mode in {"C", "D", "E"}),
+                enable_joint_opt=(mode in {"D", "E"}),
+            )
+            best = opt_out["best"]
+            chosen_items = list(best.items)
+            best_eval = best.evaluation
+            v2_axes = best.v2_axes
+            v2_axis_trace = best.axis_trace
+            runes = opt_out["runes"]
+            ench = opt_out["enchantments"]
+            spell = opt_out["spell"]
+            alt_spell = opt_out["alt_spell"]
+            alternatives = [list(a.items) for a in opt_out["alternatives"]]
+            pref_audit = opt_out["preference_audit"]
+            ranker_used = "hybrid_v2" if mode == "E" else f"hybrid_v2_ablation_{mode}"
+
+            if mode == "E":
+                raw_tactics = self.planner.plan(v2_summary, v2_sym_report, chosen_items, self.knowledge)
+                tactics, v2_verifier_report = self.verifier.verify_and_repair(
+                    chosen_items=chosen_items,
+                    runes=runes,
+                    ench=ench,
+                    spell=spell,
+                    tactical_bundle=raw_tactics,
+                    summary=v2_summary,
+                    report=v2_sym_report,
+                    planner=self.planner,
+                )
+                v2_actions = tactics.get("actions", [])
+                v2_explanation_text = tactics.get("explanation_text")
+            else:
+                tactics = generate_tactics(threat, chosen_items, self.knowledge)
 
         violations = validate_build(chosen_items, runes, ench, spell, self.knowledge)
-        tactics = generate_tactics(threat, chosen_items, self.knowledge)
         spell_name = self.knowledge.spells[spell]["name"]
 
         explanation = None
@@ -244,6 +336,11 @@ class ThaneEngine:
                 ((k, v) for k, v in threat.axis_sum.items() if k not in {"early_power", "mid_power", "late_power"}),
                 key=lambda kv: -kv[1],
             )[:6]
+            unc_notes = (
+                list(tactics["uncertainty_notes"])
+                if isinstance(tactics.get("uncertainty_notes"), list)
+                else list(best_eval.uncertainty_notes)
+            )
             explanation = {
                 "simulator_model_kind": best_eval.model_kind,
                 "top_threat_axes": dict(top_threats),
@@ -286,10 +383,51 @@ class ThaneEngine:
                 "preference_audit": pref_audit,
                 "tactics_active_rules": tactics["active_rules"],
                 "matched_team_threats": tactics["matched_team_threats"],
-                "uncertainty_notes": list(best_eval.uncertainty_notes),
+                "uncertainty_notes": unc_notes,
                 "current_gold": request.current_gold,
                 "scenario_trace": best_eval.scenario_trace if request.explain else {},
             }
+            if v2_axes is not None:
+                explanation["v2_axes"] = v2_axes
+                explanation["v2_axis_trace"] = v2_axis_trace
+            if v2_sym_report is not None:
+                explanation["symbolic_inferences"] = [
+                    {
+                        "rule_id": inf.rule_id,
+                        "group": inf.group,
+                        "trigger_heroes": list(inf.trigger_heroes),
+                        "threat": inf.threat_label,
+                        "countermeasure": inf.countermeasure,
+                        "validity_conditions": inf.validity_conditions,
+                        "exceptions": list(inf.exceptions),
+                        "evidence_layer": inf.evidence_layer,
+                    }
+                    for inf in v2_sym_report.inferences
+                ]
+            if v2_retrieved:
+                explanation["cbr_neighbors"] = [
+                    {
+                        "case_ref": rc.case_ref,
+                        "similarity": rc.similarity,
+                        "source": rc.source,
+                        "items": list(rc.items),
+                    }
+                    for rc in v2_retrieved[:3]
+                ]
+            if v2_actions:
+                explanation["tactical_actions"] = v2_actions
+            if v2_explanation_text:
+                explanation["explanation_text"] = v2_explanation_text
+            if v2_verifier_report is not None:
+                explanation["verifier"] = {
+                    "passed": v2_verifier_report.passed,
+                    "repaired": v2_verifier_report.repaired,
+                    "repair_attempts": v2_verifier_report.repair_attempts,
+                    "issues": [
+                        {"code": i.code, "severity": i.severity, "message": i.message}
+                        for i in v2_verifier_report.issues
+                    ],
+                }
 
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return AdviceResponse(
@@ -339,7 +477,9 @@ class ThaneEngine:
 
         if explain and resp.explanation:
             exp = resp.explanation
-            lines.append("\n--- Giải thích & Mốc vàng (Surrogate uncalibrated) ---")
+            lines.append("\n--- Phân tích Cơ chế & Mốc vàng ---")
+            if exp.get("explanation_text"):
+                lines.append(f"  Lý giải: {exp['explanation_text']}")
             for k in ("slot_3", "slot_4", "slot_6"):
                 cp = exp["checkpoints"][k]
                 lines.append(

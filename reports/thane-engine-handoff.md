@@ -1,8 +1,8 @@
-# Handoff — Thane Intelligence Engine (Milestone 5 — Nghiệm thu Đối chứng Mù)
+# Handoff — Thane Intelligence Engine (Milestone 6 — Hybrid V2)
 
-- **Trạng thái**: **HOÀN TẤT MILESTONE 5 — CHƯA ĐẠT CỔNG NGHIỆM THU VƯỢT CHATGPT** trên holdout mù 33 ca ([blind-chatgpt-result.json](blind-chatgpt-result.json)). Giữ nguyên mã nguồn/thuật toán M4.3 (`29ecbcf`), không tự sửa điểm, không huấn luyện ML, không đóng gói lại EXE.
+- **Trạng thái**: **HOÀN TẤT MILESTONE 6 — TRIỂN KHAI HYBRID THANE INTELLIGENCE ENGINE V2** trên nền checkpoint M4.3 (`29ecbcf`) và nghiên cứu nguyên nhân gốc rễ M5 (`615f1fc`). Toàn bộ kết quả thất bại M5 (`2W–1T–30L`) được bảo toàn nguyên vẹn ([blind-chatgpt-result.json](blind-chatgpt-result.json)); 33 ca đã giải mã (`evaluations/thane_holdout.json`) đã chuyển thành dữ liệu development, tuyệt đối không dùng lại làm holdout độc lập.
 - **Branch**: `phat-trien/thane-intelligence-engine` | **PR**: `https://github.com/Minhlike/item_build/pull/2` (chưa merge).
-- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), M4.3 (`29ecbcf1`), `models/pilot_v1/`, `models/pilot_v2/`.
+- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), M4.3 (`29ecbcf1`), M5 (`615f1fc`), `models/pilot_v1/`, `models/pilot_v2/`.
 
 ## 1. Chất lượng dữ liệu Dataset D (`vn_client_observations_m4_2.jsonl`)
 - Phân tách nguồn theo từng đại lượng đo (`measurement_sources`): **`20` `direct_observation`**, **`6` `client_description`**, **`10` `formula_derived`**, **`1` `unverified_prior`**.
@@ -58,3 +58,25 @@ Tất cả các cấu hình được chấm lại trên cùng một phiên bản
   4. Chọn đồ trợ thủ chưa tối ưu trước chuỗi CC (`H-13,15,26,27,28` dùng `Thần khiên` thay `Mở trói`; `H-07` dùng `Ma nhãn` trước cấu rỉa tầm xa).
   5. Cảnh báo khuyết đội hình (`H-31..H-33`): Thiếu ghi chú cảnh báo số tướng chưa biết trong `uncertainty_notes` / giải thích (`-1.0` ở `uncertainty_honesty`).
 - **Kết luận khoa học & Giới hạn phương pháp**: Mục tiêu **vượt ChatGPT trên holdout độc lập KHÔNG đạt** (`-2.2424`, CI âm hoàn toàn `[-2.7576, -1.7576]`). Giới hạn chấm: một giám khảo duy nhất dễ hiệu ứng trần cho văn phong mạch lạc (`ChatGPT 9.9091/10`), các tiêu chí `mechanism_accuracy` & `tactical_quality` nhạy với văn bản giải thích khiến lộ phong cách máy vs LLM phần nào; dù vậy chênh lệch ở 2 tiêu chí thuần quyết định trang bị (`slot3_4_gold_path -0.5455`, `support_boots_choice -0.1515`) khẳng định Optimizer M4.3 thực sự yếu hơn ChatGPT trong bài toán hiện tại. Không sửa thuật toán hậu nghiệm; mọi cải tiến sau này cần vòng phát triển mới theo đúng quy trình.
+
+## 5. Milestone 6 — Hybrid Thane Intelligence Engine V2
+- **Chuyển phân loại 33 ca M5**: `evaluations/thane_holdout.json` giữ nguyên 33 ca với `benchmark_role = development_benchmark_v2_unblinded_do_not_use_for_final_blind_eval` và `original_holdout_sha256 = 8782875966a870544ca3ddb05ee3c36b6002bf7405e539c10edbe995bbd3b8ff`; giao thức đối chứng V2 ([blind_chatgpt_protocol.md](../evaluations/blind_chatgpt_protocol.md)) yêu cầu holdout mới hoàn toàn, tách Build-Only khỏi văn bản và ẩn chỉ số mô phỏng nội bộ.
+- **Kiến trúc Hybrid V2**:
+  1. **Mechanism Knowledge Graph** (`mechanism_graph.py`, `data/hero_mechanisms_v2.json` 130 tướng): Leo thang L1 → L2 → L3, tách rõ sát thương (vật lý/phép/chuẩn cố định vs chuẩn theo `%HP`), hồi máu thực vs lá chắn, khống chế giải được vs Áp chế (Aleister/Arum), tàng hình thật vs ngụy trang (Elsu) vs không thể chọn, phụ thuộc tốc đánh; giữ nguyên `unknown`/`null` khi thiếu, không gán nhãn `LIVE_VN` cho giả thuyết.
+  2. **Symbolic Inference Engine** (`symbolic.py`): Quy tắc `FACTS + CONDITIONS → THREAT → COUNTERMEASURE` đầy đủ 7 nhóm A–G (gồm khả năng áp dụng Tróc nã từ Ra và cảnh báo khuyết đội hình).
+  3. **Case-Based Reasoning** (`cbr.py`, `data/cbr_dev_cases.json` 74 ca development): Chu trình `Retrieve → Reuse → Revise → Retain` theo vector đặc trưng cơ chế 14 chiều (không nhánh theo `case_id`), hỗ trợ loại trừ chính xác khi đánh giá chéo.
+  4. **Robust Hybrid Optimizer** (`hybrid_optimizer.py` + `simulator.py`): Kết hợp ứng viên Pure Opt (mở rộng cả `khien-huyen-thoai`, `ao-choang-bang-gia`), Symbolic và CBR; đánh giá 6 trục chuẩn hóa truy vết được (có so sánh cùng ngân sách trung gian và `ra_applicability = 0` khi không chạm được mục tiêu); lọc Pareto + minimax regret + coordinate search ngọc/phù hiệu/phép (tối ưu CDR trong khoảng trống `<= 40%`, không phạt dưới 40%).
+  5. **Structured Tactical Planner & Semantic Verifier** (`tactical_planner.py`, `verifier.py`): Kế hoạch 9 trường có điều kiện hiệu lực, chiến thuật `<= 50` từ không cắt ngang câu; Verifier hậu kiểm 9 ràng buộc (tướng đúng đội hình, đồ sở hữu thật, phân biệt cơ chế, cảnh báo thiếu tướng) và tự sửa tối đa 2 vòng.
+
+### Bảng Ablation 66 ca Development (`reports/m6-v2-ablation.json`, LOO CBR, đo chung trên enhanced threat)
+| Chế độ | MR S3–4 (/62) | Ra sớm (/9) | Trợ thủ chuẩn | KHT/BG (ca) | Sai cơ chế | Vi phạm CĐ | Nhắc sai tướng | Dùng đồ không có | Cảnh báo thiếu | Chiến thuật cơ chế | Warm p95 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **A** (M4.3) | `22/62` (`35.5%`) | `7/9` (`77.8%`) | `54.5%` | `0` | `55/66` (`83.3%`) | `0` | `7` | `1` | `0/6` (`0%`) | `54.5%` | `264.5 ms` |
+| **B** (+Graph+Sym) | `62/62` (`100%`) | `9/9` (`100%`) | `100%` | `44` | `0/66` (`0%`) | `9` | `7` | `0` | `0/6` (`0%`) | `54.5%` | `143.9 ms` |
+| **C** (+CBR LOO) | `62/62` (`100%`) | `9/9` (`100%`) | `100%` | `45` | `0/66` (`0%`) | `4` | `7` | `1` | `0/6` (`0%`) | `54.5%` | `145.7 ms` |
+| **D** (+Joint Opt) | `62/62` (`100%`) | `9/9` (`100%`) | `100%` | `45` | `0/66` (`0%`) | `0` | `7` | `1` | `0/6` (`0%`) | `54.5%` | `146.6 ms` |
+| **E** (**Full V2**) | **`62/62` (`100%`)** | **`9/9` (`100%`)** | **`100%`** | **`45`** | **`0/66` (`0%`)** | **`0`** | **`0`** | **`0`** | **`6/6` (`100%`)** | **`100%`** | **`149.2 ms`** |
+
+- **Khắc phục triệt để các lỗi M5**: Sửa lỗi `H-17` (không nhắc Helen khi vắng mặt, lên Ra trước Dyadia/Kil'Groth/Veres), đóng khoảng trống kháng phép S3–4 do ngưỡng chết `340` và thiếu `damage_type` L1 (`Yue`, `Dirak`, `Yorn`), mở khóa `Khiên huyền thoại` và `Áo choàng băng giá`, tách rạch ròi Áp chế vs Mở trói, Ngụy trang vs Tàng hình, Hồi máu vs Lá chắn, và đảm bảo 100% cảnh báo thiếu tướng.
+- **Kiểm định & EXE**: `ruff` `0` lỗi, `validate` `880` tệp (`0` drift), `pytest` **`81 passed`** (`133.33s`), EXE ghi đè tại `D:\item_build\dist\Thane Intelligence Engine.exe` (`29.01 MB`), parity **`4/4`**, offline `OK`.
+- **Hạn chế còn tồn tại**: Kết quả A–E đo trên 66 ca development nên **chưa phải bằng chứng vượt ChatGPT** cho tới khi chạy chấm mù độc lập trên holdout V2 mới; Simulator vẫn hiệu chỉnh một phần trên VN (chưa xác minh `LIVE_VN` nội tại Thane `18%/6s` và thứ tự xuyên giáp); kho CBR chưa có nhãn thắng/thua thực chiến sau trận.

@@ -1,0 +1,3825 @@
+{
+  "schema_version": "2.0",
+  "patch_id": "vn-2026-11-26",
+  "policy": "Unknown fields remain null/unknown; never mark unverified facts as LIVE_VN.",
+  "heroes": {
+    "airi": {
+      "hero_id": "airi",
+      "name": "Airi",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "attack_scaled",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/airi.json + knowledge/heroes/airi.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "aleister": {
+      "hero_id": "aleister",
+      "name": "Aleister",
+      "damage_types": [
+        "magic",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "burst",
+      "cc_types": [
+        "suppression",
+        "stun"
+      ],
+      "cleanse_tenacity": "uncleansable_no_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/aleister.json + knowledge/heroes/aleister.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "alice": {
+      "hero_id": "alice",
+      "name": "Alice",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "team_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/alice.json + knowledge/heroes/alice.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "allain": {
+      "hero_id": "allain",
+      "name": "Allain",
+      "damage_types": [
+        "physical",
+        "magic",
+        "true"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/allain.json + knowledge/heroes/allain.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "amily": {
+      "hero_id": "amily",
+      "name": "Amily",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/amily.json + knowledge/heroes/amily.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "annette": {
+      "hero_id": "annette",
+      "name": "Annette",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun",
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/annette.json + knowledge/heroes/annette.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "aoi": {
+      "hero_id": "aoi",
+      "name": "Aoi",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/aoi.json + knowledge/heroes/aoi.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "arduin": {
+      "hero_id": "arduin",
+      "name": "Arduin",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/arduin.json + knowledge/heroes/arduin.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "arthur": {
+      "hero_id": "arthur",
+      "name": "Arthur",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/arthur.json + knowledge/heroes/arthur.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "arum": {
+      "hero_id": "arum",
+      "name": "Arum",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "suppression"
+      ],
+      "cleanse_tenacity": "uncleansable_no_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/arum.json + knowledge/heroes/arum.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "astrid": {
+      "hero_id": "astrid",
+      "name": "Astrid",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/astrid.json + knowledge/heroes/astrid.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ata": {
+      "hero_id": "ata",
+      "name": "Ata",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ata.json + knowledge/heroes/ata.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "aya": {
+      "hero_id": "aya",
+      "name": "Aya",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "ally_shield",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/aya.json + knowledge/heroes/aya.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "azzenka": {
+      "hero_id": "azzenka",
+      "name": "Azzen’Ka",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/azzenka.json + knowledge/heroes/azzenka.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "baldum": {
+      "hero_id": "baldum",
+      "name": "Baldum",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup",
+        "trap_unverified"
+      ],
+      "cleanse_tenacity": "tenacity_partial",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/baldum.json + knowledge/heroes/baldum.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "bijan": {
+      "hero_id": "bijan",
+      "name": "Bijan",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/bijan.json + knowledge/heroes/bijan.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "billow": {
+      "hero_id": "billow",
+      "name": "Billow",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "target_missing_hp",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/billow.json + knowledge/heroes/billow.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "biron": {
+      "hero_id": "biron",
+      "name": "Biron",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/biron.json + knowledge/heroes/biron.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "bolt-baron": {
+      "hero_id": "bolt-baron",
+      "name": "Bolt Baron",
+      "damage_types": [
+        "magic",
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/bolt-baron.json + knowledge/heroes/bolt-baron.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "bonnie": {
+      "hero_id": "bonnie",
+      "name": "Bonnie",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/bonnie.json + knowledge/heroes/bonnie.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "bright": {
+      "hero_id": "bright",
+      "name": "Bright",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/bright.json + knowledge/heroes/bright.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "butterfly": {
+      "hero_id": "butterfly",
+      "name": "Butterfly",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/butterfly.json + knowledge/heroes/butterfly.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "capheny": {
+      "hero_id": "capheny",
+      "name": "Capheny",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/capheny.json + knowledge/heroes/capheny.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "celica": {
+      "hero_id": "celica",
+      "name": "Celica",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/celica.json + knowledge/heroes/celica.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "charlotte": {
+      "hero_id": "charlotte",
+      "name": "Charlotte",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/charlotte.json + knowledge/heroes/charlotte.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "chaugnar": {
+      "hero_id": "chaugnar",
+      "name": "Chaugnar",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/chaugnar.json + knowledge/heroes/chaugnar.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "cresht": {
+      "hero_id": "cresht",
+      "name": "Cresht",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/cresht.json + knowledge/heroes/cresht.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "darcy": {
+      "hero_id": "darcy",
+      "name": "D’Arcy",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/darcy.json + knowledge/heroes/darcy.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "dextra": {
+      "hero_id": "dextra",
+      "name": "Dextra",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/dextra.json + knowledge/heroes/dextra.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "dieu-thuyen": {
+      "hero_id": "dieu-thuyen",
+      "name": "Điêu Thuyền",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "freeze"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/dieu-thuyen.json + knowledge/heroes/dieu-thuyen.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "dirak": {
+      "hero_id": "dirak",
+      "name": "Dirak",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "mana_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/dirak.json + knowledge/heroes/dirak.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "dolia": {
+      "hero_id": "dolia",
+      "name": "Dolia",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "team_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/dolia.json + knowledge/heroes/dolia.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "dyadia": {
+      "hero_id": "dyadia",
+      "name": "Dyadia",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "team_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "all_phases",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/dyadia.json + knowledge/heroes/dyadia.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "edras": {
+      "hero_id": "edras",
+      "name": "Edras",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/edras.json + knowledge/heroes/edras.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "elandorr": {
+      "hero_id": "elandorr",
+      "name": "Eland’orr",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/elandorr.json + knowledge/heroes/elandorr.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "elsu": {
+      "hero_id": "elsu",
+      "name": "Elsu",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "camouflage",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/elsu.json + knowledge/heroes/elsu.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "enzo": {
+      "hero_id": "enzo",
+      "name": "Enzo",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/enzo.json + knowledge/heroes/enzo.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "erin": {
+      "hero_id": "erin",
+      "name": "Erin",
+      "damage_types": [
+        "magic",
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/erin.json + knowledge/heroes/erin.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "errol": {
+      "hero_id": "errol",
+      "name": "Errol",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/errol.json + knowledge/heroes/errol.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "evita": {
+      "hero_id": "evita",
+      "name": "Evita",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/evita.json + knowledge/heroes/evita.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "fennik": {
+      "hero_id": "fennik",
+      "name": "Fennik",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "untargetable",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/fennik.json + knowledge/heroes/fennik.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "florentino": {
+      "hero_id": "florentino",
+      "name": "Florentino",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/florentino.json + knowledge/heroes/florentino.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "flowborn-2": {
+      "hero_id": "flowborn-2",
+      "name": "Flowborn",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/flowborn-2.json + knowledge/heroes/flowborn-2.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "flowborn": {
+      "hero_id": "flowborn",
+      "name": "Flowborn",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/flowborn.json + knowledge/heroes/flowborn.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "gildur": {
+      "hero_id": "gildur",
+      "name": "Gildur",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/gildur.json + knowledge/heroes/gildur.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "goverra": {
+      "hero_id": "goverra",
+      "name": "Goverra",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/goverra.json + knowledge/heroes/goverra.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "grakk": {
+      "hero_id": "grakk",
+      "name": "Grakk",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/grakk.json + knowledge/heroes/grakk.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "hayate": {
+      "hero_id": "hayate",
+      "name": "Hayate",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "attack_scaled",
+      "combat_style": "sustained",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/hayate.json + knowledge/heroes/hayate.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ],
+      "note": "Chuẩn Hayate VN 30/10 theo AD+gốc; tỷ lệ phi tiêu ult theo tốc đánh trên client chưa xác minh LIVE_VN."
+    },
+    "heino": {
+      "hero_id": "heino",
+      "name": "Heino",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/heino.json + knowledge/heroes/heino.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "helen": {
+      "hero_id": "helen",
+      "name": "Helen",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "team_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "all_phases",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/helen.json + knowledge/heroes/helen.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "iggy": {
+      "hero_id": "iggy",
+      "name": "Iggy",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/iggy.json + knowledge/heroes/iggy.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ignis": {
+      "hero_id": "ignis",
+      "name": "Ignis",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ignis.json + knowledge/heroes/ignis.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ilumia": {
+      "hero_id": "ilumia",
+      "name": "Ilumia",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "stun",
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ilumia.json + knowledge/heroes/ilumia.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ishar": {
+      "hero_id": "ishar",
+      "name": "Ishar",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ishar.json + knowledge/heroes/ishar.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "jinna": {
+      "hero_id": "jinna",
+      "name": "Jinna",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/jinna.json + knowledge/heroes/jinna.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "kahlii": {
+      "hero_id": "kahlii",
+      "name": "Kahlii",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/kahlii.json + knowledge/heroes/kahlii.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "kaine": {
+      "hero_id": "kaine",
+      "name": "Kaine",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "true_stealth",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/kaine.json + knowledge/heroes/kaine.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "keera": {
+      "hero_id": "keera",
+      "name": "Keera",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/keera.json + knowledge/heroes/keera.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "kilgroth": {
+      "hero_id": "kilgroth",
+      "name": "Kil’Groth",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/kilgroth.json + knowledge/heroes/kilgroth.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "kriknak": {
+      "hero_id": "kriknak",
+      "name": "Kriknak",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "burst",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/kriknak.json + knowledge/heroes/kriknak.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "krixi": {
+      "hero_id": "krixi",
+      "name": "Krixi",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/krixi.json + knowledge/heroes/krixi.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "krizzix": {
+      "hero_id": "krizzix",
+      "name": "Krizzix",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun",
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "camouflage",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/krizzix.json + knowledge/heroes/krizzix.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "lauriel": {
+      "hero_id": "lauriel",
+      "name": "Lauriel",
+      "damage_types": [
+        "magic",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/lauriel.json + knowledge/heroes/lauriel.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "laville": {
+      "hero_id": "laville",
+      "name": "Laville",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/laville.json + knowledge/heroes/laville.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "liliana": {
+      "hero_id": "liliana",
+      "name": "Liliana",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/liliana.json + knowledge/heroes/liliana.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "lindis": {
+      "hero_id": "lindis",
+      "name": "Lindis",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/lindis.json + knowledge/heroes/lindis.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "lorion": {
+      "hero_id": "lorion",
+      "name": "Lorion",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/lorion.json + knowledge/heroes/lorion.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "lu-bo": {
+      "hero_id": "lu-bo",
+      "name": "Lữ Bố",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/lu-bo.json + knowledge/heroes/lu-bo.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "lumburr": {
+      "hero_id": "lumburr",
+      "name": "Lumburr",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "ally_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "all_phases",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/lumburr.json + knowledge/heroes/lumburr.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "maloch": {
+      "hero_id": "maloch",
+      "name": "Maloch",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/maloch.json + knowledge/heroes/maloch.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "marja": {
+      "hero_id": "marja",
+      "name": "Marja",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/marja.json + knowledge/heroes/marja.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "max": {
+      "hero_id": "max",
+      "name": "Max",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": true,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/max.json + knowledge/heroes/max.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "mganga": {
+      "hero_id": "mganga",
+      "name": "Mganga",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "team_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/mganga.json + knowledge/heroes/mganga.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "mina": {
+      "hero_id": "mina",
+      "name": "Mina",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "taunt"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/mina.json + knowledge/heroes/mina.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ming": {
+      "hero_id": "ming",
+      "name": "Ming",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "ally_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ming.json + knowledge/heroes/ming.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "moren": {
+      "hero_id": "moren",
+      "name": "Moren",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/moren.json + knowledge/heroes/moren.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "murad": {
+      "hero_id": "murad",
+      "name": "Murad",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/murad.json + knowledge/heroes/murad.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "nakroth": {
+      "hero_id": "nakroth",
+      "name": "Nakroth",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": true,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/nakroth.json + knowledge/heroes/nakroth.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "natalya": {
+      "hero_id": "natalya",
+      "name": "Natalya",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/natalya.json + knowledge/heroes/natalya.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ngo-khong": {
+      "hero_id": "ngo-khong",
+      "name": "Ngộ Không",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "true_stealth",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": true,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ngo-khong.json + knowledge/heroes/ngo-khong.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "omega": {
+      "hero_id": "omega",
+      "name": "Omega",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun",
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/omega.json + knowledge/heroes/omega.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "omen": {
+      "hero_id": "omen",
+      "name": "Omen",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/omen.json + knowledge/heroes/omen.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ormarr": {
+      "hero_id": "ormarr",
+      "name": "Ormarr",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun",
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ormarr.json + knowledge/heroes/ormarr.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "paine": {
+      "hero_id": "paine",
+      "name": "Paine",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/paine.json + knowledge/heroes/paine.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "preyta": {
+      "hero_id": "preyta",
+      "name": "Preyta",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/preyta.json + knowledge/heroes/preyta.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "qi": {
+      "hero_id": "qi",
+      "name": "Qi",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/qi.json + knowledge/heroes/qi.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "quillen": {
+      "hero_id": "quillen",
+      "name": "Quillen",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "true_stealth",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": true,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/quillen.json + knowledge/heroes/quillen.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "raz": {
+      "hero_id": "raz",
+      "name": "Raz",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/raz.json + knowledge/heroes/raz.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "richter": {
+      "hero_id": "richter",
+      "name": "Richter",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "target_current_hp",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/richter.json + knowledge/heroes/richter.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "rouie": {
+      "hero_id": "rouie",
+      "name": "Rouie",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "all_phases",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/rouie.json + knowledge/heroes/rouie.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "rourke": {
+      "hero_id": "rourke",
+      "name": "Rourke",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/rourke.json + knowledge/heroes/rourke.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "roxie": {
+      "hero_id": "roxie",
+      "name": "Roxie",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/roxie.json + knowledge/heroes/roxie.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ryoma": {
+      "hero_id": "ryoma",
+      "name": "Ryoma",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ryoma.json + knowledge/heroes/ryoma.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "sephera": {
+      "hero_id": "sephera",
+      "name": "Sephera",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "team_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/sephera.json + knowledge/heroes/sephera.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "sinestrea": {
+      "hero_id": "sinestrea",
+      "name": "Sinestrea",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "true_stealth",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/sinestrea.json + knowledge/heroes/sinestrea.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "skud": {
+      "hero_id": "skud",
+      "name": "Skud",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/skud.json + knowledge/heroes/skud.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "slimz": {
+      "hero_id": "slimz",
+      "name": "Slimz",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/slimz.json + knowledge/heroes/slimz.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "stuart": {
+      "hero_id": "stuart",
+      "name": "Stuart",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/stuart.json + knowledge/heroes/stuart.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "superman": {
+      "hero_id": "superman",
+      "name": "Superman",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/superman.json + knowledge/heroes/superman.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "taara": {
+      "hero_id": "taara",
+      "name": "Taara",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/taara.json + knowledge/heroes/taara.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "tachi": {
+      "hero_id": "tachi",
+      "name": "Tachi",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/tachi.json + knowledge/heroes/tachi.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "tamyn": {
+      "hero_id": "tamyn",
+      "name": "Tamyn",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/tamyn.json + knowledge/heroes/tamyn.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "teemee": {
+      "hero_id": "teemee",
+      "name": "TeeMee",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "ally_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/teemee.json + knowledge/heroes/teemee.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "teeri": {
+      "hero_id": "teeri",
+      "name": "Teeri",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/teeri.json + knowledge/heroes/teeri.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "telannas": {
+      "hero_id": "telannas",
+      "name": "Tel’Annas",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/telannas.json + knowledge/heroes/telannas.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "thane": {
+      "hero_id": "thane",
+      "name": "Thane",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "all_phases",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/thane.json + knowledge/heroes/thane.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "the-flash": {
+      "hero_id": "the-flash",
+      "name": "The Flash",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "self_shield",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/the-flash.json + knowledge/heroes/the-flash.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "thorne": {
+      "hero_id": "thorne",
+      "name": "Thorne",
+      "damage_types": [
+        "physical",
+        "true",
+        "magic"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/thorne.json + knowledge/heroes/thorne.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "toro": {
+      "hero_id": "toro",
+      "name": "Toro",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/toro.json + knowledge/heroes/toro.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "trieu-van": {
+      "hero_id": "trieu-van",
+      "name": "Triệu Vân",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "fixed",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "yes",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/trieu-van.json + knowledge/heroes/trieu-van.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "tulen": {
+      "hero_id": "tulen",
+      "name": "Tulen",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/tulen.json + knowledge/heroes/tulen.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "valhein": {
+      "hero_id": "valhein",
+      "name": "Valhein",
+      "damage_types": [
+        "physical",
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/valhein.json + knowledge/heroes/valhein.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "veera": {
+      "hero_id": "veera",
+      "name": "Veera",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/veera.json + knowledge/heroes/veera.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "veres": {
+      "hero_id": "veres",
+      "name": "Veres",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "target_missing_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_heal",
+      "sustain_tier": "heavy",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/veres.json + knowledge/heroes/veres.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "violet": {
+      "hero_id": "violet",
+      "name": "Violet",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "target_missing_hp",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/violet.json + knowledge/heroes/violet.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "volkath": {
+      "hero_id": "volkath",
+      "name": "Volkath",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/volkath.json + knowledge/heroes/volkath.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "wiro": {
+      "hero_id": "wiro",
+      "name": "Wiro",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_heal",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "unknown",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/wiro.json + knowledge/heroes/wiro.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "wisp": {
+      "hero_id": "wisp",
+      "name": "Wisp",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/wisp.json + knowledge/heroes/wisp.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "wonder-woman": {
+      "hero_id": "wonder-woman",
+      "name": "Wonder Woman",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/wonder-woman.json + knowledge/heroes/wonder-woman.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "xeniel": {
+      "hero_id": "xeniel",
+      "name": "Xeniel",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "team_shield",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/xeniel.json + knowledge/heroes/xeniel.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "yan": {
+      "hero_id": "yan",
+      "name": "Yan",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "self_heal",
+      "sustain_tier": "moderate",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "partial",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/yan.json + knowledge/heroes/yan.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "ybneth": {
+      "hero_id": "ybneth",
+      "name": "Y’bneth",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/ybneth.json + knowledge/heroes/ybneth.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "yena": {
+      "hero_id": "yena",
+      "name": "Yena",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "stun",
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "cc_immunity",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/yena.json + knowledge/heroes/yena.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "yorn": {
+      "hero_id": "yorn",
+      "name": "Yorn",
+      "damage_types": [
+        "physical",
+        "true"
+      ],
+      "damage_basis": "target_max_hp",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "yes",
+      "crit_user": true,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/yorn.json + knowledge/heroes/yorn.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "yue": {
+      "hero_id": "yue",
+      "name": "Yue",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "poke_burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "low",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": false,
+      "anti_heal_user": false,
+      "power_phase": "mid_late",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/yue.json + knowledge/heroes/yue.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "zata": {
+      "hero_id": "zata",
+      "name": "Zata",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "none"
+      ],
+      "cleanse_tenacity": "not_applicable",
+      "concealment_defense": "untargetable",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/zata.json + knowledge/heroes/zata.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "zephys": {
+      "hero_id": "zephys",
+      "name": "Zephys",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "minor_heal",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/zephys.json + knowledge/heroes/zephys.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "zill": {
+      "hero_id": "zill",
+      "name": "Zill",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "soft_cc"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "untargetable",
+      "sustain_type": "none",
+      "sustain_tier": "none",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/zill.json + knowledge/heroes/zill.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "zip": {
+      "hero_id": "zip",
+      "name": "Zip",
+      "damage_types": [
+        "magic"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "sustained",
+      "cc_types": [
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "ally_shield",
+      "sustain_tier": "heavy",
+      "ra_reachable": "medium",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/zip.json + knowledge/heroes/zip.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    },
+    "zuka": {
+      "hero_id": "zuka",
+      "name": "Zuka",
+      "damage_types": [
+        "physical"
+      ],
+      "damage_basis": "unknown",
+      "combat_style": "burst",
+      "cc_types": [
+        "displacement_knockup",
+        "stun"
+      ],
+      "cleanse_tenacity": "cleansable_and_tenacity",
+      "concealment_defense": "none",
+      "sustain_type": "self_shield",
+      "sustain_tier": "minor",
+      "ra_reachable": "high",
+      "attack_speed_dependent": "no",
+      "crit_user": false,
+      "dive_threat": true,
+      "anti_heal_user": false,
+      "power_phase": "early_mid",
+      "evidence_layer": "official_undated_or_unresolved",
+      "source": "packs/heroes/zuka.json + knowledge/heroes/zuka.json + mechanism_ontology_v2",
+      "version_tag": "vn-2026-11-26",
+      "unknown_fields": [
+        "exact_live_vn_ratios_where_missing",
+        "cooldown_by_skill_rank"
+      ]
+    }
+  }
+}

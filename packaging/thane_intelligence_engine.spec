@@ -12,6 +12,7 @@ a = Analysis(
         (str(ROOT / "knowledge" / "VERSION.json"), "knowledge"),
         (str(ROOT / "packs"), "packs"),
         (str(ROOT / "packaging" / "thane_icon.ico"), "packaging"),
+        (str(ROOT / "src" / "item_build" / "engine" / "data"), "item_build/engine/data"),
     ],
     hiddenimports=[
         "pydantic",

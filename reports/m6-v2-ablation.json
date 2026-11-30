@@ -1,0 +1,218 @@
+{
+  "milestone": "Milestone 6 — Hybrid Thane Intelligence Engine V2",
+  "dataset_scope": "66 development cases (33 independent_benchmark_v1 + 33 retired_m5_dev, strict leave-one-out CBR); NEVER use to claim surpassing ChatGPT without a fresh untouched holdout V2.",
+  "ablation_modes": {
+    "A": "Pure Optimizer M4.3",
+    "B": "A + Mechanism Knowledge Graph + Symbolic Reasoner",
+    "C": "B + Case-Based Reasoning (Leave-One-Out)",
+    "D": "C + Joint Multi-Objective & Rune/Enchantment/Spell Optimization",
+    "E": "D + Structured Tactical Planner + Semantic Verifier (Full V2)"
+  },
+  "results": {
+    "A": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "22/62",
+        "mr_by_slot4_rate": 0.3548,
+        "ra_early_on_heavy_heal": "7/9",
+        "ra_early_rate": 0.7778,
+        "support_accuracy": 0.5455,
+        "expanded_pool_kht_or_bg_cases": 0,
+        "mean_midgame_survival": 0.6923,
+        "mean_lategame_survival": 0.8065,
+        "mean_peel_utility": 0.7989,
+        "mean_worst_case_survival": 0.3889,
+        "dev_m5_slot34_overlap_not_acceptance": 0.3788
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "mechanism_errors": {
+        "cases_with_error": 55,
+        "error_rate": 0.8333,
+        "total_error_instances": 78
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 1,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 181.47,
+        "warm_p95_ms": 264.52,
+        "warm_max_ms": 305.12,
+        "offline_ok": true
+      }
+    },
+    "B": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "62/62",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_accuracy": 1.0,
+        "expanded_pool_kht_or_bg_cases": 44,
+        "mean_midgame_survival": 0.6722,
+        "mean_lategame_survival": 0.7905,
+        "mean_peel_utility": 0.8363,
+        "mean_worst_case_survival": 0.367,
+        "dev_m5_slot34_overlap_not_acceptance": 0.4848
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "mechanism_errors": {
+        "cases_with_error": 0,
+        "error_rate": 0.0,
+        "total_error_instances": 0
+      },
+      "logic_violations": {
+        "constraint_violations": 9,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 124.23,
+        "warm_p95_ms": 143.94,
+        "warm_max_ms": 150.65,
+        "offline_ok": true
+      }
+    },
+    "C": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "62/62",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_accuracy": 1.0,
+        "expanded_pool_kht_or_bg_cases": 45,
+        "mean_midgame_survival": 0.672,
+        "mean_lategame_survival": 0.7896,
+        "mean_peel_utility": 0.8389,
+        "mean_worst_case_survival": 0.3686,
+        "dev_m5_slot34_overlap_not_acceptance": 0.4697
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "mechanism_errors": {
+        "cases_with_error": 0,
+        "error_rate": 0.0,
+        "total_error_instances": 0
+      },
+      "logic_violations": {
+        "constraint_violations": 4,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 1,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 123.78,
+        "warm_p95_ms": 145.68,
+        "warm_max_ms": 154.61,
+        "offline_ok": true
+      }
+    },
+    "D": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "62/62",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_accuracy": 1.0,
+        "expanded_pool_kht_or_bg_cases": 45,
+        "mean_midgame_survival": 0.678,
+        "mean_lategame_survival": 0.7931,
+        "mean_peel_utility": 0.8383,
+        "mean_worst_case_survival": 0.3776,
+        "dev_m5_slot34_overlap_not_acceptance": 0.4697
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "mechanism_errors": {
+        "cases_with_error": 0,
+        "error_rate": 0.0,
+        "total_error_instances": 0
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 1,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 124.63,
+        "warm_p95_ms": 146.61,
+        "warm_max_ms": 165.98,
+        "offline_ok": true
+      }
+    },
+    "E": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "62/62",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_accuracy": 1.0,
+        "expanded_pool_kht_or_bg_cases": 45,
+        "mean_midgame_survival": 0.678,
+        "mean_lategame_survival": 0.7931,
+        "mean_peel_utility": 0.8383,
+        "mean_worst_case_survival": 0.3776,
+        "dev_m5_slot34_overlap_not_acceptance": 0.4697
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 1.0
+      },
+      "mechanism_errors": {
+        "cases_with_error": 0,
+        "error_rate": 0.0,
+        "total_error_instances": 0
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 0,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 1.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 6
+      },
+      "performance": {
+        "warm_p50_ms": 128.73,
+        "warm_p95_ms": 149.21,
+        "warm_max_ms": 158.82,
+        "offline_ok": true
+      }
+    }
+  }
+}

@@ -91,6 +91,8 @@ class GuiController:
         if explain and resp.explanation:
             exp = resp.explanation
             lines = [f"Mô hình: {exp['simulator_model_kind']} | Độ trễ: {resp.latency_ms} ms"]
+            if exp.get("explanation_text"):
+                lines.append(f"Lý giải: {exp['explanation_text']}")
             lines.append("Mốc vàng:")
             for k in ("slot_3", "slot_4", "slot_6"):
                 cp = exp["checkpoints"][k]

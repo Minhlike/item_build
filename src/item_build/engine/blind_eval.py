@@ -183,19 +183,21 @@ def export_optimizer_predictions(holdout_path: Path, out_path: Path, root: Path)
 
         rune_txt = f"Đỏ: {_r(resp.runes.red)} | Tím: {_r(resp.runes.purple)} | Xanh: {_r(resp.runes.green)}"
         exp = resp.explanation or {}
-        cps = exp.get("checkpoints", {})
-        cp3 = cps.get("slot_3")
-        cp4 = cps.get("slot_4")
-        cp6 = cps.get("slot_6")
-        exp_parts = []
-        if cp3 and cp4 and cp6:
-            exp_parts.append(
-                f"Sống sót theo mốc: 3 món={cp3['survival_ratio']:.2f} (min {cp3['worst_case_survival']:.2f}), "
-                f"4 món={cp4['survival_ratio']:.2f}, 6 món={cp6['survival_ratio']:.2f}."
-            )
-        threats = exp.get("matched_team_threats", [])
-        if threats:
-            exp_parts.append("; ".join(f"{t['id']}: {t['response']}" for t in threats[:3]))
+        if exp.get("explanation_text"):
+            exp_parts = [str(exp["explanation_text"])]
+        else:
+            cps = exp.get("checkpoints", {})
+            cp3 = cps.get("slot_3")
+            cp4 = cps.get("slot_4")
+            cp6 = cps.get("slot_6")
+            exp_parts = []
+            if cp3 and cp4 and cp6:
+                exp_parts.append(
+                    f"Cân bằng chống chịu mốc 3–4 ({', '.join(cp4.get('items', [])[:4])})."
+                )
+            threats = exp.get("matched_team_threats", [])
+            if threats:
+                exp_parts.append("; ".join(f"{t['id']}: {t['response']}" for t in threats[:3]))
 
         structured_raw = {
             **c,

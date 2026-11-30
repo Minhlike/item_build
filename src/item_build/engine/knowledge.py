@@ -128,6 +128,8 @@ class KnowledgeAdapter:
         self.enchantments: dict[str, EnchantmentBranch] = {}
         self.spells: dict[str, dict[str, Any]] = {}
         self._hero_cache: dict[str, dict[str, Any]] = {}
+        self._hero_l2_cache: dict[str, dict[str, Any] | None] = {}
+        self._hero_l3_cache: dict[str, dict[str, Any] | None] = {}
         self._load_catalogs()
 
     def _extract_stat(
@@ -380,6 +382,35 @@ class KnowledgeAdapter:
         if hero_id not in self._hero_cache:
             self._hero_cache[hero_id] = self.repo.read_file(f"packs/l1/heroes/{hero_id}.json")
         return self._hero_cache[hero_id]
+
+    def get_hero_l2(self, hero_id: str) -> dict[str, Any] | None:
+        if hero_id not in self._hero_l2_cache:
+            path = self.root / "packs" / "heroes" / f"{hero_id}.json"
+            if path.exists():
+                self._hero_l2_cache[hero_id] = self.repo.read_file(f"packs/heroes/{hero_id}.json")
+            else:
+                self._hero_l2_cache[hero_id] = None
+        return self._hero_l2_cache[hero_id]
+
+    def get_hero_canonical(self, hero_id: str) -> dict[str, Any] | None:
+        if hero_id not in self._hero_l3_cache:
+            path = self.root / "knowledge" / "heroes" / f"{hero_id}.json"
+            if path.exists():
+                self._hero_l3_cache[hero_id] = self.repo.read_file(f"knowledge/heroes/{hero_id}.json")
+            else:
+                self._hero_l3_cache[hero_id] = None
+        return self._hero_l3_cache[hero_id]
+
+
+def resolve_engine_data_path(filename: str) -> Path:
+    """Resolve data file path under engine/data across source tree and PyInstaller frozen bundle."""
+    import sys
+
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass_candidate = Path(sys._MEIPASS).resolve() / "item_build" / "engine" / "data" / filename
+        if meipass_candidate.exists():
+            return meipass_candidate
+    return Path(__file__).resolve().parent / "data" / filename
 
     def legal_support_items(self) -> list[ItemRecord]:
         """Return legal Tier-3 support items (defaulting to Earth/Fire core for Thane SP)."""

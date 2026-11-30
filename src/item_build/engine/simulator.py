@@ -711,6 +711,7 @@ def evaluate_build(
     record_trace: bool = False,
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
+    ra_applicability: float | None = None,
 ) -> BuildEvaluation:
     """Evaluate a 6-item build across Slot 3, 4, 6 checkpoints & 5 multi-state scenarios."""
     rstats = rune_stats or {}
@@ -851,6 +852,8 @@ def evaluate_build(
         ra_idx = item_ids.index("ao-choang-than-ra")
         slot_timing_weight = {2: 1.0, 3: 0.65, 4: 0.40, 5: 0.20}.get(ra_idx, 0.20)
         contact_uptime = (0.85 if threat.axis_max["dive"] > 0.35 else 0.62) * assumptions.ra_antiheal_uptime_scale
+        if ra_applicability is not None:
+            contact_uptime *= max(0.0, min(1.0, ra_applicability))
         anti_heal_impact = round(
             min(
                 1.0,
@@ -907,3 +910,44 @@ def evaluate_build(
         uncertainty_notes=tuple(dict.fromkeys(all_uncertainties)),
         scenario_trace=trace_bundle,
     )
+
+
+def evaluate_budget_bridge_survival(
+    item_ids: list[str],
+    threat: TeamThreatEncoding,
+    knowledge: KnowledgeAdapter,
+    *,
+    rune_stats: dict[str, float] | None = None,
+    assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+    _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
+) -> float:
+    """Equal-budget midgame transition (~5600g): slot 3 complete + next-slot tier-2 bridge component."""
+    slot4_target = item_ids[3] if len(item_ids) >= 4 else ""
+    if slot4_target in {"giap-gaia", "huan-chuong-troy"}:
+        bridge = "dai-khang-phep"
+    elif slot4_target == "ao-choang-than-ra":
+        bridge = "tim-incubus"
+    else:
+        bridge = "giap-hiep-si"
+    bridge_items = [*item_ids[:3], bridge]
+    ck = ("bridge_3_5", frozenset(bridge_items))
+    if _cache is not None and ck in _cache:
+        return float(_cache[ck])
+
+    stats, _, _, _ = _sum_item_stats(
+        bridge_items, knowledge, hero_level=10, rune_stats=rune_stats or {}, assumptions=assumptions
+    )
+    sub_set = set(bridge_items)
+    ratios: list[float] = []
+    for scen in ("clean_burst", "poke_into_engage", "sustained_dps"):
+        cfg = _scenario_shield_cfg(scen)
+        st = build_combat_state(bridge_items, stats, hero_level=10, shield_cfg=cfg, assumptions=assumptions)
+        evs, dur = _generate_scenario_events(
+            scen, threat, sub_set, hero_level=10, regime="nominal", assumptions=assumptions
+        )
+        res = simulate_timeline(st, evs, duration_s=dur, record_trace=False)
+        ratios.append(max(0.0, res.hp / res.max_hp) if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp)))
+    val = round(sum(ratios) / len(ratios), 4)
+    if _cache is not None:
+        _cache[ck] = val
+    return val
