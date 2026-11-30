@@ -1,6 +1,6 @@
 {
-  "freeze_milestone": "7.0",
-  "freeze_status": "FROZEN_HYBRID_V2_CANDIDATE_READY_FOR_M8_INDEPENDENT_HOLDOUT",
+  "freeze_milestone": "8.0",
+  "freeze_status": "COMPLETED_M8_FINAL_ACCEPTANCE_CLOSED",
   "branch": "phat-trien/thane-intelligence-engine",
   "parent_checkpoint_sha": "b23ded41e53d8179cf6883796b789ffe97a4c44a",
   "milestone_checkpoints": {
@@ -12,7 +12,8 @@
     "m4_2": "1c8c01c7564cda7a452fb7ce9c87964d7a1d504f",
     "m4_3": "29ecbcf1e52dfe379572b6534e19679416b00a8c",
     "m5_blind_eval": "615f1fcda893411f5c28e120dbf0017778e2f061",
-    "m6_v2": "b23ded41e53d8179cf6883796b789ffe97a4c44a"
+    "m6_v2": "b23ded41e53d8179cf6883796b789ffe97a4c44a",
+    "m7_v2_frozen": "5ccf526bb4d173891ad2899665be4dcf7ca94658"
   },
   "verification": {
     "pytest_passed": 86,
@@ -100,7 +101,8 @@
     },
     "exe_sha256": "04e8f7e1a801124f43f8aac8259e36cd873dcd3613acfe4a3220f04619eec6e0",
     "exe_parity": "4/4",
-    "blind_chatgpt_claim_status": "PENDING_M8_FRESH_PROFESSOR_HOLDOUT"
+    "blind_chatgpt_claim_status": "COMPLETED_M8_NOT_SURPASSED_TRACK1_STATISTICAL_TIE_TRACK2_LOSS",
+    "m8_blind_result_path": "reports/blind-chatgpt-m8-result.json"
   },
   "sha256_files": {
     "src/item_build/engine/__init__.py": "7abf9219e6b057f8fb298ae366d7ccb1f93fd982f50dc8797fa349821eaf2416",

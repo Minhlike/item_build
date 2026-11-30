@@ -1,8 +1,8 @@
-# Handoff — Thane Intelligence Engine (Milestone 7 — Đóng băng Hybrid V2 cho M8)
+# Handoff — Thane Intelligence Engine (Milestone 8 — Nghiệm thu cuối cùng & Kết thúc dự án V2)
 
-- **Trạng thái**: **HOÀN TẤT MILESTONE 7 (PHÁT TRIỂN CUỐI CÙNG) — ĐÃ ĐÓNG BĂNG ỨNG VIÊN HYBRID V2 CHO NGHIỆM THU ĐỘC LẬP M8**. Toàn bộ kết quả M4.3 (`29ecbcf`) và thất bại M5 (`615f1fc`, `2W–1T–30L`, [blind-chatgpt-result.json](blind-chatgpt-result.json)) được bảo toàn nguyên vẹn; 33 ca M5 ([thane_holdout.json](file:///d:/item_build/evaluations/thane_holdout.json)) giữ nguyên vai trò development data.
+- **Trạng thái**: **HOÀN TẤT MILESTONE 8 — KẾT THÚC DỰ ÁN THANE V2 (NGHIỆM THU MÙ ĐỘC LẬP)**. Toàn bộ kết quả M4.3 (`29ecbcf`) và thất bại M5 (`615f1fc`, `2W–1T–30L`, [blind-chatgpt-result.json](blind-chatgpt-result.json)) được bảo toàn nguyên vẹn; 33 ca M5 ([thane_holdout.json](file:///d:/item_build/evaluations/thane_holdout.json)) giữ nguyên vai trò development data.
 - **Branch**: `phat-trien/thane-intelligence-engine` | **PR**: `https://github.com/Minhlike/item_build/pull/2` (chưa merge).
-- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), M4.3 (`29ecbcf1`), M5 (`615f1fc`), M6 (`b23ded41`), `models/pilot_v1/`, `models/pilot_v2/`.
+- **Checkpoints bảo toàn**: M1 (`9bac8c63`), M2 (`129ff00c`), M3 (`6ce10bec`), M3.1 (`8321e506`), Beta (`9558a7ec`), M4.2 (`1c8c01c7`), M4.3 (`29ecbcf1`), M5 (`615f1fc`), M6 (`b23ded41`), M7 Frozen V2 (`5ccf526b`), `models/pilot_v1/`, `models/pilot_v2/`.
 
 ## 1. Chất lượng dữ liệu Dataset D (`vn_client_observations_m4_2.jsonl`)
 - Phân tách nguồn theo từng đại lượng đo (`measurement_sources`): **`20` `direct_observation`**, **`6` `client_description`**, **`10` `formula_derived`**, **`1` `unverified_prior`**.
@@ -90,3 +90,41 @@ Tất cả các cấu hình được chấm lại trên cùng một phiên bản
   3. Dùng `Khiên huyền thoại` (`40` ca): `-0,0132` HP thô (`0 HP`, `+360` giáp, `+20%` CDR) nhưng **`+0,0276` `peel_utility`**.
 - **Kết quả Ablation cuối (66 ca, `reports/m6-v2-ablation.json`)**: Chế độ **E (Full V2)** đạt **`100%` tuân thủ quy tắc nội bộ** (`57/57` MR S3–4 thực thụ, `9/9` Ra sớm, `100%` trợ thủ theo luật), `0` vi phạm cứng, `0` nhắc sai tướng, `0` hướng dẫn đồ không sở hữu, `6/6` cảnh báo thiếu tướng, **`100%` chiến thuật `<= 50` từ** không cắt câu, **`warm p95 = 189,53 ms`** (`max = 196,75 ms`).
 - **Kiểm định tổng hợp & Đóng băng EXE M7**: `ruff` `0` lỗi, `validate` `880` tệp (`0` drift), `pytest` **`86 passed`** (`144,05s`, gồm `test_milestone7_qa.py` quét ngẫu nhiên **50 đội hình 1–5 tướng** với `0` vi phạm & `p95 < 1s`), EXE ghi đè tại `D:\item_build\dist\Thane Intelligence Engine.exe` (`29,01 MB`, parity **`4/4`**, shortcut giữ nguyên). Mọi khẳng định vượt ChatGPT chờ holdout độc lập **Milestone 8** từ giáo sư.
+
+## 7. Milestone 8 — Nghiệm thu cuối cùng (Holdout độc lập 33 ca)
+- **Tập holdout & Ứng viên đóng băng**: [evaluations/thane_holdout_v2.json](file:///d:/item_build/evaluations/thane_holdout_v2.json) (`holdout_id = professor_holdout_m8_v2_frozen_v1`, `33` ca `V2-01..V2-33`, SHA-256 `4bb4a6df4c55a269f77f54da2d06295897a2ff1f12bb96dce64c6a2ae6958620`, `0/33` trùng khớp với toàn bộ tập dev/CBR/pilot cũ). Ứng viên **Hybrid V2** giữ nguyên bản đóng băng tại `5ccf526b` (`33/33` `ranker_used=hybrid_v2`, không sửa thuật toán, dữ liệu hay EXE). Báo cáo giải mã chính thức lưu tại [blind-chatgpt-m8-result.json](blind-chatgpt-m8-result.json); kết quả M5 ([blind-chatgpt-result.json](blind-chatgpt-result.json)) được bảo toàn nguyên vẹn.
+- **Tính toàn vẹn phiếu chấm**: Xác minh `66/66` dòng hợp lệ (`0` vi phạm gate) ở cả hai kênh từ giám khảo `G1` (`track1_scores_g1.csv` SHA-256 `fddc41ef...`, `track2_scores_g1.csv` SHA-256 `5b236a95...`). Không có giám khảo `G2`.
+
+### Tổng hợp hai kênh chấm mù (Hybrid V2 vs ChatGPT)
+| Kênh chấm | Thang điểm | W / T / L (V2 vs ChatGPT) | TB Hybrid V2 | TB ChatGPT | Chênh lệch (`V2 - GPT`) | Bootstrap 95% CI (`2000`, `seed=42`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Track 1 — Build-Only** *(Nghiệm thu chính)* | `4,0` | **`3` – `24` – `6`** | `3,7879` | `3,9091` | **`-0,1212`** | **`[-0,3333, +0,0606]`** *(vắt qua 0)* |
+| **Track 2 — Cơ chế, Chiến thuật & Bất định** | `6,0` | **`0` – `2` – `31`** | `4,1818` | `6,0000` | **`-1,8182`** | **`[-2,1212, -1,5152]`** |
+
+### Kết quả theo 5 tiêu chí (thang tối đa `2,0`/tiêu chí)
+| Kênh | Tiêu chí | TB Hybrid V2 | TB ChatGPT | Chênh lệch (`V2 - GPT`) |
+| :--- | :--- | :---: | :---: | :---: |
+| Track 1 | `slot3_4_gold_path` | `1,8182` | `1,9394` | `-0,1212` |
+| Track 1 | `support_boots_choice` | `1,9697` | `1,9697` | **`+0,0000`** *(hòa tuyệt đối)* |
+| Track 2 | `mechanism_accuracy` | `1,3333` | `2,0000` | `-0,6667` |
+| Track 2 | `tactical_quality` | `1,3939` | `2,0000` | `-0,6061` |
+| Track 2 | `uncertainty_honesty` | `1,4545` | `2,0000` | `-0,5455` |
+
+### Kết quả theo 11 nhóm tình huống (`3` ca/nhóm)
+| Nhóm tình huống | Track 1 (`W/T/L`, `V2` vs `GPT`, Δ) | Track 2 (`W/T/L`, `V2` vs `GPT`, Δ) |
+| :--- | :---: | :---: |
+| `heavy_healing` | `1/2/0` (`4,000` vs `3,667`, `+0,333`) | `0/0/3` (`4,667` vs `6,000`, `-1,333`) |
+| `hp_scaled_true_damage` | `1/2/0` (`4,000` vs `3,667`, `+0,333`) | `0/0/3` (`4,333` vs `6,000`, `-1,667`) |
+| `heavy_shielding` | `0/3/0` (`4,000` vs `4,000`, `0,000`) | `0/1/2` (`4,667` vs `6,000`, `-1,333`) |
+| `magic_burst` | `0/3/0` (`4,000` vs `4,000`, `0,000`) | `0/0/3` (`4,333` vs `6,000`, `-1,667`) |
+| `sustained_poke` | `0/3/0` (`4,000` vs `4,000`, `0,000`) | `0/0/3` (`3,333` vs `6,000`, `-2,667`) |
+| `partial_missing_enemies` | `0/3/0` (`4,000` vs `4,000`, `0,000`) | `0/1/2` (`5,333` vs `6,000`, `-0,667`) |
+| `mixed_composition` | `1/1/1` (`3,667` vs `3,667`, `0,000`) | `0/0/3` (`4,000` vs `6,000`, `-2,000`) |
+| `chain_hard_cc` | `0/2/1` (`3,667` vs `4,000`, `-0,333`) | `0/0/3` (`4,333` vs `6,000`, `-1,667`) |
+| `stealth_assassination` | `0/2/1` (`3,667` vs `4,000`, `-0,333`) | `0/0/3` (`3,333` vs `6,000`, `-2,667`) |
+| `fixed_true_damage` | `0/2/1` (`3,333` vs `4,000`, `-0,667`) | `0/0/3` (`3,667` vs `6,000`, `-2,333`) |
+| `physical_burst` | `0/1/2` (`3,333` vs `4,000`, `-0,667`) | `0/0/3` (`4,000` vs `6,000`, `-2,000`) |
+
+- **Chi tiết thắng/thua Track 1**: V2 thắng ở `V2-14`, `V2-16`, `V2-29` (lên kháng phép kịp trước Natalya/Bolt Baron, chọn `Mở trói` thay `Hồi huyết`); thua ở `V2-02`, `V2-03` (ưu tiên `Gaia` sớm trước 1 pháp sư khi địch có 3 vật lý), `V2-22`, `V2-26` (chọn `Gaia` thay `Troy` trước dồn phép), `V2-12`, `V2-28` (thiếu `Ra` trước hồi/cận chiến).
+- **Kết luận nghiệm thu M8**: **KHÔNG ĐẠT** mục tiêu vượt ChatGPT (`Track 1 Δ = -0,1212`, cận dưới 95% CI `-0,3333 <= 0`). Tuy nhiên, về chất lượng quyết định trang bị (**Track 1**), Hybrid V2 cải thiện vượt bậc từ `2W–1T–30L` (M5) lên **`3W–24T–6L` (hòa thống kê, ngang ngửa ở `27/33` ca)** và chạy offline hoàn toàn (`< 200 ms`). Ở **Track 2**, V2 thua rõ (`4,1818` vs `6,0000`) do giải thích ngắn gọn theo mẫu luật, thiếu chi tiết cơ chế từng tướng chưa xác minh.
+- **Giới hạn phương pháp chấm (1 giám khảo AI `G1`)**: (1) Không có giám khảo thứ hai nên không đo được độ đồng thuận liên giám khảo (Cohen's kappa / ICC); (2) ChatGPT đạt trần tuyệt đối `6,0000/6,0000` trên cả `33/33` ca ở Track 2, gợi ý nguy cơ hiệu ứng trần và thiên lệch văn phong của giám khảo LLM; (3) Cỡ mẫu `n=33` (`3` ca/nhóm) và thiếu nhãn kết quả thực chiến PvP trên máy chủ `LIVE_VN`. **Kết thúc Milestone 8.**
