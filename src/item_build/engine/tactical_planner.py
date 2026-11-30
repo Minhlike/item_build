@@ -299,6 +299,49 @@ class TacticalPlanner:
                     full_clause=f"Không xả hết khống chế vào thời điểm {ut_names} đang không thể bị chọn; canh nhịp rơi chiêu để phản đẩy.",
                 )
             )
+        shield_to_heal_heroes = [
+            h.name for h in summary.heroes if "shield_to_heal" in h.heal_mechanisms
+        ]
+        if shield_to_heal_heroes:
+            sth_names = ", ".join(shield_to_heal_heroes[:2])
+            actions.append(
+                TacticalAction(
+                    phase="mid",
+                    objective="Ngắt nhịp chuyển lá chắn thành hồi máu",
+                    action=f"Giữ Hỏa diệm của Ra bám {sth_names} khi chuyển khiên thành máu và tránh đứng sát quá đông.",
+                    target=sth_names,
+                    trigger=f"Khi {sth_names} tích lá chắn/dấu chuẩn bị chuyển hóa hồi máu",
+                    precondition="Địch sở hữu cơ chế chuyển hóa lá chắn thành máu",
+                    required_item="ao-choang-than-ra",
+                    skill_to_reserve="Chiêu 1 / Chiêu 2 ngắt nhịp quét chuẩn",
+                    avoid_condition=f"Không để {sth_names} quét trúng nhiều người rồi hồi máu tự do",
+                    priority=78,
+                    concise_clause=f"bám {sth_names} đốt giảm hồi lúc chuyển khiên thành máu.",
+                    full_clause=f"Với cơ chế chuyển lá chắn thành máu của {sth_names}, vừa giữ tầm không cho tích khiên đông người vừa duy trì Hỏa diệm giảm phần máu hồi lại.",
+                )
+            )
+        dmg_imm_heroes = [
+            h.name for h in summary.heroes
+            if "damage_immunity" in h.defense_states and h.hero_id not in set(summary.untargetable_heroes)
+        ]
+        if dmg_imm_heroes:
+            di_names = ", ".join(dmg_imm_heroes[:2])
+            actions.append(
+                TacticalAction(
+                    phase="mid",
+                    objective="Câu hết cửa sổ miễn sát thương trước khi dồn hạ",
+                    action=f"Chỉ tung Chiêu 3 Excalibur sau khi {di_names} hết cửa sổ miễn thương/bất tử.",
+                    target=di_names,
+                    trigger=f"Khi {di_names} bật miễn sát thương",
+                    precondition="Địch có cơ chế miễn tử/miễn sát thương tạm thời",
+                    required_item=None,
+                    skill_to_reserve="Chiêu 1 đẩy tách + Chiêu 3 kết liễu trễ",
+                    avoid_condition=f"Không dồn Excalibur vào khoảnh khắc {di_names} còn miễn sát thương",
+                    priority=74,
+                    concise_clause=f"chờ {di_names} hết miễn sát thương mới tung Excalibur.",
+                    full_clause=f"Canh thời điểm {di_names} hết trạng thái miễn sát thương rồi mới đẩy khống chế nối Excalibur để tránh hụt sát thương.",
+                )
+            )
 
         # 7. Late-game teamfight posture & macro (Phase: late)
         if summary.match_state == "ahead":
@@ -401,7 +444,12 @@ class TacticalPlanner:
             elif mr_item == "giap-gaia":
                 dmg_notes.append("ghép Giáp Gaia ở mốc 3–4 để chống cấu rỉa phép và lấy tốc chạy đảo đường")
         if report.need_anti_heal and "ao-choang-than-ra" in chosen_items[2:4]:
-            dmg_notes.append("lên Áo choàng thần Ra sớm để giảm 40% hồi phục cho nguồn hồi máu tiếp cận được")
+            if shield_to_heal_heroes:
+                dmg_notes.append(
+                    f"lên Áo choàng thần Ra sớm để giảm 40% phần hồi máu (gồm cơ chế chuyển khiên thành máu của {', '.join(shield_to_heal_heroes[:2])})"
+                )
+            else:
+                dmg_notes.append("lên Áo choàng thần Ra sớm để giảm 40% hồi phục cho nguồn hồi máu tiếp cận được")
         elif summary.shield_hero_ids and "ao-choang-than-ra" not in chosen_items:
             dmg_notes.append("không ép Áo choàng thần Ra vì địch thiên lá chắn nhiều hơn hồi máu")
         if "khien-huyen-thoai" in chosen_items:

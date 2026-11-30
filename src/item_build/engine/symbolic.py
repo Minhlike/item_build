@@ -52,8 +52,10 @@ def _evidence_from_heroes(heroes: tuple[str, ...], by_id: dict[str, Any], cap: f
     conf = round(min(cap, sum(confs) / max(len(confs), 1)), 3)
     if "inference" in layers:
         layer = "inference"
+        conf = round(min(conf, 0.55), 3)
     elif "community_or_unverified" in layers:
         layer = "community_or_unverified"
+        conf = round(min(conf, 0.60), 3)
     else:
         layer = "official_undated_or_unresolved"
     return conf, layer
@@ -66,25 +68,33 @@ class SymbolicReasoner:
         inferences: list[SymbolicInference] = []
         by_id = {h.hero_id: h for h in summary.heroes}
 
-        # Group A: Typed Damage Profiles (Physical, Magic, Fixed/AD True, %HP True)
+        # Group A: Typed Damage Profiles (Physical, Magic, Fixed/AD True, %HP True — multi-valued bases)
         phys_heroes = tuple(h.hero_id for h in summary.heroes if "physical" in h.damage_types)
         magic_heroes = tuple(h.hero_id for h in summary.heroes if "magic" in h.damage_types)
         fixed_true_heroes = tuple(
             h.hero_id
             for h in summary.heroes
-            if "true" in h.damage_types and h.damage_basis in {"fixed", "attack_scaled", "unknown"}
+            if "true" in h.damage_types
+            and any(b in {"fixed", "attack_scaled", "unknown"} for b in h.damage_bases)
+            and not any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in h.damage_bases)
         )
         hp_true_heroes = tuple(
             h.hero_id
             for h in summary.heroes
             if "true" in h.damage_types
-            and h.damage_basis in {"target_max_hp", "target_current_hp", "target_missing_hp"}
+            and any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in h.damage_bases)
         )
 
-        need_anti_heal = len(summary.heavy_healer_ids) >= 2 or (
-            summary.real_heal_pressure >= 0.72 and summary.ra_applicability >= 0.55
+        # Evaluate anti-heal using heal intensity, frequency/uptime, activation conditions & Thane reachability
+        need_anti_heal = (
+            len(summary.heavy_healer_ids) >= 2
+            or (summary.ra_reachable_heal >= 0.70 and summary.ra_applicability >= 0.55)
+            or (summary.real_heal_pressure >= 0.72 and summary.ra_applicability >= 0.55)
         )
-        need_anti_heal_early = len(summary.heavy_healer_ids) >= 2 and summary.ra_applicability >= 0.55
+        need_anti_heal_early = (
+            (len(summary.heavy_healer_ids) >= 2 and summary.ra_applicability >= 0.55)
+            or (summary.ra_reachable_heal >= 1.10 and summary.ra_applicability >= 0.65)
+        )
 
         # Expected baseline MR from boots (~228.5 base lv12 + ~41 aura + 90 Giay kien cuong if taken)
         expected_kien_cuong = (
@@ -207,13 +217,26 @@ class SymbolicReasoner:
         # Group B: Heavy Real Healing vs Shielding & Ra Applicability
         if summary.heavy_healer_ids:
             ra_valid = summary.ra_applicability >= 0.45
-            c_b1, l_b1 = _evidence_from_heroes(summary.heavy_healer_ids, by_id, cap=0.82)
+            c_b1, l_b1 = _evidence_from_heroes(summary.heavy_healer_ids, by_id, cap=0.88)
+            heal_src_notes = tuple(
+                sorted(
+                    {
+                        src
+                        for h_id in summary.heavy_healer_ids
+                        for src in getattr(by_id[h_id], "node_sources", ())[:3]
+                    }
+                    | {"packs/catalogs/defense.json"}
+                )
+            )[:6]
             inferences.append(
                 SymbolicInference(
                     rule_id="B1-real-healing-and-ra",
                     group="B",
                     trigger_heroes=summary.heavy_healer_ids,
-                    mechanism_summary=f"Địch có hồi máu thực chất mạnh ({', '.join(by_id[h].name for h in summary.heavy_healer_ids)}), khả năng áp dụng Tróc nã của Thane = {summary.ra_applicability:.2f}.",
+                    mechanism_summary=(
+                        f"Địch có hồi máu thực chất ({', '.join(by_id[h].name for h in summary.heavy_healer_ids)}), "
+                        f"áp lực tiếp cận={summary.ra_reachable_heal:.2f}, khả năng áp dụng Tróc nã={summary.ra_applicability:.2f}."
+                    ),
                     threat_label="Hồi máu diện rộng / tự hồi giao tranh",
                     severity=min(1.0, summary.real_heal_pressure / 1.6),
                     countermeasure=(
@@ -223,13 +246,13 @@ class SymbolicReasoner:
                     ),
                     recommended_items=("ao-choang-than-ra",) if ra_valid else (),
                     discouraged_items=("ao-choang-than-ra",) if not ra_valid else (),
-                    validity_conditions="Hỏa diệm phải chạm được mục tiêu cần giảm hồi trong cự ly cận chiến (hiệu ứng Tróc nã 40%/3s là LIVE_VN, phần lượng hồi tướng thuộc nhóm ứng viên).",
+                    validity_conditions="Hỏa diệm phải chạm được mục tiêu cần giảm hồi trong cự ly cận chiến (hiệu ứng Tróc nã 40%/3s là LIVE_VN, phần lượng hồi tướng phụ thuộc trạng thái bằng chứng từng tướng).",
                     exceptions=(
                         "Giảm hồi 40% KHÔNG cộng dồn tuyến tính với đồ giảm hồi khác và KHÔNG phá hay giảm lá chắn.",
                     ),
                     confidence=c_b1,
                     evidence_layer=l_b1,
-                    sources=("packs/catalogs/defense.json", "hero_mechanisms_v2"),
+                    sources=heal_src_notes,
                 )
             )
 

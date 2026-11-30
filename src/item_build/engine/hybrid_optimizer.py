@@ -398,7 +398,7 @@ class HybridThaneOptimizer:
         init_rstats = compute_rune_stats(runes_init, knowledge)
         init_rcdr = init_rstats.get("stat.cooldown-reduction", 0.0) + init_rstats.get("stat.cdr", 0.0)
 
-        cache: dict[tuple[str, frozenset[str]], Any] = {}
+        cache: dict[Any, Any] = {}
         sources_by_build: dict[tuple[str, ...], set[str]] = {}
         ordered_cands: list[list[str]] = []
 
@@ -552,6 +552,7 @@ class HybridThaneOptimizer:
             k_top = min(len(ranked), max(3, joint_top_k))
             updated_evals: list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str]]] = list(raw_evals)
             idx_by_items = {tuple(cand): idx for idx, (cand, _, _, _) in enumerate(updated_evals)}
+            j_caches: dict[tuple[tuple[str, float], ...], dict[Any, Any]] = {}
             for rb in ranked[:k_top]:
                 cand_list = list(rb.items)
                 j_runes, j_ench, j_spell, j_alt = _optimize_joint_support_config(
@@ -560,12 +561,18 @@ class HybridThaneOptimizer:
                 joint_configs[rb.items] = (j_runes, j_ench, j_spell, j_alt)
                 j_rstats = compute_rune_stats(j_runes, knowledge)
                 j_rcdr = j_rstats.get("stat.cooldown-reduction", 0.0) + j_rstats.get("stat.cdr", 0.0)
+                active_cache = (
+                    cache
+                    if j_rstats == init_rstats
+                    else j_caches.setdefault(tuple(sorted(j_rstats.items())), {})
+                )
                 j_ev = evaluate_build(
                     cand_list,
                     threat,
                     knowledge,
                     rune_stats=j_rstats,
                     assumptions=assumptions,
+                    _cache=active_cache,
                     ra_applicability=summary.ra_applicability,
                 )
                 j_bridge = evaluate_budget_bridge_survival(
@@ -574,6 +581,7 @@ class HybridThaneOptimizer:
                     knowledge,
                     rune_stats=j_rstats,
                     assumptions=assumptions,
+                    _cache=active_cache,
                 )
                 j_axes, j_trace = compute_v2_axes(
                     j_ev, j_bridge, summary, report, knowledge, rune_cdr=j_rcdr

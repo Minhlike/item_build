@@ -702,6 +702,37 @@ def _generate_scenario_events(
     return events, dur
 
 
+def _get_scenario_events_cached(
+    scenario_name: str,
+    threat: TeamThreatEncoding,
+    item_set: set[str],
+    *,
+    hero_level: int,
+    regime: Literal["nominal", "high_pen", "low_uptime"],
+    assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
+    _cache: dict[Any, Any] | None = None,
+) -> tuple[list[SimEvent], float]:
+    """Losslessly memoize generated scenario events across candidate builds on a fixed (threat, assumptions)."""
+    if _cache is None:
+        return _generate_scenario_events(
+            scenario_name, threat, item_set, hero_level=hero_level, regime=regime, assumptions=assumptions
+        )
+    has_as_slow = "khien-that-truyen" in item_set or "khien-huyen-thoai" in item_set
+    has_ma_nhan = any("ma-nhan" in x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-")))
+    has_mo_troi = any("mo-troi" in x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-")))
+    has_gaia = "giap-gaia" in item_set
+    has_kien_cuong = "giay-kien-cuong" in item_set
+    key = ("_ev", scenario_name, hero_level, regime, has_as_slow, has_ma_nhan, has_mo_troi, has_gaia, has_kien_cuong)
+    cached = _cache.get(key)
+    if cached is not None:
+        return cached
+    res = _generate_scenario_events(
+        scenario_name, threat, item_set, hero_level=hero_level, regime=regime, assumptions=assumptions
+    )
+    _cache[key] = res
+    return res
+
+
 def evaluate_build(
     item_ids: list[str],
     threat: TeamThreatEncoding,
@@ -768,8 +799,8 @@ def evaluate_build(
             for regime in regimes:
                 cfg = _scenario_shield_cfg(scen)
                 st = build_combat_state(sub_items, stats, hero_level=lvl, shield_cfg=cfg, assumptions=assumptions)
-                evs, dur = _generate_scenario_events(
-                    scen, threat, sub_set, hero_level=lvl, regime=regime, assumptions=assumptions  # type: ignore[arg-type]
+                evs, dur = _get_scenario_events_cached(
+                    scen, threat, sub_set, hero_level=lvl, regime=regime, assumptions=assumptions, _cache=_cache  # type: ignore[arg-type]
                 )
                 res = simulate_timeline(
                     st, evs, duration_s=dur, record_trace=record_trace and label == "slot_4" and regime == "nominal"
@@ -942,8 +973,8 @@ def evaluate_budget_bridge_survival(
     for scen in ("clean_burst", "poke_into_engage", "sustained_dps"):
         cfg = _scenario_shield_cfg(scen)
         st = build_combat_state(bridge_items, stats, hero_level=10, shield_cfg=cfg, assumptions=assumptions)
-        evs, dur = _generate_scenario_events(
-            scen, threat, sub_set, hero_level=10, regime="nominal", assumptions=assumptions
+        evs, dur = _get_scenario_events_cached(
+            scen, threat, sub_set, hero_level=10, regime="nominal", assumptions=assumptions, _cache=_cache
         )
         res = simulate_timeline(st, evs, duration_s=dur, record_trace=False)
         ratios.append(max(0.0, res.hp / res.max_hp) if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp)))

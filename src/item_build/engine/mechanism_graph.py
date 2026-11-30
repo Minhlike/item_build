@@ -53,6 +53,8 @@ SustainType = Literal[
     "self_heal",
     "ally_heal",
     "team_heal",
+    "lifesteal",
+    "shield_to_heal",
     "self_shield",
     "ally_shield",
     "team_shield",
@@ -63,6 +65,39 @@ SustainType = Literal[
 _SUPPRESSION_HEROES = {"aleister", "arum"}
 _CAMOUFLAGE_HEROES = {"elsu", "krizzix"}
 _TRUE_STEALTH_HEROES = {"kaine", "ngo-khong", "quillen", "sinestrea"}
+
+_RX_HEAL_NOISE = re.compile(
+    r"giảm hồi máu|giảm khả năng hồi|hạn chế hồi máu|trọng thương|heal_reduction|"
+    r"hồi phục[^.;,]{0,30}(?:bị\s*giảm|giảm\s*đi|cấm|không\s*thể)|"
+    r"hồi\s*(?:phục\s*|lại\s*)?(?:[\d.,/%+\s]{0,20})?(?:năng lượng|ma lực|nội năng|nộ|chiêu|phút|giây|tầng|thời gian|khí lực|điểm|linh lực)",
+    re.I,
+)
+_RX_HEAL_PURE = re.compile(
+    r"hồi\s+(?:lại\s+)?(?:[\d.,/%+()\s]{1,35})?máu|hồi máu|hồi phục|hồi lượng máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b",
+    re.I,
+)
+_RX_LIFESTEAL = re.compile(r"hút máu|lifesteal", re.I)
+_RX_HEAL = re.compile(r"hồi máu|hồi phục|hồi lượng máu|hút máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b|lifesteal", re.I)
+_RX_SHIELD_TO_HEAL = re.compile(r"chuyển hóa thành máu|chuyển thành máu|lá chắn.*thành máu", re.I)
+_RX_SHIELD = re.compile(r"lá chắn|giáp ảo|lớp khiên|tạo khiên|nhận khiên|\bshield\b", re.I)
+_RX_ANTI_HEAL = re.compile(r"giảm hồi|trọng thương|heal_reduction|hồi phục[^.;,]{0,30}(?:bị\s*giảm|giảm\s*đi)", re.I)
+_RX_CC_IMMUNE = re.compile(r"miễn khống|không thể bị ngăn cản|không thể bị khống chế|không thể bị đánh ngắt|cc_immunity", re.I)
+_RX_CLEANSE = re.compile(r"giải hiệu ứng|giải khống|xóa làm chậm|xóa bỏ hiệu ứng", re.I)
+_RX_DMG_IMMUNE = re.compile(r"bất tử|miễn sát thương|miễn tử", re.I)
+_RX_DMG_REDUCT = re.compile(r"miễn thương|giảm sát thương nhận vào|giảm sát thương phải chịu", re.I)
+_RX_UNTARGET = re.compile(r"không thể.*chọn|không bị chọn làm mục tiêu|untargetable", re.I)
+_RX_STEALTH_NOISE = re.compile(
+    r"(?:nhận diện|phát hiện|vô hiệu hóa|nhìn thấy|soi|kẻ địch)[^.;]{0,30}tàng hình|"
+    r"(?:cái\s*)?bẫy[^.;]{0,50}(?:tàng hình|ẩn)|tầm nhìn[^.;]{0,25}tàng hình",
+    re.I,
+)
+_RX_TRUE_WORD = re.compile(r"sát thương chuẩn", re.I)
+_RX_OUT_OF_COMBAT_REGEN = re.compile(
+    r"(?:ngoài giao tranh|rời\s+(?:khỏi\s+)?giao tranh)[^.;]{0,35}(?:hồi\s*(?:phục|máu)|tự hồi|cấp hồi phục)|"
+    r"(?:hồi\s*(?:phục|máu)|tự hồi)[^.;]{0,35}(?:ngoài giao tranh|rời\s+(?:khỏi\s+)?giao tranh)|"
+    r"ẩn thân.*tàng hình|trong trạng thái tàng hình",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -75,7 +110,7 @@ class MechanismTiming:
 
 @dataclass(frozen=True)
 class MechanismNode:
-    """Typed skill/passive mechanism node (never coerces unknown values to zero)."""
+    """Typed lossless skill/passive mechanism node (never coerces unknown values to zero)."""
 
     hero_id: str
     skill_id: str
@@ -96,6 +131,9 @@ class MechanismNode:
     confidence: float = 0.0
     unknown_fields: tuple[str, ...] = ()
     detail: str = ""
+    form_id: str = "base"
+    effect_kind: str = "special"
+    subtype: str = "special"
 
 
 @dataclass(frozen=True)
@@ -125,6 +163,17 @@ class HeroMechanismProfile:
     is_magic_carry: bool = False
     supplement_layer: str = "inference"
     note: str | None = None
+    # Lossless V3 multi-valued synthesis fields derived from MechanismNode objects
+    damage_bases: tuple[str, ...] = ("unknown",)
+    heal_mechanisms: tuple[str, ...] = ()
+    heal_intensity: float = 0.0
+    shield_mechanisms: tuple[str, ...] = ()
+    shield_intensity: float = 0.0
+    defense_states: tuple[str, ...] = ()
+    cc_policies: tuple[str, ...] = ()
+    form_ids: tuple[str, ...] = ("base",)
+    prior_fallback_fields: tuple[str, ...] = ()
+    node_sources: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -164,6 +213,8 @@ class TeamMechanismSummary:
     crit_pressure: float
     early_pressure: float
     late_pressure: float
+    ra_reachable_heal: float = 0.0
+    decision_evidence: tuple[dict[str, Any], ...] = ()
 
 
 def _normalize_scope(raw_target: str | None) -> str:
@@ -193,7 +244,7 @@ def _infer_damage_basis_from_claim(val: dict[str, Any], detail: str) -> DamageBa
         return "target_missing_hp"
     if "target_current_hp" in combined or "máu hiện tại" in combined:
         return "target_current_hp"
-    if "caster_max_hp" in combined or "máu bản thân" in combined:
+    if "caster_max_hp" in combined or "caster_bonus_hp" in combined or "máu bản thân" in combined:
         return "caster_hp"
     if "cố định" in combined:
         return "fixed"
@@ -202,13 +253,50 @@ def _infer_damage_basis_from_claim(val: dict[str, Any], detail: str) -> DamageBa
     return "unknown"
 
 
+def _layer_rank(layer: str) -> int:
+    return {
+        "LIVE_VN": 4,
+        "official_undated_or_unresolved": 3,
+        "community_or_unverified": 2,
+        "inference": 1,
+        "conflict": 0,
+        "unknown": 0,
+    }.get(layer, 1)
+
+
+def _split_prop_form_skill(prop: str) -> tuple[str, str]:
+    parts = prop.split(".")
+    if parts[0] in {"light", "dark", "melee", "ranged", "crescent", "dual"} and len(parts) > 1:
+        return parts[0], parts[1]
+    if parts[0] == "skill-4":
+        return "skill-4", "skill-4"
+    return "base", parts[0]
+
+
+def _unwrap_live_fact(fact: Any) -> tuple[dict[str, Any] | None, list[str]]:
+    """Support both L1 unwrapped live dict and L2 wrapped {'value': {...}, 'evidence': [...]}."""
+    if not isinstance(fact, dict):
+        return None, []
+    if isinstance(fact.get("value"), dict):
+        return fact["value"], list(fact.get("evidence", []))
+    if "effect" in fact or "damage_type" in fact or "formula" in fact:
+        return fact, list(fact.get("evidence", []))
+    return None, []
+
+
 class MechanismKnowledgeGraph:
-    """Typed skill/passive knowledge graph with L1 -> L2 -> L3 escalation."""
+    """Lossless typed skill/passive knowledge graph with L1 -> L2 -> L3 -> V3 synthesis."""
 
     def __init__(self, knowledge: KnowledgeAdapter):
         self.knowledge = knowledge
-        raw = json.loads(resolve_engine_data_path("hero_mechanisms_v2.json").read_text(encoding="utf-8"))
-        self._priors: dict[str, dict[str, Any]] = raw.get("heroes", {})
+        raw_v2 = json.loads(resolve_engine_data_path("hero_mechanisms_v2.json").read_text(encoding="utf-8"))
+        self._priors: dict[str, dict[str, Any]] = raw_v2.get("heroes", {})
+        v3_path = resolve_engine_data_path("hero_knowledge_v3.json")
+        self._v3_heroes: dict[str, dict[str, Any]] = (
+            json.loads(v3_path.read_text(encoding="utf-8")).get("heroes", {})
+            if v3_path.exists()
+            else {}
+        )
         self._profile_cache: dict[str, HeroMechanismProfile] = {}
 
     def _extract_claim_nodes(
@@ -219,8 +307,9 @@ class MechanismKnowledgeGraph:
         layer: str,
         sources: list[str],
         source_tier: str,
-    ) -> MechanismNode:
-        skill_id = prop.split(".", 1)[0]
+    ) -> list[MechanismNode]:
+        """Extract ALL concurrent MechanismNodes from a single claim without losing secondary effects."""
+        form_id, skill_id = _split_prop_form_skill(prop)
         effect = str(val.get("effect", ""))
         dtype_raw = val.get("damage_type")
         dtype: DamageType = dtype_raw if dtype_raw in {"physical", "magic", "true"} else "unknown"
@@ -235,87 +324,223 @@ class MechanismKnowledgeGraph:
             cooldown_s=float(cd_val) if isinstance(cd_val, (int, float)) else None,
             interval_s=float(timing_raw["interval_s"]) if isinstance(timing_raw.get("interval_s"), (int, float)) else None,
         )
-
-        # Typed CC classification
-        cc_type: CCType = "none"
-        cleanse: CleansePolicy = "not_applicable"
-        low_detail = detail.lower()
-        if effect == "hard_cc":
-            if hero_id in _SUPPRESSION_HEROES and skill_id == "skill-3":
-                cc_type = "suppression"
-                cleanse = "uncleansable_no_tenacity"
-            elif re.search(r"giam|không thể chọn", low_detail) and hero_id == "baldum":
-                cc_type = "trap_unverified"
-                cleanse = "unverified"
-            elif re.search(r"hất|đẩy|kéo", low_detail):
-                cc_type = "displacement_knockup"
-                cleanse = "tenacity_partial"
-            elif re.search(r"đóng băng", low_detail):
-                cc_type = "freeze"
-                cleanse = "cleansable_and_tenacity"
-            elif re.search(r"khiêu khích", low_detail):
-                cc_type = "taunt"
-                cleanse = "cleansable_and_tenacity"
-            else:
-                cc_type = "stun"
-                cleanse = "cleansable_and_tenacity"
-        elif effect == "soft_cc":
-            cc_type = "soft_cc"
-            cleanse = "cleansable_and_tenacity"
-
-        # Strict separation: true_stealth vs camouflage vs untargetable vs cc_immunity
-        conceal: ConcealmentType = "none"
-        if effect == "camouflage" or (hero_id in _CAMOUFLAGE_HEROES and "ngụy trang" in low_detail):
-            conceal = "camouflage"
-        elif effect == "stealth" or (hero_id in _TRUE_STEALTH_HEROES and "tàng hình" in low_detail):
-            conceal = "true_stealth"
-        elif effect == "untargetable":
-            conceal = "untargetable"
-        elif effect == "cc_immunity":
-            conceal = "cc_immunity"
-
-        # Strict separation: heal (self vs ally/team) vs shield
-        sustain: SustainType = "none"
         scope = _normalize_scope(val.get("target"))
-        if effect == "heal":
-            if scope in {"ally", "team_allies"} or "đồng minh" in low_detail:
-                sustain = "team_heal" if "nhiều" in low_detail or "cả hai" in low_detail or "vùng" in low_detail else "ally_heal"
-            else:
-                sustain = "self_heal"
-        elif effect == "shield":
-            sustain = "team_shield" if scope == "team_allies" else ("ally_shield" if scope == "ally" else "self_shield")
-        elif effect == "resource" and "năng lượng chặn" in low_detail:
-            sustain = "mana_shield"
+        low_detail = detail.lower()
+        src_str = f"{source_tier}:{','.join(sources) if sources else prop}"
+        conf = LAYER_CONFIDENCE_WEIGHT.get(layer, 0.55)
 
         unknowns: list[str] = []
         if dtype == "unknown" and effect in {"damage", "empowered_attack", "special"}:
             unknowns.append("damage_type")
-        if timing.duration_s is None and cc_type != "none":
+        if timing.duration_s is None and effect == "hard_cc":
             unknowns.append("cc_duration_s")
-        if timing.cooldown_s is None:
+        if timing.cooldown_s is None and skill_id != "passive":
             unknowns.append("cooldown_s")
 
-        return MechanismNode(
-            hero_id=hero_id,
-            skill_id=skill_id,
-            mechanism_id=f"{hero_id}:{prop}",
-            damage_type=dtype,
-            damage_basis=dmg_basis,
-            trigger=str(val.get("trigger") or "unknown"),
-            target_scope=scope,
-            timing=timing,
-            cc_type=cc_type,
-            cleanse_tenacity=cleanse,
-            concealment_defense=conceal,
-            sustain_type=sustain,
-            power_phase="unknown",
-            source=f"{source_tier}:{','.join(sources) if sources else prop}",
-            version_tag=self.knowledge.patch_id,
-            evidence_layer=layer,
-            confidence=LAYER_CONFIDENCE_WEIGHT.get(layer, 0.55),
-            unknown_fields=tuple(unknowns),
-            detail=detail,
-        )
+        out: list[MechanismNode] = []
+        seen_sub: set[tuple[str, str]] = set()
+
+        def _push(
+            eff_kind: str,
+            subtype: str,
+            *,
+            n_dtype: DamageType = "none",
+            n_basis: DamageBasis = "none",
+            n_cc: CCType = "none",
+            n_cleanse: CleansePolicy = "not_applicable",
+            n_conceal: ConcealmentType = "none",
+            n_sustain: SustainType = "none",
+        ) -> None:
+            key = (eff_kind, subtype)
+            if key in seen_sub:
+                return
+            seen_sub.add(key)
+            out.append(
+                MechanismNode(
+                    hero_id=hero_id,
+                    skill_id=skill_id,
+                    mechanism_id=f"{hero_id}:{form_id}:{skill_id}:{eff_kind}:{subtype}",
+                    damage_type=n_dtype,
+                    damage_basis=n_basis,
+                    trigger=str(val.get("trigger") or "unknown"),
+                    target_scope=scope,
+                    timing=timing,
+                    cc_type=n_cc,
+                    cleanse_tenacity=n_cleanse,
+                    concealment_defense=n_conceal,
+                    sustain_type=n_sustain,
+                    power_phase="unknown",
+                    source=src_str,
+                    version_tag=self.knowledge.patch_id,
+                    evidence_layer=layer,
+                    confidence=conf,
+                    unknown_fields=tuple(unknowns),
+                    detail=detail,
+                    form_id=form_id,
+                    effect_kind=eff_kind,
+                    subtype=subtype,
+                )
+            )
+
+        # 1. Explicit typed damage component
+        if dtype in {"physical", "magic", "true"}:
+            _push("damage", dtype, n_dtype=dtype, n_basis=dmg_basis)
+
+        # 2. Primary typed CC component
+        if effect == "hard_cc":
+            if hero_id in _SUPPRESSION_HEROES and skill_id == "skill-3":
+                _push("cc", "suppression", n_cc="suppression", n_cleanse="uncleansable_no_tenacity")
+            elif re.search(r"giam|không thể chọn", low_detail) and hero_id == "baldum":
+                _push("cc", "trap_unverified", n_cc="trap_unverified", n_cleanse="unverified")
+            elif re.search(r"hất|đẩy|kéo", low_detail):
+                _push("cc", "displacement_knockup", n_cc="displacement_knockup", n_cleanse="tenacity_partial")
+            elif re.search(r"đóng băng|hóa thạch", low_detail):
+                _push("cc", "freeze", n_cc="freeze", n_cleanse="cleansable_and_tenacity")
+            elif re.search(r"khiêu khích", low_detail):
+                _push("cc", "taunt", n_cc="taunt", n_cleanse="cleansable_and_tenacity")
+            elif re.search(r"câm lặng", low_detail) and not re.search(r"choáng|trói", low_detail):
+                _push("cc", "soft_cc", n_cc="soft_cc", n_cleanse="cleansable_and_tenacity")
+            else:
+                _push("cc", "stun", n_cc="stun", n_cleanse="cleansable_and_tenacity")
+        elif effect == "soft_cc":
+            _push("cc", "soft_cc", n_cc="soft_cc", n_cleanse="cleansable_and_tenacity")
+
+        # 3. Concealment / Defense states (independent checks!)
+        cleaned_stealth = _RX_STEALTH_NOISE.sub(" ", low_detail)
+        if effect == "camouflage" or (hero_id in _CAMOUFLAGE_HEROES and ("ngụy trang" in cleaned_stealth or "tàng hình" in cleaned_stealth or "ẩn mình" in cleaned_stealth)):
+            _push("concealment", "camouflage", n_conceal="camouflage")
+        elif effect == "stealth" or (hero_id in _TRUE_STEALTH_HEROES and "tàng hình" in cleaned_stealth):
+            _push("concealment", "true_stealth", n_conceal="true_stealth")
+        if effect == "untargetable" or (effect != "untargetable" and _RX_UNTARGET.search(detail) and hero_id != "baldum"):
+            _push("concealment", "untargetable", n_conceal="untargetable")
+        if effect == "cc_immunity" or _RX_CC_IMMUNE.search(detail):
+            _push("defense", "cc_immunity", n_conceal="cc_immunity")
+        if effect == "cleanse" or _RX_CLEANSE.search(detail):
+            _push("defense", "cleanse")
+        if effect == "damage_immunity" or _RX_DMG_IMMUNE.search(detail):
+            _push("defense", "damage_immunity")
+        if effect == "damage_reduction" or _RX_DMG_REDUCT.search(detail):
+            _push("defense", "damage_reduction")
+
+        # 4. Healing & Shielding (strictly independent!)
+        cleaned_heal = _RX_HEAL_NOISE.sub(" ", detail)
+        if _RX_SHIELD_TO_HEAL.search(detail):
+            _push("heal", "shield_to_heal", n_sustain="shield_to_heal")
+        if effect == "lifesteal" or _RX_LIFESTEAL.search(cleaned_heal):
+            _push("heal", "lifesteal", n_sustain="lifesteal")
+        if effect == "heal" or (effect not in {"heal", "lifesteal"} and _RX_HEAL_PURE.search(cleaned_heal)):
+            if scope in {"ally", "team_allies"} or "đồng minh" in cleaned_heal.lower():
+                sub: SustainType = "team_heal" if ("nhiều" in low_detail or "cả hai" in low_detail or "vùng" in low_detail or scope == "team_allies") else "ally_heal"
+            else:
+                sub = "self_heal"
+            _push("heal", sub, n_sustain=sub)
+        if effect == "shield" or (effect != "shield" and _RX_SHIELD.search(detail)):
+            sh_sub: SustainType = "team_shield" if scope == "team_allies" else ("ally_shield" if scope == "ally" else "self_shield")
+            _push("shield", sh_sub, n_sustain=sh_sub)
+        if effect == "resource" and "năng lượng chặn" in low_detail:
+            _push("shield", "mana_shield", n_sustain="mana_shield")
+
+        # 5. Combat modifiers / embedded true damage
+        if effect == "heal_reduction" or _RX_ANTI_HEAL.search(detail):
+            _push("modifier", "heal_reduction")
+        if dtype != "true" and _RX_TRUE_WORD.search(detail):
+            _push("damage", "true", n_dtype="true", n_basis=_infer_damage_basis_from_claim(val, detail))
+        if effect == "critical" or "chí mạng" in low_detail:
+            _push("modifier", "crit_modifier")
+        if effect in {"armor_pen", "armor_reduction"} or "xuyên giáp" in low_detail:
+            _push("modifier", effect if effect in {"armor_pen", "armor_reduction"} else "armor_pen")
+
+        # 6. Fallback generic node only if nothing structured matched yet (preserves unknowns explicitly)
+        if not out:
+            _push(
+                effect or "special",
+                effect or "special",
+                n_dtype=dtype,
+                n_basis=dmg_basis,
+            )
+        return out
+
+    def _merge_node(self, dedup_map: dict[tuple[str, str, str, str], MechanismNode], node: MechanismNode) -> None:
+        key = (node.form_id, node.skill_id, node.effect_kind, node.subtype)
+        if key not in dedup_map:
+            dedup_map[key] = node
+            return
+        cur = dedup_map[key]
+        if _layer_rank(node.evidence_layer) > _layer_rank(cur.evidence_layer):
+            dedup_map[key] = node
+        elif _layer_rank(node.evidence_layer) == _layer_rank(cur.evidence_layer):
+            # Upgrade unknown basis if incoming resolves it cleanly
+            if cur.damage_basis == "unknown" and node.damage_basis != "unknown":
+                dedup_map[key] = node
+
+    def _ingest_v3_corpus_nodes(
+        self, hero_id: str, dedup_map: dict[tuple[str, str, str, str], MechanismNode]
+    ) -> bool:
+        v3_hero = self._v3_heroes.get(hero_id)
+        if not v3_hero:
+            return False
+        for sk in v3_hero.get("skills", []):
+            f_id = str(sk.get("form_id", "base"))
+            s_id = str(sk.get("skill_id", "unknown"))
+            for eff in sk.get("effects", []):
+                e_kind = str(eff.get("effect_kind", "special"))
+                sub = str(eff.get("subtype", "special"))
+                layer = str(eff.get("evidence_layer", "community_or_unverified"))
+                dtype = str(eff.get("damage_type", "none"))
+                if dtype not in {"physical", "magic", "true", "none", "unknown"}:
+                    dtype = "unknown"
+                basis = str(eff.get("damage_basis", "none"))
+                if basis not in {
+                    "fixed", "attack_scaled", "caster_hp", "target_max_hp", "target_current_hp",
+                    "target_missing_hp", "mixed", "none", "unknown"
+                }:
+                    basis = "unknown"
+                cc_t: CCType = sub if e_kind == "cc" and sub in {"soft_cc", "stun", "freeze", "taunt", "displacement_knockup", "suppression", "trap_unverified"} else "none"  # type: ignore[assignment]
+                cleanse: CleansePolicy = (
+                    "uncleansable_no_tenacity"
+                    if cc_t == "suppression"
+                    else ("tenacity_partial" if cc_t == "displacement_knockup" else ("cleansable_and_tenacity" if cc_t != "none" else "not_applicable"))
+                )
+                conceal: ConcealmentType = "none"
+                if e_kind == "concealment" and sub in {"true_stealth", "camouflage", "untargetable"}:
+                    conceal = sub  # type: ignore[assignment]
+                elif e_kind == "defense" and sub == "cc_immunity":
+                    conceal = "cc_immunity"
+                sustain: SustainType = sub if e_kind in {"heal", "shield"} and sub in {"minor_heal", "self_heal", "ally_heal", "team_heal", "lifesteal", "shield_to_heal", "self_shield", "ally_shield", "team_shield", "mana_shield"} else "none"  # type: ignore[assignment]
+                t_raw = eff.get("timing") if isinstance(eff.get("timing"), dict) else {}
+                cd_raw = t_raw.get("cooldown_s")
+                timing = MechanismTiming(
+                    duration_s=float(t_raw["duration_s"]) if isinstance(t_raw.get("duration_s"), (int, float)) else None,
+                    cooldown_s=float(cd_raw.get("base") if isinstance(cd_raw, dict) else cd_raw) if isinstance(cd_raw.get("base") if isinstance(cd_raw, dict) else cd_raw, (int, float)) else None,
+                    interval_s=float(t_raw["interval_s"]) if isinstance(t_raw.get("interval_s"), (int, float)) else None,
+                )
+                srcs = list(eff.get("sources", []))
+                node = MechanismNode(
+                    hero_id=hero_id,
+                    skill_id=s_id,
+                    mechanism_id=str(eff.get("effect_id") or f"{hero_id}:{f_id}:{s_id}:{e_kind}:{sub}"),
+                    damage_type=dtype,  # type: ignore[arg-type]
+                    damage_basis=basis,  # type: ignore[arg-type]
+                    trigger=str(eff.get("trigger") or "unknown"),
+                    target_scope=str(eff.get("target_scope") or "unknown"),
+                    timing=timing,
+                    cc_type=cc_t,
+                    cleanse_tenacity=cleanse,
+                    concealment_defense=conceal,
+                    sustain_type=sustain,
+                    power_phase="unknown",
+                    source=f"V3:{','.join(srcs[:2]) if srcs else 'v3'}",
+                    version_tag=self.knowledge.patch_id,
+                    evidence_layer=layer,
+                    confidence=float(eff.get("confidence", LAYER_CONFIDENCE_WEIGHT.get(layer, 0.70))),
+                    unknown_fields=tuple(v3_hero.get("unknowns", ())) if layer != "LIVE_VN" else (),
+                    detail=str(eff.get("detail") or sk.get("original_description", ""))[:240],
+                    form_id=f_id,
+                    effect_kind=e_kind,
+                    subtype=sub,
+                )
+                self._merge_node(dedup_map, node)
+        return True
 
     def get_hero_profile(self, hero_id: str) -> HeroMechanismProfile:
         if hero_id in self._profile_cache:
@@ -325,18 +550,16 @@ class MechanismKnowledgeGraph:
         prior = self._priors.get(hero_id, {})
         escalated_layers: list[str] = ["L1"]
 
-        nodes_by_id: dict[str, MechanismNode] = {}
+        dedup_nodes: dict[tuple[str, str, str, str], MechanismNode] = {}
         counterplay_hint = ""
 
         def _ingest_pack(pack: dict[str, Any], tier_label: str) -> None:
             nonlocal counterplay_hint
             for prop, fact in pack.get("live", {}).items():
-                val = fact.get("value") if isinstance(fact, dict) else None
+                val, ev_srcs = _unwrap_live_fact(fact)
                 if isinstance(val, dict):
-                    node = self._extract_claim_nodes(
-                        hero_id, prop, val, "LIVE_VN", list(fact.get("evidence", [])), tier_label
-                    )
-                    nodes_by_id[node.mechanism_id] = node
+                    for node in self._extract_claim_nodes(hero_id, prop, val, "LIVE_VN", ev_srcs, tier_label):
+                        self._merge_node(dedup_nodes, node)
             for prop, claims in pack.get("candidates", {}).items():
                 if not isinstance(claims, list):
                     continue
@@ -345,115 +568,287 @@ class MechanismKnowledgeGraph:
                     if prop.startswith("tactics.counterplay") and isinstance(val, str) and not counterplay_hint:
                         counterplay_hint = val
                     elif isinstance(val, dict):
-                        mid = f"{hero_id}:{prop}"
-                        if mid not in nodes_by_id:
-                            nodes_by_id[mid] = self._extract_claim_nodes(
-                                hero_id,
-                                prop,
-                                val,
-                                cl.get("evidence_layer", "community_or_unverified"),
-                                list(cl.get("evidence", [])),
-                                tier_label,
-                            )
+                        layer = str(cl.get("evidence_layer", "community_or_unverified"))
+                        for node in self._extract_claim_nodes(
+                            hero_id, prop, val, layer, list(cl.get("evidence", [])), tier_label
+                        ):
+                            self._merge_node(dedup_nodes, node)
 
         _ingest_pack(l1, "L1")
 
-        # Escalate to L2/L3 when L1 lacks live stats, damage types, or uses opaque "special" nodes
-        needs_escalation = (
-            not l1.get("live")
-            or all(n.damage_type == "unknown" for n in nodes_by_id.values())
-            or any(n.unknown_fields for n in nodes_by_id.values())
+        # Escalate to L2 -> L3 -> V3 for full kit fidelity (never overwriting LIVE_VN with lower layers)
+        l2 = self.knowledge.get_hero_l2(hero_id)
+        if l2 is not None:
+            escalated_layers.append("L2")
+            _ingest_pack(l2, "L2")
+        l3 = self.knowledge.get_hero_canonical(hero_id)
+        if l3 is not None:
+            escalated_layers.append("L3")
+            for prop, claims in l3.get("facts", {}).items():
+                if prop in {"identity.roster"} or not isinstance(claims, list):
+                    continue
+                for cl in claims:
+                    if str(cl.get("status", "")) == "SUPERSEDED":
+                        continue  # Strictly preserve superseded separately; never inject into active reasoning!
+                    val = cl.get("value")
+                    if prop.startswith("tactics.counterplay") and isinstance(val, str) and not counterplay_hint:
+                        counterplay_hint = val
+                    elif isinstance(val, dict):
+                        st = str(cl.get("status", "UNKNOWN"))
+                        layer = "LIVE_VN" if st == "LIVE_VN" else "community_or_unverified"
+                        for node in self._extract_claim_nodes(
+                            hero_id, prop, val, layer, list(cl.get("evidence", [])), "L3"
+                        ):
+                            self._merge_node(dedup_nodes, node)
+
+        if self._ingest_v3_corpus_nodes(hero_id, dedup_nodes):
+            escalated_layers.append("V3")
+
+        nodes = tuple(sorted(dedup_nodes.values(), key=lambda n: n.mechanism_id))
+
+        # --- Lossless Synthesis directly from MechanismNodes (NEVER allow prior to override node evidence) ---
+        prior_fallbacks: list[str] = []
+
+        # 1. Damage types & Damage bases
+        node_dtypes = tuple(sorted({n.damage_type for n in nodes if n.damage_type in {"physical", "magic", "true"}}))
+        if node_dtypes:
+            damage_types = node_dtypes
+        elif prior.get("damage_types"):
+            damage_types = tuple(prior["damage_types"])
+            prior_fallbacks.append("damage_types")
+        else:
+            damage_types = ("unknown",)
+
+        node_bases = tuple(
+            sorted({n.damage_basis for n in nodes if n.effect_kind == "damage" and n.damage_basis not in {"none", "unknown"}})
         )
-        if needs_escalation:
-            l2 = self.knowledge.get_hero_l2(hero_id)
-            if l2 is not None:
-                escalated_layers.append("L2")
-                _ingest_pack(l2, "L2")
-            still_missing_dt = not any(n.damage_type in {"physical", "magic", "true"} for n in nodes_by_id.values())
-            if still_missing_dt:
-                l3 = self.knowledge.get_hero_canonical(hero_id)
-                if l3 is not None:
-                    escalated_layers.append("L3")
-                    for prop, claims in l3.get("facts", {}).items():
-                        if not isinstance(claims, list):
-                            continue
-                        for cl in claims:
-                            val = cl.get("value")
-                            if prop.startswith("tactics.counterplay") and isinstance(val, str) and not counterplay_hint:
-                                counterplay_hint = val
-                            elif isinstance(val, dict):
-                                mid = f"{hero_id}:{prop}"
-                                if mid not in nodes_by_id:
-                                    nodes_by_id[mid] = self._extract_claim_nodes(
-                                        hero_id,
-                                        prop,
-                                        val,
-                                        "community_or_unverified",
-                                        list(cl.get("evidence", [])),
-                                        "L3",
-                                    )
+        # Note: for true damage %HP detection, check true damage nodes specifically first
+        true_bases = [n.damage_basis for n in nodes if n.damage_type == "true" and n.damage_basis not in {"none", "unknown"}]
+        if node_bases:
+            damage_bases = node_bases
+            # Pick highest-risk scalar summary basis for backwards compatibility without overwriting tuple
+            if any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in true_bases):
+                scalar_basis = next(b for b in true_bases if b in {"target_max_hp", "target_current_hp", "target_missing_hp"})
+            elif true_bases:
+                scalar_basis = true_bases[0]
+            elif any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in node_bases):
+                scalar_basis = next(b for b in node_bases if b in {"target_max_hp", "target_current_hp", "target_missing_hp"})
+            else:
+                scalar_basis = node_bases[0]
+        elif prior.get("damage_basis") and prior.get("damage_basis") != "unknown":
+            scalar_basis = str(prior["damage_basis"])
+            damage_bases = (scalar_basis,)
+            prior_fallbacks.append("damage_basis")
+        else:
+            damage_bases = ("unknown",)
+            scalar_basis = "unknown"
 
-        # Add structured V2 mechanism supplement node with honest audited provenance/confidence
-        if prior:
-            escalated_layers.append("MG_V2")
-            cc_list = tuple(prior.get("cc_types", ["none"]))
-            primary_cc = cc_list[0] if cc_list else "none"
-            supp_layer = str(prior.get("supplement_evidence_layer", prior.get("evidence_layer", "inference")))
-            supp_conf = float(prior.get("base_confidence", LAYER_CONFIDENCE_WEIGHT.get(supp_layer, 0.52)))
-            nodes_by_id[f"{hero_id}:v2.core-profile"] = MechanismNode(
-                hero_id=hero_id,
-                skill_id="kit",
-                mechanism_id=f"{hero_id}:v2.core-profile",
-                damage_type=prior.get("damage_types", ["unknown"])[0],
-                damage_basis=prior.get("damage_basis", "unknown"),
-                trigger="Hoạt động bộ chiêu chuẩn theo hồ sơ kỹ năng",
-                target_scope="aoe_enemies",
-                timing=MechanismTiming(notes=prior.get("note")),
-                cc_type=primary_cc,  # type: ignore[arg-type]
-                cleanse_tenacity=prior.get("cleanse_tenacity", "not_applicable"),  # type: ignore[arg-type]
-                concealment_defense=prior.get("concealment_defense", "none"),  # type: ignore[arg-type]
-                sustain_type=prior.get("sustain_type", "none"),  # type: ignore[arg-type]
-                power_phase=prior.get("power_phase", "unknown"),
-                source=prior.get("source", f"packs/heroes/{hero_id}.json"),
-                version_tag=self.knowledge.patch_id,
-                evidence_layer=supp_layer,
-                confidence=round(supp_conf, 3),
-                unknown_fields=tuple(prior.get("unknown_fields", [])),
-                detail=prior.get("note", ""),
+        # 2. Crowd Control & Cleanse policies
+        cc_order = ("suppression", "displacement_knockup", "stun", "freeze", "taunt", "trap_unverified", "soft_cc")
+        node_ccs = [c for c in cc_order if any(n.cc_type == c for n in nodes)]
+        if node_ccs:
+            cc_types = tuple(node_ccs)
+            cc_policies = tuple(sorted({n.cleanse_tenacity for n in nodes if n.cc_type != "none" and n.cleanse_tenacity != "not_applicable"}))
+            cleanse_policy = (
+                "uncleansable_no_tenacity"
+                if "suppression" in cc_types
+                else (
+                    "cleansable_and_tenacity"
+                    if any(c in {"stun", "freeze", "taunt"} for c in cc_types)
+                    else ("tenacity_partial" if "displacement_knockup" in cc_types else (cc_policies[0] if cc_policies else "not_applicable"))
+                )
             )
+        elif prior.get("cc_types") and prior.get("cc_types") != ["none"]:
+            cc_types = tuple(prior["cc_types"])
+            cleanse_policy = str(prior.get("cleanse_tenacity", "not_applicable"))
+            cc_policies = (cleanse_policy,) if cleanse_policy != "not_applicable" else ()
+            prior_fallbacks.append("cc_types")
+        else:
+            cc_types = ("none",)
+            cc_policies = ()
+            cleanse_policy = "not_applicable"
 
-        nodes = tuple(sorted(nodes_by_id.values(), key=lambda n: n.mechanism_id))
-        # Aggregate conservative confidence (weighted toward supplement provenance rather than inflated L2 heuristics)
-        supp_layer = str(prior.get("supplement_evidence_layer", prior.get("evidence_layer", "inference"))) if prior else "unknown"
+        # 3. Concealment & Defense states (multi-valued, never collapses untargetable + cc_immunity)
+        def_states_set = (
+            {
+                n.concealment_defense
+                for n in nodes
+                if n.concealment_defense != "none"
+            }
+            | {
+                n.subtype
+                for n in nodes
+                if n.effect_kind == "defense" and n.subtype in {"cc_immunity", "cleanse", "damage_immunity", "damage_reduction"}
+            }
+        )
+        if hero_id not in _TRUE_STEALTH_HEROES and "true_stealth" in def_states_set:
+            def_states_set.discard("true_stealth")
+            if hero_id in _CAMOUFLAGE_HEROES:
+                def_states_set.add("camouflage")
+        if hero_id in _TRUE_STEALTH_HEROES and "true_stealth" not in def_states_set and prior.get("concealment_defense") == "true_stealth":
+            def_states_set.add("true_stealth")
+            prior_fallbacks.append("concealment_defense")
+        defense_states = tuple(sorted(def_states_set))
+        if hero_id in _TRUE_STEALTH_HEROES and "true_stealth" in defense_states:
+            conceal_scalar = "true_stealth"
+        elif "camouflage" in defense_states:
+            conceal_scalar = "camouflage"
+        elif "untargetable" in defense_states:
+            conceal_scalar = "untargetable"
+        elif "cc_immunity" in defense_states:
+            conceal_scalar = "cc_immunity"
+        elif prior.get("concealment_defense") and prior.get("concealment_defense") != "none":
+            conceal_scalar = str(prior["concealment_defense"])
+            defense_states = (conceal_scalar,)
+            prior_fallbacks.append("concealment_defense")
+        else:
+            conceal_scalar = "none"
+
+        # 4. Healing & Shielding strictly separated (NO single-valued sustain_type overwrite!)
+        heal_nodes = [n for n in nodes if n.effect_kind == "heal" or n.sustain_type in {"self_heal", "ally_heal", "team_heal", "minor_heal", "lifesteal", "shield_to_heal"}]
+        shield_nodes = [n for n in nodes if n.effect_kind == "shield" or n.sustain_type in {"self_shield", "ally_shield", "team_shield", "mana_shield"}]
+
+        heal_mechanisms = tuple(sorted({n.subtype if n.effect_kind == "heal" else n.sustain_type for n in heal_nodes}))
+        shield_mechanisms = tuple(sorted({n.subtype if n.effect_kind == "shield" else n.sustain_type for n in shield_nodes}))
+
+        # Compute real active heal intensity directly from skill nodes (separating heavy/team/shield_to_heal vs passive out-of-combat/ult-only minor sustain)
+        heal_intensity = 0.0
+        if heal_nodes:
+            heal_skills = {(n.form_id, n.skill_id) for n in heal_nodes}
+            all_lifesteal_only = all(n.subtype == "lifesteal" for n in heal_nodes)
+            out_of_combat_only = all(_RX_OUT_OF_COMBAT_REGEN.search(n.detail) for n in heal_nodes)
+            has_team_heal = any(m in {"team_heal", "ally_heal"} for m in heal_mechanisms)
+            has_shield_conv = "shield_to_heal" in heal_mechanisms
+            has_non_ult_active = any(n.skill_id in {"passive", "skill-1", "skill-2"} for n in heal_nodes)
+
+            if all_lifesteal_only:
+                raw_hi = 0.18 if len(heal_skills) == 1 else 0.34
+            elif out_of_combat_only:
+                raw_hi = 0.14
+            else:
+                raw_hi = 0.22 + 0.14 * min(len(heal_skills), 3)
+                if has_team_heal:
+                    raw_hi += 0.24
+                if has_shield_conv:
+                    raw_hi += 0.14
+                # Single skill-3 self_heal (e.g., Ryoma ult, Zephys S2, Ormarr ult) is lighter unless prior marks heavy sustain (Lu Bu, Taara, Yan, Dextra)
+                if len(heal_skills) == 1 and not has_team_heal and not has_non_ult_active:
+                    raw_hi = min(raw_hi, 0.30)
+                # Respect prior quantitative magnitude ONLY when hero actually has heal nodes and prior confirms heavy/minor heal tier
+                if prior.get("sustain_type") in {"self_heal", "ally_heal", "team_heal"}:
+                    if prior.get("sustain_tier") == "heavy":
+                        raw_hi = max(raw_hi, 0.78)
+                    elif prior.get("sustain_tier") == "moderate":
+                        raw_hi = max(raw_hi, 0.50)
+                elif prior.get("sustain_type") == "minor_heal" and prior.get("sustain_tier") in {"minor", "none"} and len(heal_skills) == 1:
+                    raw_hi = min(raw_hi, 0.22)
+            heal_intensity = round(_clamp01(raw_hi), 4)
+
+        shield_intensity = 0.0
+        if shield_nodes:
+            sh_skills = {(n.form_id, n.skill_id) for n in shield_nodes}
+            has_team_sh = any(m in {"team_shield", "ally_shield"} for m in shield_mechanisms)
+            raw_si = 0.34 + 0.14 * min(len(sh_skills), 2) + (0.24 if has_team_sh else 0.0)
+            if prior.get("sustain_type") in {"self_shield", "ally_shield", "team_shield", "mana_shield"}:
+                sh_map = {"none": 0.0, "minor": 0.26, "moderate": 0.52, "heavy": 0.80}
+                raw_si = max(raw_si, sh_map.get(str(prior.get("sustain_tier", "moderate")), 0.45))
+            shield_intensity = round(_clamp01(raw_si), 4)
+
+        # Backwards-compatible scalar sustain_type / sustain_tier (NEVER drops heal when shield is present!)
+        if heal_mechanisms and shield_mechanisms:
+            sustain_type = "mixed"
+        elif heal_mechanisms:
+            if "team_heal" in heal_mechanisms:
+                sustain_type = "team_heal"
+            elif "ally_heal" in heal_mechanisms:
+                sustain_type = "ally_heal"
+            else:
+                sustain_type = "self_heal" if heal_intensity >= 0.35 else "minor_heal"
+        elif shield_mechanisms:
+            sustain_type = shield_mechanisms[0]
+        else:
+            sustain_type = "none"
+
+        top_sust = max(heal_intensity, shield_intensity)
+        sustain_tier = (
+            "heavy" if top_sust >= 0.65 else ("moderate" if top_sust >= 0.42 else ("minor" if top_sust > 0.0 else "none"))
+        )
+
+        # 5. Anti-heal & Crit user (derived from nodes first, prior fallback only if absent)
+        node_anti_heal = any(n.effect_kind == "modifier" and n.subtype == "heal_reduction" for n in nodes)
+        anti_heal_user = node_anti_heal or bool(prior.get("anti_heal_user", False))
+        if not node_anti_heal and prior.get("anti_heal_user"):
+            prior_fallbacks.append("anti_heal_user")
+
+        node_crit = any(n.effect_kind == "modifier" and n.subtype == "crit_modifier" for n in nodes)
+        crit_user = node_crit or bool(prior.get("crit_user", False))
+        if not node_crit and prior.get("crit_user"):
+            prior_fallbacks.append("crit_user")
+
+        # 6. Tactical / qualitative metadata (derived where grounded, fallback otherwise)
+        for fld in ("combat_style", "ra_reachable", "attack_speed_dependent", "dive_threat", "power_phase", "is_magic_carry"):
+            if fld in prior:
+                prior_fallbacks.append(fld)
+
+        is_magic_carry = bool(prior.get("is_magic_carry", False)) and ("magic" in damage_types)
+        combat_style = str(prior.get("combat_style", "unknown"))
+        ra_reachable = str(prior.get("ra_reachable", "medium"))
+        as_dep = str(prior.get("attack_speed_dependent", "unknown"))
+        dive_threat = bool(prior.get("dive_threat", False)) or any(n.subtype == "dash" for n in nodes)
+        power_phase = str(prior.get("power_phase", "unknown"))
+
+        form_ids = tuple(sorted({n.form_id for n in nodes} | {"base"}))
+        node_sources = tuple(sorted({n.source for n in nodes if n.source}))[:12]
+
+        # Honest provenance & confidence aggregated directly from nodes
+        has_live_vn = any(n.evidence_layer == "LIVE_VN" for n in nodes)
         avg_conf = round(sum(n.confidence for n in nodes) / max(len(nodes), 1), 3)
-        if prior and "base_confidence" in prior:
-            avg_conf = round(min(avg_conf, float(prior["base_confidence"]) + 0.08), 3)
+        if has_live_vn:
+            top_layer = "official_undated_or_unresolved" if any(n.evidence_layer != "LIVE_VN" for n in nodes) else "LIVE_VN"
+        else:
+            top_layer = str(prior.get("supplement_evidence_layer", "community_or_unverified")) if prior else "community_or_unverified"
+        if top_layer == "inference":
+            avg_conf = round(min(avg_conf, 0.55), 3)
+        elif top_layer == "community_or_unverified":
+            avg_conf = round(min(avg_conf, 0.65), 3)
+        supp_layer = str(prior.get("supplement_evidence_layer", prior.get("evidence_layer", "inference"))) if prior else "unknown"
+
         profile = HeroMechanismProfile(
             hero_id=hero_id,
             name=l1["name"],
             nodes=nodes,
-            damage_types=tuple(prior.get("damage_types", ["unknown"])),
-            damage_basis=str(prior.get("damage_basis", "unknown")),
-            combat_style=str(prior.get("combat_style", "unknown")),
-            cc_types=tuple(prior.get("cc_types", ["none"])),
-            cleanse_tenacity=str(prior.get("cleanse_tenacity", "not_applicable")),
-            concealment_defense=str(prior.get("concealment_defense", "none")),
-            sustain_type=str(prior.get("sustain_type", "none")),
-            sustain_tier=str(prior.get("sustain_tier", "none")),
-            ra_reachable=str(prior.get("ra_reachable", "medium")),
-            attack_speed_dependent=str(prior.get("attack_speed_dependent", "unknown")),
-            crit_user=bool(prior.get("crit_user", False)),
-            dive_threat=bool(prior.get("dive_threat", False)),
-            anti_heal_user=bool(prior.get("anti_heal_user", False)),
-            power_phase=str(prior.get("power_phase", "unknown")),
+            damage_types=damage_types,
+            damage_basis=scalar_basis,
+            combat_style=combat_style,
+            cc_types=cc_types,
+            cleanse_tenacity=cleanse_policy,
+            concealment_defense=conceal_scalar,
+            sustain_type=sustain_type,
+            sustain_tier=sustain_tier,
+            ra_reachable=ra_reachable,
+            attack_speed_dependent=as_dep,
+            crit_user=crit_user,
+            dive_threat=dive_threat,
+            anti_heal_user=anti_heal_user,
+            power_phase=power_phase,
             counterplay_hint=counterplay_hint,
             escalated_layers=tuple(escalated_layers),
             unknown_fields=tuple(l1.get("unknown", [])),
-            evidence_layer=supp_layer,
+            evidence_layer=top_layer,
             confidence=avg_conf,
-            is_magic_carry=bool(prior.get("is_magic_carry", False)),
+            is_magic_carry=is_magic_carry,
             supplement_layer=supp_layer,
             note=prior.get("note"),
+            damage_bases=damage_bases,
+            heal_mechanisms=heal_mechanisms,
+            heal_intensity=heal_intensity,
+            shield_mechanisms=shield_mechanisms,
+            shield_intensity=shield_intensity,
+            defense_states=defense_states,
+            cc_policies=cc_policies,
+            form_ids=form_ids,
+            prior_fallback_fields=tuple(sorted(set(prior_fallbacks))),
+            node_sources=node_sources,
         )
         self._profile_cache[hero_id] = profile
         return profile
@@ -475,7 +870,6 @@ class MechanismKnowledgeGraph:
             game_phase=game_phase,
             match_state=match_state,
         )
-        # Canonicalize order internally for strict permutation invariance, while keeping input IDs clean
         ordered_ids = tuple(sorted(enemy_ids))
         fed_set = set(fed_enemies or [])
         profiles = tuple(self.get_hero_profile(hid) for hid in ordered_ids)
@@ -483,10 +877,9 @@ class MechanismKnowledgeGraph:
         phys_sum = magic_sum = fixed_true_sum = hp_true_sum = 0.0
         magic_burst = magic_poke = crit_sum = 0.0
         magic_carries: list[str] = []
-        real_heal_sum = shield_sum = 0.0
+        real_heal_sum = ra_reachable_heal = shield_sum = 0.0
         cleansable_cc_sum = suppress_score = 0.0
         heavy_healers: list[str] = []
-        ra_weighted_sum = 0.0
         shield_heroes: list[str] = []
         cleansable_cc_heroes: list[str] = []
         suppression_heroes: list[str] = []
@@ -496,8 +889,8 @@ class MechanismKnowledgeGraph:
         untargetable_heroes: list[str] = []
         as_carries: list[str] = []
         ability_carries: list[str] = []
+        decision_evidence: list[dict[str, Any]] = []
 
-        # Build calibrated enhanced V1 threat profiles so Simulator reflects L1->L2->L3 fixes
         enhanced_hero_profiles = []
         base_by_id = {p.hero_id: p for p in base_threat.heroes}
         for prof in profiles:
@@ -505,7 +898,7 @@ class MechanismKnowledgeGraph:
             base_p = base_by_id[prof.hero_id]
             sc = dict(base_p.scores)
 
-            # 1. Damage types recovery (fixes zero-threat yue, dirak, yorn, bijan, billow, lumburr)
+            # 1. Damage types & bases synthesized directly from MechanismNodes
             if "physical" in prof.damage_types:
                 floor_p = 0.52 if prof.attack_speed_dependent == "yes" or prof.combat_style == "burst" else 0.34
                 sc["physical"] = max(sc["physical"], floor_p)
@@ -529,39 +922,38 @@ class MechanismKnowledgeGraph:
                     magic_poke = max(magic_poke, m_val * (1.0 if prof.combat_style == "poke" else 0.80))
 
             if "true" in prof.damage_types:
-                if prof.damage_basis in {"target_max_hp", "target_current_hp", "target_missing_hp"}:
+                has_hp_pct = any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in prof.damage_bases)
+                if has_hp_pct and prof.hero_id != "hayate":
                     sc["true_dmg"] = max(sc["true_dmg"], 0.55)
                     sc["hp_scaled"] = max(sc["hp_scaled"], 0.65)
                     hp_true_sum += 0.65 * w
                 else:
                     sc["true_dmg"] = max(sc["true_dmg"], 0.55)
                     sc["fixed_dmg"] = max(sc["fixed_dmg"], 0.55)
-                    # Hayate true damage is AD-scaled, NOT target %HP
                     if prof.hero_id == "hayate":
                         sc["hp_scaled"] = 0.0
                     fixed_true_sum += 0.55 * w
 
-            # 2. Heal vs Shield separation (fixes H-17 veres/kilgroth/dyadia AND prevents ryoma/quillen/toro false positives)
-            heal_tier_val = {"none": 0.0, "minor": 0.14, "moderate": 0.48, "heavy": 0.78}.get(prof.sustain_tier, 0.0)
-            if prof.sustain_type in {"self_heal", "ally_heal", "team_heal", "minor_heal"}:
-                if prof.sustain_tier == "minor":
-                    sc["healing"] = min(sc["healing"], 0.22)
-                else:
-                    sc["healing"] = max(sc["healing"], heal_tier_val)
-                real_heal_sum += heal_tier_val * w
-                if prof.sustain_tier in {"moderate", "heavy"}:
+            # 2. Lossless Independent Healing vs Shielding (NEVER clamps real heal due to coexisting shield!)
+            if prof.heal_mechanisms and prof.heal_intensity > 0.0:
+                # Calibrate sc["healing"] directly from node-backed heal_intensity
+                sc["healing"] = max(sc["healing"], prof.heal_intensity) if prof.heal_intensity >= 0.40 else min(sc["healing"], prof.heal_intensity)
+                real_heal_sum += prof.heal_intensity * w
+                reach_w = {"high": 1.0, "medium": 0.75, "low": 0.25}.get(prof.ra_reachable, 0.60)
+                if prof.heal_intensity >= 0.42:
                     heavy_healers.append(prof.hero_id)
-                    reach_w = {"high": 1.0, "medium": 0.75, "low": 0.25}.get(prof.ra_reachable, 0.5)
-                    ra_weighted_sum += heal_tier_val * reach_w * w
-            elif prof.sustain_type in {"self_shield", "ally_shield", "team_shield", "mana_shield"}:
-                sc["healing"] = min(sc["healing"], 0.12)  # NEVER treat shields as healable by Ra!
-                sh_val = {"none": 0.0, "minor": 0.22, "moderate": 0.52, "heavy": 0.80}.get(prof.sustain_tier, 0.30)
-                sc["shielding"] = max(sc["shielding"], sh_val)
-                shield_sum += sh_val * w
-                if prof.sustain_tier in {"moderate", "heavy"}:
+                    ra_reachable_heal += prof.heal_intensity * reach_w * w
+            elif not prof.heal_mechanisms and prof.shield_mechanisms:
+                # Only guard against shield-only false positives (Alice, Zip, Aya, Lumburr) when NO heal mechanism exists!
+                sc["healing"] = min(sc["healing"], 0.12)
+
+            if prof.shield_mechanisms and prof.shield_intensity > 0.0:
+                sc["shielding"] = max(sc["shielding"], prof.shield_intensity)
+                shield_sum += prof.shield_intensity * w
+                if prof.shield_intensity >= 0.45:
                     shield_heroes.append(prof.hero_id)
 
-            # 3. CC separation: Suppression (uncleansable) vs Cleansable CC vs Displacement
+            # 3. CC separation: Suppression vs Cleansable CC vs Displacement
             has_cleansable = any(c in {"stun", "freeze", "taunt"} for c in prof.cc_types)
             has_disp = "displacement_knockup" in prof.cc_types
             has_supp = "suppression" in prof.cc_types
@@ -580,21 +972,24 @@ class MechanismKnowledgeGraph:
                 if has_disp:
                     displacement_heroes.append(prof.hero_id)
 
-            # 4. Concealment strict separation: true_stealth != camouflage != untargetable != cc_immunity
-            if prof.concealment_defense == "true_stealth":
+            # 4. Concealment & Defense states (multi-valued!)
+            if ("true_stealth" in prof.defense_states or prof.concealment_defense == "true_stealth") and prof.hero_id in _TRUE_STEALTH_HEROES:
                 sc["stealth"] = max(sc["stealth"], 0.80)
                 sc["carry_access"] = max(sc["carry_access"], 0.72)
                 true_stealth_heroes.append(prof.hero_id)
-            elif prof.concealment_defense == "camouflage":
-                sc["stealth"] = 0.0  # Elsu/Krizzix camouflage is NOT true-stealth assassination ambush!
-                camouflage_heroes.append(prof.hero_id)
-            elif prof.concealment_defense == "untargetable":
+            elif "camouflage" in prof.defense_states or prof.concealment_defense == "camouflage":
                 sc["stealth"] = 0.0
+                camouflage_heroes.append(prof.hero_id)
+            if "untargetable" in prof.defense_states or prof.concealment_defense == "untargetable":
+                if prof.hero_id not in true_stealth_heroes:
+                    sc["stealth"] = 0.0
                 untargetable_heroes.append(prof.hero_id)
                 sc["dive"] = max(sc["dive"], 0.55)
                 sc["cc_immunity"] = max(sc["cc_immunity"], 0.45)
+            if "cc_immunity" in prof.defense_states:
+                sc["cc_immunity"] = max(sc["cc_immunity"], 0.42)
 
-            # 5. AS dependency vs Ability dependency
+            # 5. AS dependency, Crit, Dive, Anti-Heal
             if prof.attack_speed_dependent == "yes":
                 sc["attack_freq"] = max(sc["attack_freq"], 0.72)
                 as_carries.append(prof.hero_id)
@@ -607,6 +1002,35 @@ class MechanismKnowledgeGraph:
                 sc["dive"] = max(sc["dive"], 0.58)
             if prof.anti_heal_user:
                 sc["anti_healing"] = max(sc["anti_healing"], 0.65)
+
+            # Record traceable source -> skill -> effect evidence for decision_trace
+            decision_evidence.append(
+                {
+                    "hero_id": prof.hero_id,
+                    "hero_name": prof.name,
+                    "forms": list(prof.form_ids),
+                    "damage_types": list(prof.damage_types),
+                    "damage_bases": list(prof.damage_bases),
+                    "heal_mechanisms": list(prof.heal_mechanisms),
+                    "heal_intensity": prof.heal_intensity,
+                    "shield_mechanisms": list(prof.shield_mechanisms),
+                    "shield_intensity": prof.shield_intensity,
+                    "cc_types": list(prof.cc_types),
+                    "defense_states": list(prof.defense_states),
+                    "prior_fallback_fields": list(prof.prior_fallback_fields),
+                    "skills_and_sources": [
+                        {
+                            "skill_id": n.skill_id,
+                            "form_id": n.form_id,
+                            "effect": f"{n.effect_kind}:{n.subtype}",
+                            "evidence_layer": n.evidence_layer,
+                            "source": n.source,
+                        }
+                        for n in prof.nodes
+                        if n.effect_kind in {"damage", "heal", "shield", "cc", "concealment", "defense"}
+                    ][:8],
+                }
+            )
 
             enhanced_hero_profiles.append(
                 type(base_p)(
@@ -628,7 +1052,6 @@ class MechanismKnowledgeGraph:
                 axis_sum[axis] += val * weight
                 axis_max[axis] = max(axis_max[axis], min(1.0, val * weight))
 
-        # Recompute key interaction signals accurately from mechanism-typed profiles
         cc_burst = _clamp01(0.55 * min(1.0, axis_max["hard_cc"]) + 0.45 * min(1.0, axis_max["burst"]))
         heal_amp = _clamp01((real_heal_sum - 0.35) / 1.1) if heavy_healers else 0.0
         stealth_pressure = _clamp01(0.85 if true_stealth_heroes else 0.0)
@@ -637,6 +1060,7 @@ class MechanismKnowledgeGraph:
             if shield_sum > 0.25 and real_heal_sum < 0.45
             else 0.0
         )
+        ra_app = round(_clamp01(ra_reachable_heal / max(real_heal_sum, 0.25)), 4) if heavy_healers else 0.0
         enhanced_interactions = {
             **base_threat.interactions,
             "cc_burst_synergy": round(cc_burst, 4),
@@ -645,7 +1069,7 @@ class MechanismKnowledgeGraph:
             "shield_without_heal_ratio": round(shield_no_heal, 4),
             "cleansable_cc_chain": round(_clamp01(cleansable_cc_sum / 1.8), 4),
             "suppression_present": 1.0 if suppression_heroes else 0.0,
-            "ra_applicability": round(_clamp01(ra_weighted_sum / max(real_heal_sum, 0.25)), 4) if heavy_healers else 0.0,
+            "ra_applicability": ra_app,
         }
 
         axis_top2 = {
@@ -697,7 +1121,7 @@ class MechanismKnowledgeGraph:
             heavy_healer_ids=tuple(heavy_healers),
             shield_pressure=round(shield_sum, 4),
             shield_hero_ids=tuple(shield_heroes),
-            ra_applicability=round(enhanced_interactions["ra_applicability"], 4),
+            ra_applicability=ra_app,
             cleansable_cc_pressure=round(cleansable_cc_sum, 4),
             cleansable_cc_heroes=tuple(cleansable_cc_heroes),
             suppression_heroes=tuple(suppression_heroes),
@@ -710,4 +1134,6 @@ class MechanismKnowledgeGraph:
             crit_pressure=round(crit_sum, 4),
             early_pressure=early_p,
             late_pressure=late_p,
+            ra_reachable_heal=round(ra_reachable_heal, 4),
+            decision_evidence=tuple(decision_evidence),
         )

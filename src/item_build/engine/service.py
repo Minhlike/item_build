@@ -195,15 +195,17 @@ class ThaneEngine:
         v2_actions = []
         v2_explanation_text = None
         v2_verifier_report = None
+        v2_all_ranked: list[Any] = []
 
-        threat = encode_team_threat(
-            enemy_ids,
-            self.knowledge,
-            fed_enemies=fed_ids,
-            allies=ally_ids,
-            game_phase=request.game_phase,
-            match_state=request.match_state,
-        )
+        if request.preset or request.ranker == "rule_baseline" or request.ranker in {"lgbm", "catboost", "mlp", "hybrid"} or use_v1_frozen:
+            threat = encode_team_threat(
+                enemy_ids,
+                self.knowledge,
+                fed_enemies=fed_ids,
+                allies=ally_ids,
+                game_phase=request.game_phase,
+                match_state=request.match_state,
+            )
 
         if request.preset:
             preset_data = get_validated_preset(request.preset, self.knowledge)
@@ -302,6 +304,7 @@ class ThaneEngine:
             best_eval = best.evaluation
             v2_axes = best.v2_axes
             v2_axis_trace = best.axis_trace
+            v2_all_ranked = opt_out.get("all_ranked", [])
             runes = opt_out["runes"]
             ench = opt_out["enchantments"]
             spell = opt_out["spell"]
@@ -390,6 +393,63 @@ class ThaneEngine:
             if v2_axes is not None:
                 explanation["v2_axes"] = v2_axes
                 explanation["v2_axis_trace"] = v2_axis_trace
+            if v2_summary is not None and v2_all_ranked:
+                best_with_ra = next((rb for rb in v2_all_ranked if "ao-choang-than-ra" in rb.items), None)
+                best_no_ra = next((rb for rb in v2_all_ranked if "ao-choang-than-ra" not in rb.items), None)
+
+                def _cand_snap(rb: Any) -> dict[str, Any] | None:
+                    if rb is None:
+                        return None
+                    return {
+                        "items": list(rb.items),
+                        "pareto_optimal": rb.pareto_optimal,
+                        "regret": rb.regret,
+                        "scalar_utility": rb.scalar_utility,
+                        "v2_axes": rb.v2_axes,
+                        "slot_3_gold": rb.evaluation.checkpoints["slot_3"].gold_cost,
+                        "slot_4_gold": rb.evaluation.checkpoints["slot_4"].gold_cost,
+                        "slot_6_gold": rb.evaluation.checkpoints["slot_6"].gold_cost,
+                    }
+
+                explanation["decision_trace"] = {
+                    "sources": sorted(
+                        {
+                            src
+                            for prof in v2_summary.heroes
+                            for src in prof.node_sources
+                        }
+                    ),
+                    "skills_and_effects": list(v2_summary.decision_evidence),
+                    "threat_features": {
+                        "physical_pressure": v2_summary.physical_pressure,
+                        "magic_pressure": v2_summary.magic_pressure,
+                        "magic_damage_share": v2_summary.magic_damage_share,
+                        "fixed_true_pressure": v2_summary.fixed_true_pressure,
+                        "hp_true_pressure": v2_summary.hp_true_pressure,
+                        "real_heal_pressure": v2_summary.real_heal_pressure,
+                        "ra_reachable_heal": v2_summary.ra_reachable_heal,
+                        "ra_applicability": v2_summary.ra_applicability,
+                        "heavy_healer_ids": list(v2_summary.heavy_healer_ids),
+                        "shield_pressure": v2_summary.shield_pressure,
+                        "shield_hero_ids": list(v2_summary.shield_hero_ids),
+                        "cleansable_cc_pressure": v2_summary.cleansable_cc_pressure,
+                    },
+                    "candidate_scores": [_cand_snap(rb) for rb in v2_all_ranked[:5]],
+                    "ra_vs_no_ra_comparison": {
+                        "with_ra": _cand_snap(best_with_ra),
+                        "without_ra": _cand_snap(best_no_ra),
+                    },
+                    "final_decision": {
+                        "items": chosen_items,
+                        "spell": spell,
+                        "enchantments": ench.model_dump(),
+                        "runes": runes.model_dump(),
+                        "ranker_used": ranker_used,
+                        "symbolic_need_anti_heal": v2_sym_report.need_anti_heal if v2_sym_report else None,
+                        "symbolic_need_anti_heal_early": v2_sym_report.need_anti_heal_early if v2_sym_report else None,
+                        "symbolic_require_mr_by_slot4": v2_sym_report.require_mr_by_slot4 if v2_sym_report else None,
+                    },
+                }
             if v2_sym_report is not None:
                 explanation["symbolic_inferences"] = [
                     {

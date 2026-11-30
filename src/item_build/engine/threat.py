@@ -88,8 +88,13 @@ _RX_SUSTAIN = re.compile(r"kéo dài|đánh thường|tốc đánh|liên tục|n
 _RX_UNTARGET = re.compile(r"không thể.*chọn|untargetable|miễn tử|hóa thạch|ẩn", re.I)
 _RX_STEALTH = re.compile(r"tàng hình|ẩn thân|ngụy trang|stealth", re.I)
 _RX_CC_IMMUNE = re.compile(r"miễn khống|không thể bị ngăn cản|giải khống|cc_immunity", re.I)
-_RX_SHIELD = re.compile(r"lá chắn|khiên|shield", re.I)
-_RX_HEAL = re.compile(r"hồi máu|hồi phục|hút máu|tự hồi|heal|lifesteal", re.I)
+_RX_SHIELD = re.compile(r"lá chắn|giáp ảo|lớp khiên|tạo khiên|nhận khiên|\bshield\b", re.I)
+_RX_HEAL = re.compile(r"hồi\s+(?:lại\s+)?(?:[\d.,/%+()\s]{1,35})?máu|hồi máu|hồi phục|hồi lượng máu|hút máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b|lifesteal", re.I)
+_RX_HEAL_NOISE = re.compile(
+    r"giảm hồi máu|giảm khả năng hồi|trọng thương|heal_reduction|"
+    r"hồi\s*(?:phục\s*|lại\s*)?(?:[\d.,/%+\s]{0,20})?(?:chiêu|năng lượng|ma lực|nội năng|nộ|khí lực|điểm|linh lực)",
+    re.I,
+)
 _RX_TRUE_HP = re.compile(r"máu tối đa|target_max_hp|máu đã mất|target_missing_hp", re.I)
 _RX_EXECUTE = re.compile(r"kết liễu|máu đã mất|target_missing_hp|thấp máu", re.I)
 _RX_CARRY_ACCESS = re.compile(r"tuyến sau|chủ lực|áp sát|vòng|ẩn|lướt|nhảy", re.I)
@@ -160,42 +165,45 @@ def encode_hero_threat(hero_id: str, hero_pack: dict[str, Any]) -> HeroThreatPro
         ):
             scores["hp_scaled"] += 0.35 * conf
 
-        # Effects
+        # Concurrent effects (independent `if` checks so multi-effect skills never lose secondary signals)
+        cleaned_heal_text = _RX_HEAL_NOISE.sub(" ", detail)
         if effect == "hard_cc":
             scores["hard_cc"] += 0.35 * conf
-        elif effect == "soft_cc":
+        if effect == "soft_cc":
             scores["soft_cc"] += 0.25 * conf
-        elif effect == "heal" or _RX_HEAL.search(detail):
+        if effect in {"heal", "lifesteal"} or (
+            effect not in {"heal", "lifesteal"} and _RX_HEAL.search(cleaned_heal_text)
+        ):
             scores["healing"] += 0.30 * conf
-        elif effect == "shield" or _RX_SHIELD.search(detail):
+        if effect == "shield" or (effect != "shield" and _RX_SHIELD.search(detail)):
             scores["shielding"] += 0.30 * conf
-        elif effect == "heal_reduction" or _RX_ANTI_HEAL.search(detail):
+        if effect == "heal_reduction" or (effect != "heal_reduction" and _RX_ANTI_HEAL.search(detail)):
             scores["anti_healing"] += 0.40 * conf
-        elif effect == "stealth":
+        if effect == "stealth":
             # Distinguish true stealth vs untargetable/camouflage
             scores["stealth"] += 0.55 * conf
             scores["carry_access"] += 0.20 * conf
-        elif effect == "untargetable":
+        if effect == "untargetable":
             scores["cc_immunity"] += 0.20 * conf
             scores["dive"] += 0.20 * conf
-        elif effect == "cc_immunity" or _RX_CC_IMMUNE.search(detail):
+        if effect == "cc_immunity" or (effect != "cc_immunity" and _RX_CC_IMMUNE.search(detail)):
             scores["cc_immunity"] += 0.40 * conf
-        elif effect == "dash" or (charges and int(charges) >= 2):
+        if effect == "dash" or (charges and int(charges) >= 2):
             scores["mobility"] += 0.30 * conf
-        elif effect == "critical" or _RX_CRIT.search(detail):
+        if effect == "critical" or _RX_CRIT.search(detail):
             scores["crit"] += 0.40 * conf
             scores["burst"] += 0.20 * conf
-        elif effect == "armor_pen" or effect == "armor_reduction" or _RX_ARMOR_PEN.search(detail):
+        if effect in {"armor_pen", "armor_reduction"} or _RX_ARMOR_PEN.search(detail):
             scores["armor_pen"] += 0.35 * conf
-        elif effect == "magic_pen" or _RX_MAGIC_PEN.search(detail):
+        if effect == "magic_pen" or _RX_MAGIC_PEN.search(detail):
             scores["magic_pen"] += 0.35 * conf
-        elif effect == "empowered_attack":
+        if effect == "empowered_attack":
             scores["attack_freq"] += 0.22 * conf
             scores["burst"] += 0.22 * conf
-        elif effect == "accrue_stack":
+        if effect == "accrue_stack":
             scores["sustained"] += 0.20 * conf
             scores["ability_freq"] += 0.15 * conf
-        elif effect == "reset_cooldown":
+        if effect == "reset_cooldown":
             scores["ability_freq"] += 0.28 * conf
             scores["mobility"] += 0.18 * conf
 
@@ -278,9 +286,20 @@ def encode_team_threat(
     fed_set = set(fed_enemies) & set(canonical_enemies)
     canonical_allies = tuple(sorted(set(allies)))
 
+    cache = getattr(knowledge, "_threat_profile_cache", None)
+    if cache is None:
+        cache = {}
+        knowledge._threat_profile_cache = cache  # type: ignore[attr-defined]
+
     profiles: list[HeroThreatProfile] = []
     for hid in canonical_enemies:
-        prof = encode_hero_threat(hid, knowledge.get_hero_l1(hid))
+        l1_pack = knowledge.get_hero_l1(hid)
+        cached = cache.get(hid)
+        if cached is not None and cached[0] is l1_pack:
+            prof = cached[1]
+        else:
+            prof = encode_hero_threat(hid, l1_pack)
+            cache[hid] = (l1_pack, prof)
         if hid in fed_set:
             # Fed enemy increases offensive/threat axes by 35% (capped at 1.0)
             boosted = {
