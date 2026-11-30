@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from .constraints import RuneAllocation, compute_rune_stats, validate_items
@@ -23,7 +23,7 @@ from .synergy import TeamSynergyReport
 
 @dataclass(frozen=True)
 class CounterfactualComparison:
-    """Controlled comparison between the chosen decision and a concrete counterfactual under identical assumptions."""
+    """Controlled comparison between the chosen decision and a counterfactual under identical assumptions."""
 
     decision_id: str
     label: str
@@ -41,6 +41,9 @@ class CounterfactualComparison:
     uncertainty_flip: bool
     close_call: bool
     rationale: str
+    scenario_deltas: dict[str, float] = field(default_factory=dict)
+    detail_deltas: dict[str, float] = field(default_factory=dict)
+    evidence_breakdown: dict[str, list[str]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -84,22 +87,38 @@ def _cap_safe_rune_stats(
     return rstats, rcdr
 
 
+def _collect_live_vn_facts(items: list[str], knowledge: KnowledgeAdapter) -> list[str]:
+    facts = ["Chỉ số gốc Thane thuần (3835 HP / 166 Giáp / 80 GP, k=600) & giá KTQ 2040g / KHT 2180g (đo client VN)."]
+    live_prices = [
+        f"{knowledge.items[iid].name}: {int(knowledge.items[iid].price.value)}g"
+        for iid in items
+        if iid in knowledge.items
+        and knowledge.items[iid].price.evidence_layer == "LIVE_VN"
+        and isinstance(knowledge.items[iid].price.value, (int, float))
+    ]
+    if live_prices:
+        facts.append("Giá LIVE_VN: " + ", ".join(live_prices[:4]) + ".")
+    return facts
+
+
 def _eval_pair(
     items_a: list[str],
     runes_a: RuneAllocation,
+    spell_a: str,
     items_b: list[str],
     runes_b: RuneAllocation,
+    spell_b: str,
     summary: TeamMechanismSummary,
     report: SymbolicReport,
     synergy_report: TeamSynergyReport | None,
     knowledge: KnowledgeAdapter,
     assumptions: SimAssumptions,
     caches: dict[tuple[tuple[str, float], ...], dict[Any, Any]],
-) -> tuple[dict[str, float], float, float, float, int, bool]:
-    """Evaluate option A vs B under identical threat/assumptions + test sensitivity flip on unverified hypotheses."""
+) -> tuple[dict[str, float], dict[str, float], float, float, float, int, bool, dict[str, float], dict[str, float]]:
+    """Evaluate option A vs B under identical threat/assumptions + test unverified-hypothesis flip."""
     threat = summary.enhanced_threat
 
-    def _run_one(itms: list[str], rns: RuneAllocation):
+    def _run_one(itms: list[str], rns: RuneAllocation, sp: str):
         rstats, rcdr = _cap_safe_rune_stats(itms, rns, knowledge)
         ck = tuple(sorted(rstats.items()))
         cache = caches.setdefault(ck, {})
@@ -112,6 +131,7 @@ def _eval_pair(
             _cache=cache,
             ra_applicability=summary.ra_applicability,
             synergy_report=synergy_report,
+            spell=sp,
         )
         bridge = evaluate_budget_bridge_survival(
             itms,
@@ -131,21 +151,24 @@ def _eval_pair(
             rune_stats=rstats,
             synergy_report=synergy_report,
             enable_mobility_utility=True,
+            spell=sp,
         )
         reg = _regime_scores(axes, synergy_report, enable_mobility_utility=True)
         mean_u = sum(reg.values()) / max(len(reg), 1)
         return ev, axes, mean_u, rstats
 
-    ev_a, ax_a, u_a, rs_a = _run_one(items_a, runes_a)
-    ev_b, ax_b, u_b, rs_b = _run_one(items_b, runes_b)
+    ev_a, ax_a, u_a, rs_a = _run_one(items_a, runes_a, spell_a)
+    ev_b, ax_b, u_b, rs_b = _run_one(items_b, runes_b, spell_b)
 
     axis_deltas = {k: round(ax_a[k] - ax_b[k], 4) for k in V2_AXIS_NAMES}
+    scen_keys = sorted(set(ev_a.scenario_scores.keys()) & set(ev_b.scenario_scores.keys()))
+    scenario_deltas = {k: round(ev_a.scenario_scores[k] - ev_b.scenario_scores[k], 4) for k in scen_keys}
     s4_delta = round(ev_a.checkpoints["slot_4"].survival_ratio - ev_b.checkpoints["slot_4"].survival_ratio, 4)
     s6_delta = round(ev_a.checkpoints["slot_6"].survival_ratio - ev_b.checkpoints["slot_6"].survival_ratio, 4)
     g4_delta = int((ev_a.checkpoints["slot_4"].gold_cost or 0) - (ev_b.checkpoints["slot_4"].gold_cost or 0))
     util_delta = round(u_a - u_b, 4)
 
-    # Check whether unverified assumptions perturbation flips the slot-4 survival winner
+    # Perturb unverified assumptions (Thane passive off + % pen before flat pen) to detect flip sensitivity
     alt_assump = SimAssumptions(
         troy_shield_mode=assumptions.troy_shield_mode,
         thane_passive_ready_at_start=False,
@@ -153,13 +176,20 @@ def _eval_pair(
         enable_v4_scenarios=assumptions.enable_v4_scenarios,
     )
 
-    def _pert_s4(itms: list[str], rstats: dict[str, float]) -> float:
+    def _pert_s4(itms: list[str], rstats: dict[str, float], sp: str) -> float:
         st_s, _, _, _ = _sum_item_stats(itms[:4], knowledge, hero_level=12, rune_stats=rstats, assumptions=alt_assump)
         ratios = []
-        for sc in ("clean_burst", "sustained_dps"):
+        for sc in ("clean_burst", "sustained_dps", "assassin_peel"):
             st = build_combat_state(itms[:4], st_s, hero_level=12, assumptions=alt_assump)
             evs, dur = _generate_scenario_events(
-                sc, threat, set(itms[:4]), hero_level=12, regime="nominal", move_speed=st_s["move_speed"], assumptions=alt_assump
+                sc,
+                threat,
+                set(itms[:4]),
+                hero_level=12,
+                regime="nominal",
+                move_speed=st_s["move_speed"],
+                spell=sp,
+                assumptions=alt_assump,
             )
             res = simulate_timeline(st, evs, duration_s=dur, record_trace=False)
             ratios.append(max(0.0, res.hp / res.max_hp) if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp)))
@@ -167,11 +197,11 @@ def _eval_pair(
 
     flip = False
     if abs(s4_delta) > 0.004:
-        p_delta = _pert_s4(items_a, rs_a) - _pert_s4(items_b, rs_b)
+        p_delta = _pert_s4(items_a, rs_a, spell_a) - _pert_s4(items_b, rs_b, spell_b)
         if (s4_delta > 0 and p_delta < -0.002) or (s4_delta < 0 and p_delta > 0.002):
             flip = True
 
-    return axis_deltas, util_delta, s4_delta, s6_delta, g4_delta, flip
+    return axis_deltas, scenario_deltas, util_delta, s4_delta, s6_delta, g4_delta, flip, rs_a, rs_b
 
 
 class CounterfactualAnalyzer:
@@ -192,6 +222,7 @@ class CounterfactualAnalyzer:
         out: list[CounterfactualComparison] = []
         caches: dict[tuple[tuple[str, float], ...], dict[Any, Any]] = {}
         item_set = set(chosen_items)
+        live_facts = _collect_live_vn_facts(chosen_items, knowledge)
 
         def _make_cmp(
             decision_id: str,
@@ -200,14 +231,30 @@ class CounterfactualAnalyzer:
             opt_b_name: str,
             itms_a: list[str],
             rns_a: RuneAllocation,
+            sp_a: str,
             itms_b: list[str],
             rns_b: RuneAllocation,
+            sp_b: str,
             rationale_fn,
+            *,
+            extra_detail_fn=None,
+            extra_heuristic_notes: list[str] | None = None,
         ) -> CounterfactualComparison:
-            ax_d, u_d, s4_d, s6_d, g4_d, flip = _eval_pair(
-                itms_a, rns_a, itms_b, rns_b, summary, report, synergy_report, knowledge, assumptions, caches
+            ax_d, sc_d, u_d, s4_d, s6_d, g4_d, flip, rs_a, rs_b = _eval_pair(
+                itms_a, rns_a, sp_a, itms_b, rns_b, sp_b, summary, report, synergy_report, knowledge, assumptions, caches
             )
             close_call = abs(u_d) < 0.015
+            details = extra_detail_fn(ax_d, sc_d, rs_a, rs_b) if extra_detail_fn else {}
+            sim_metrics = [
+                f"s4_survival_delta={s4_d:+.4f}",
+                f"s6_survival_delta={s6_d:+.4f}",
+                *(f"{k}={v:+.4f}" for k, v in sc_d.items() if abs(v) > 1e-4),
+            ]
+            heur_notes = [
+                f"utility_delta={u_d:+.4f} (trọng số regime đa mục tiêu)",
+                f"mobility_delta={ax_d['mobility_utility']:+.4f}",
+                *(extra_heuristic_notes or []),
+            ]
             return CounterfactualComparison(
                 decision_id=decision_id,
                 label=label,
@@ -224,7 +271,14 @@ class CounterfactualAnalyzer:
                 axis_deltas=ax_d,
                 uncertainty_flip=flip,
                 close_call=close_call,
-                rationale=rationale_fn(ax_d, u_d, s4_d, g4_d, flip, close_call),
+                rationale=rationale_fn(ax_d, sc_d, u_d, s4_d, g4_d, flip, close_call),
+                scenario_deltas=sc_d,
+                detail_deltas=details,
+                evidence_breakdown={
+                    "simulated_metrics": sim_metrics,
+                    "heuristic_components": heur_notes,
+                    "live_vn_facts": live_facts,
+                },
             )
 
         # 1. Ra vs No-Ra
@@ -244,14 +298,17 @@ class CounterfactualAnalyzer:
                         f"Thay bằng {knowledge.items[alt_ra[ra_idx]].name}",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_ra,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"Giữ Ra chênh utility={u:+.3f}, chống hồi máu={ax['mechanism_counter_effectiveness']:+.3f}, "
-                            f"sống sót mốc 4={s4:+.3f} (chênh vàng {g4:+d}g)"
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] Mốc 4={s4:+.3f}, sustained={sc.get('sustained_dps', 0.0):+.3f} (chênh vàng {g4:+d}g); "
+                            f"[Heuristic] chống hồi máu={ax['mechanism_counter_effectiveness']:+.3f}, utility={u:+.3f}"
                             + (" [kèo sít sao]" if cc else "")
-                            + (" [nhạy với giả thuyết chưa xác minh]" if fl else ".")
+                            + (" [nhạy giả thuyết chưa xác minh]." if fl else ".")
                         ),
+                        extra_heuristic_notes=["Tỷ lệ chạm Hỏa diệm phụ thuộc độ áp sát thực chiến và chưa đo trực tiếp LIVE_VN."],
                     )
                 )
         else:
@@ -265,11 +322,13 @@ class CounterfactualAnalyzer:
                         "Đổi sang Áo choàng thần Ra",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_with_ra,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"Bỏ Ra giúp sống sót mốc 4 {s4:+.3f} và utility {u:+.3f}; "
-                            "không ép Ra nếu thiếu nguồn hồi máu thực tế hoặc tầm chạm thấp."
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] Bỏ Ra giúp sống sót mốc 4={s4:+.3f}, burst={sc.get('burst_clean', 0.0):+.3f}; "
+                            f"[Heuristic] utility={u:+.3f}; không ép Ra nếu thiếu nguồn hồi máu chạm tới."
                         ),
                     )
                 )
@@ -289,11 +348,13 @@ class CounterfactualAnalyzer:
                         f"Đẩy Ra sang slot {swap_target + 1}",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_pos,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"Đặt Ra ở slot {ra_idx + 1} chênh utility={u:+.3f}, "
-                            f"giữa trận={ax['midgame_same_budget_survival']:+.3f}, mốc 4={s4:+.3f} (chênh {g4:+d}g)."
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] Ra slot {ra_idx + 1}: mốc 4={s4:+.3f} (vàng {g4:+d}g); "
+                            f"[Heuristic] giữa trận={ax['midgame_same_budget_survival']:+.3f}, utility={u:+.3f}."
                         ),
                     )
                 )
@@ -311,13 +372,16 @@ class CounterfactualAnalyzer:
                         "Huân chương Troy",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_troy,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"Gaia chênh utility={u:+.3f}, cơ động={ax['mobility_utility']:+.3f}, "
-                            f"sống sót mốc 4={s4:+.3f} (chênh {g4:+d}g)"
-                            + (" [kèo sít sao phụ thuộc nhịp cấu rỉa/dồn]" if cc else ".")
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] Gaia vs Troy: mốc 4={s4:+.3f}, poke_engage={sc.get('approach_poke', 0.0):+.3f} (chênh {g4:+d}g); "
+                            f"[Heuristic] cơ động={ax['mobility_utility']:+.3f}, utility={u:+.3f}"
+                            + (" [kèo sít sao]" if cc else ".")
                         ),
+                        extra_heuristic_notes=["Nhịp hồi ngoài giao tranh Troy ~9s dùng mức ước lượng surrogate."],
                     )
                 )
         elif "huan-chuong-troy" in item_set:
@@ -332,13 +396,16 @@ class CounterfactualAnalyzer:
                         "Giáp Gaia",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_gaia,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"Troy chênh utility={u:+.3f}, sống sót mốc 4={s4:+.3f}, "
-                            f"cơ động={ax['mobility_utility']:+.3f} (chênh {g4:+d}g)"
-                            + (" [đảo kèo khi khiên OOC bị cấu rỉa vỡ sớm]" if fl else ".")
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] Troy vs Gaia: mốc 4={s4:+.3f}, clean_burst={sc.get('burst_clean', 0.0):+.3f} (chênh {g4:+d}g); "
+                            f"[Heuristic] cơ động={ax['mobility_utility']:+.3f}, utility={u:+.3f}"
+                            + (" [đảo kèo khi khiên OOC bị rỉa vỡ sớm]." if fl else ".")
                         ),
+                        extra_heuristic_notes=["Khiên OOC Troy chưa xác minh LIVE_VN thời gian hồi chính xác."],
                     )
                 )
 
@@ -355,11 +422,13 @@ class CounterfactualAnalyzer:
                         "Khiên thất truyền",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_ktt,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"KHT chênh utility={u:+.3f}, mốc 4={s4:+.3f}, cuối trận={ax['lategame_survival']:+.3f} "
-                            "(lợi hơn trước ST chuẩn %HP vì tập trung giáp thuần + 20% CDR)."
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] KHT: mốc 4={s4:+.3f}, sustained={sc.get('sustained_dps', 0.0):+.3f}; "
+                            f"[Heuristic] cuối trận={ax['lategame_survival']:+.3f}, utility={u:+.3f} (360 giáp + 20% CDR, ít bị phạt trước ST %HP)."
                         ),
                     )
                 )
@@ -375,85 +444,102 @@ class CounterfactualAnalyzer:
                         "Khiên huyền thoại",
                         chosen_items,
                         chosen_runes,
+                        chosen_spell,
                         alt_kht,
                         chosen_runes,
-                        lambda ax, u, s4, g4, fl, cc: (
-                            f"KTT chênh utility={u:+.3f}, mốc 4={s4:+.3f}, cuối trận={ax['lategame_survival']:+.3f} "
-                            "(bù 1200 Máu chống sát thương phép/hỗn hợp tốt hơn)."
+                        chosen_spell,
+                        lambda ax, sc, u, s4, g4, fl, cc: (
+                            f"[Mô phỏng] KTT: mốc 4={s4:+.3f}, burst={sc.get('burst_clean', 0.0):+.3f}; "
+                            f"[Heuristic] cuối trận={ax['lategame_survival']:+.3f}, utility={u:+.3f} (1200 Máu đệm chống phép/hỗn hợp)."
                         ),
                     )
                 )
 
-        # 5. 10% MS (Nhóm A) vs 4% MS (Nhóm B) runes on identical items
+        # 5. 10% MS (Nhóm A) vs 4% MS (Nhóm B) runes on identical items & spell (simultaneous mobility, HP, sustain, peel)
         cur_ms = compute_rune_stats(chosen_runes, knowledge)
         cur_ms_val = cur_ms.get("stat.move-speed", 0.0) + cur_ms.get("stat.move", 0.0)
         alt_purple_a = {"tim-iii-toc-danh-toc-chay": 10}
         alt_purple_b = {"tim-iii-mau-hoi-mau-toc-chay": 10}
-        if abs(cur_ms_val - 0.10) <= 1e-4:
-            r_b = RuneAllocation(red=chosen_runes.red, purple=alt_purple_b, green=chosen_runes.green)
-            out.append(
-                _make_cmp(
-                    "ms10_vs_ms4_runes",
-                    "Ngọc tím 10% tốc chạy (Nhóm A) vs 4% tốc chạy + 450 máu (Nhóm B)",
-                    "10% tốc chạy (Nhóm A)",
-                    "4% tốc chạy + 450 máu (Nhóm B)",
-                    chosen_items,
-                    chosen_runes,
-                    chosen_items,
-                    r_b,
-                    lambda ax, u, s4, g4, fl, cc: (
-                        f"Nhóm A 10% MS chênh cơ động={ax['mobility_utility']:+.3f}, sống sót mốc 4={s4:+.3f}, "
-                        f"utility tổng={u:+.3f}" + (" [kèo sít sao, tùy nhịp roam]" if cc else ".")
-                    ),
-                )
-            )
-        else:
-            r_a = RuneAllocation(red=chosen_runes.red, purple=alt_purple_a, green=chosen_runes.green)
-            out.append(
-                _make_cmp(
-                    "ms10_vs_ms4_runes",
-                    "Ngọc tím 4% tốc chạy + 450 máu (Nhóm B) vs 10% tốc chạy (Nhóm A)",
-                    "4% tốc chạy + 450 máu (Nhóm B)",
-                    "10% tốc chạy (Nhóm A)",
-                    chosen_items,
-                    chosen_runes,
-                    chosen_items,
-                    r_a,
-                    lambda ax, u, s4, g4, fl, cc: (
-                        f"Nhóm B 4% MS + 450 máu chênh sống sót mốc 4={s4:+.3f}, "
-                        f"cơ động={ax['mobility_utility']:+.3f}, utility tổng={u:+.3f}"
-                        + (" [kèo sít sao nếu cần đảo Mid-cánh nhiều hơn]" if cc else ".")
-                    ),
-                )
-            )
+        is_10ms = abs(cur_ms_val - 0.10) <= 1e-4
+        alt_runes = RuneAllocation(
+            red=chosen_runes.red,
+            purple=alt_purple_b if is_10ms else alt_purple_a,
+            green=chosen_runes.green,
+        )
 
-        # 6. Flash (toc-bien) vs Weaken (suy-nhuoc)
-        dive_combo = synergy_report.combo_scores.get("dive_backline_carry", 0.0) if synergy_report else 0.0
-        mob_dem = synergy_report.mobility_demand if synergy_report else 0.45
-        has_supp = bool(summary.suppression_heroes)
-        flash_edge = round(0.18 * mob_dem + (0.20 if has_supp else 0.0) - 0.16 * dive_combo, 4)
-        spell_delta = flash_edge if chosen_spell == "toc-bien" else -flash_edge
+        def _rune_detail(ax_d, sc_d, rs_a, rs_b) -> dict[str, float]:
+            ms_a = rs_a.get("stat.move-speed", 0.0) + rs_a.get("stat.move", 0.0)
+            ms_b = rs_b.get("stat.move-speed", 0.0) + rs_b.get("stat.move", 0.0)
+            return {
+                "move_speed_pct_delta": round(ms_a - ms_b, 4),
+                "hp_delta": round(rs_a.get("stat.hp", 0.0) - rs_b.get("stat.hp", 0.0), 1),
+                "regen_hp5_delta": round(rs_a.get("stat.regen", 0.0) - rs_b.get("stat.regen", 0.0), 1),
+                "mobility_delta": ax_d["mobility_utility"],
+                "sustain_delta": ax_d["combat_sustain"],
+                "peel_delta": ax_d["carry_peel"],
+                "early_roam_sim_delta": sc_d.get("early_roam", 0.0),
+                "poke_approach_sim_delta": sc_d.get("approach_poke", 0.0),
+            }
+
         out.append(
-            CounterfactualComparison(
-                decision_id="flash_vs_weaken",
-                label="Tốc biến vs Suy nhược",
-                applicable=True,
-                chosen_option="Tốc biến" if chosen_spell == "toc-bien" else "Suy nhược",
-                alternative_option="Suy nhược" if chosen_spell == "toc-bien" else "Tốc biến",
-                chosen_items=tuple(chosen_items),
-                alternative_items=tuple(chosen_items),
-                gold_delta_slot4=0,
-                survival_delta_slot4=0.0,
-                survival_delta_slot6=0.0,
-                mobility_delta=round(0.12 if chosen_spell == "toc-bien" else -0.12, 4),
-                utility_delta=spell_delta,
-                axis_deltas={"mobility_utility": round(0.12 if chosen_spell == "toc-bien" else -0.12, 4)},
-                uncertainty_flip=False,
-                close_call=abs(flash_edge) < 0.08 and not has_supp,
-                rationale=(
-                    "Tốc biến ưu thế khi cần Tốc biến + Chiêu 1 cắt Áp chế/kênh chiêu hoặc ép góc đội hình tầm xa; "
-                    f"Suy nhược tăng giá trị khi địch băng càn dồn sát thương cận chiến (dive={dive_combo:.2f})."
+            _make_cmp(
+                "ms10_vs_ms4_runes",
+                "Ngọc tím 10% tốc chạy (Nhóm A) vs 4% tốc chạy + 450 máu (Nhóm B)",
+                "10% tốc chạy (Nhóm A)" if is_10ms else "4% tốc chạy + 450 máu (Nhóm B)",
+                "4% tốc chạy + 450 máu (Nhóm B)" if is_10ms else "10% tốc chạy (Nhóm A)",
+                chosen_items,
+                chosen_runes,
+                chosen_spell,
+                chosen_items,
+                alt_runes,
+                chosen_spell,
+                lambda ax, sc, u, s4, g4, fl, cc: (
+                    f"[Mô phỏng] Mốc 4={s4:+.3f}, early_roam={sc.get('early_roam', 0.0):+.3f}, "
+                    f"approach_poke={sc.get('approach_poke', 0.0):+.3f}; "
+                    f"[Heuristic] cơ động={ax['mobility_utility']:+.3f}, duy trì={ax['combat_sustain']:+.3f}, "
+                    f"bảo kê={ax['carry_peel']:+.3f}, utility={u:+.3f}"
+                    + (" [kèo sít sao theo nhịp roam]." if cc else ".")
                 ),
+                extra_detail_fn=_rune_detail,
+                extra_heuristic_notes=[
+                    "Chỉ số ngọc (4%/10% MS, 450 HP, 52 hồi/5s) từ packs/catalogs/runes.json (official_undated_or_unresolved, chưa xác minh LIVE_VN)."
+                ],
+            )
+        )
+
+        # 6. Flash (toc-bien) vs Weaken (suy-nhuoc): FULL scenario-grounded simulation
+        alt_spell = "suy-nhuoc" if chosen_spell == "toc-bien" else "toc-bien"
+        out.append(
+            _make_cmp(
+                "flash_vs_weaken",
+                "Tốc biến vs Suy nhược",
+                "Tốc biến" if chosen_spell == "toc-bien" else "Suy nhược",
+                "Suy nhược" if chosen_spell == "toc-bien" else "Tốc biến",
+                chosen_items,
+                chosen_runes,
+                chosen_spell,
+                chosen_items,
+                chosen_runes,
+                alt_spell,
+                lambda ax, sc, u, s4, g4, fl, cc: (
+                    f"[Mô phỏng] Mốc 4={s4:+.3f} | tiếp cận={sc.get('approach_poke', 0.0):+.3f}, "
+                    f"bảo kê sát thủ={sc.get('assassin_peel', 0.0):+.3f}, "
+                    f"chống dồn={sc.get('burst_clean', 0.0):+.3f}, phản mở={sc.get('counter_engage_peel', 0.0):+.3f}; "
+                    f"[Heuristic] cơ động={ax['mobility_utility']:+.3f}, bảo kê={ax['carry_peel']:+.3f}, utility={u:+.3f}"
+                    + (" [nhạy giả thuyết]" if fl else "")
+                    + (" [kèo sít sao]." if cc else ".")
+                ),
+                extra_detail_fn=lambda ax_d, sc_d, _ra, _rb: {
+                    "approach_poke_delta": sc_d.get("approach_poke", 0.0),
+                    "counter_engage_delta": sc_d.get("counter_engage_peel", 0.0),
+                    "assassin_peel_delta": sc_d.get("assassin_peel", 0.0),
+                    "burst_clean_delta": sc_d.get("burst_clean", 0.0),
+                    "mobility_delta": ax_d["mobility_utility"],
+                    "peel_delta": ax_d["carry_peel"],
+                },
+                extra_heuristic_notes=[
+                    "Hệ số giảm sát thương Suy nhược và lợi thế cắt Tốc biến+S1 trong mô phỏng là giả thuyết surrogate, chưa là trị số LIVE_VN."
+                ],
             )
         )
 

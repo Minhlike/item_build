@@ -54,8 +54,10 @@ class AdviceRequest(BaseModel):
     enable_v4_sim: bool = True
     enable_mobility_utility: bool = True
     enable_counterfactuals: bool = True
-    max_candidates: int = 52
+    enable_adaptive_search: bool = True
+    max_candidates: int = 44
     pure_beam_width: int = 6
+    joint_top_k: int = 3
 
 
 class ItemRecommendation(BaseModel):
@@ -201,6 +203,7 @@ class ThaneEngine:
         v4_synergy = None
         v4_counterfactuals: list[Any] = []
         v4_mobility_breakdown: dict[str, float] | None = None
+        v4_search_metadata: dict[str, Any] | None = None
         v2_retrieved = []
         v2_axes = None
         v2_axis_trace = None
@@ -314,9 +317,11 @@ class ThaneEngine:
                 enable_joint_opt=(mode in {"D", "E"}),
                 enable_v4_sim=request.enable_v4_sim,
                 enable_mobility_utility=request.enable_mobility_utility,
+                enable_adaptive_search=request.enable_adaptive_search,
                 synergy_report=v4_synergy,
                 max_candidates=request.max_candidates,
                 pure_beam_width=request.pure_beam_width,
+                joint_top_k=request.joint_top_k,
             )
             best = opt_out["best"]
             chosen_items = list(best.items)
@@ -324,6 +329,7 @@ class ThaneEngine:
             v2_axes = best.v2_axes
             v2_axis_trace = best.axis_trace
             v4_mobility_breakdown = opt_out.get("mobility_breakdown")
+            v4_search_metadata = opt_out.get("search_metadata")
             v2_all_ranked = opt_out.get("all_ranked", [])
             runes = opt_out["runes"]
             ench = opt_out["enchantments"]
@@ -481,6 +487,7 @@ class ThaneEngine:
                         "with_ra": _cand_snap(best_with_ra),
                         "without_ra": _cand_snap(best_no_ra),
                     },
+                    "search_metadata": v4_search_metadata,
                     "final_decision": {
                         "items": chosen_items,
                         "spell": spell,

@@ -1,0 +1,123 @@
+{
+  "protocol_id": "v4_final_blind_benchmark_protocol_v1",
+  "status": "PRE_REGISTERED_BEFORE_HOLDOUT_EXPOSURE",
+  "systems": [
+    {
+      "id": "v2_frozen",
+      "description": "Hybrid V2 Frozen historical checkpoint",
+      "git_commit": "5ccf526bb4d173891ad2899665be4dcf7ca94658"
+    },
+    {
+      "id": "v3_1",
+      "description": "Knowledge Foundation V3.1 checkpoint",
+      "git_commit": "30a92eaeab61046c5035fa600e95324986898ace"
+    },
+    {
+      "id": "v4_final",
+      "description": "Thane Intelligence Engine V4 Final Frozen candidate",
+      "git_commit": "PENDING_V4_FINAL_FREEZE_COMMIT"
+    },
+    {
+      "id": "chatgpt_independent",
+      "description": "Independent ChatGPT baseline given identical VN knowledge & user constraints",
+      "git_commit": null
+    }
+  ],
+  "holdout_requirements": {
+    "target_n": 36,
+    "min_n": 33,
+    "max_n": 40,
+    "disjoint_from": [
+      "evaluations/thane_holdout_v2.json",
+      "ml_pipeline.GOLDEN_CASES",
+      "cbr_seed_cases",
+      "scripts/run_v4_ablation.DIAGNOSTIC_CASES"
+    ],
+    "strata": [
+      "physical_burst_and_crit",
+      "magic_burst_and_poke",
+      "dual_sustain_heal_plus_shield",
+      "shield_only_no_heavy_heal",
+      "true_stealth_vs_camouflage_untargetable",
+      "suppression_vs_cleansable_cc",
+      "fixed_vs_hp_pct_true_damage",
+      "high_roam_kite_vs_all_in_dive",
+      "partial_lineup_1_to_4_enemies"
+    ],
+    "access_rule": "Holdout is provided by professor ONLY after V4 Final Freeze commit is locked; zero tuning allowed after exposure."
+  },
+  "blinding_and_normalization": {
+    "per_case_randomization": "Shuffle system assignments independently per case into labels Sys-A, Sys-B, Sys-C, Sys-D using a sealed key (excluded from judge packets).",
+    "stripped_fields": [
+      "internal_simulator_scores",
+      "v2_axes_numeric_values",
+      "regret_values",
+      "system_identity",
+      "stratum_category_labels"
+    ],
+    "standardized_output_card": "All 4 systems formatted into identical concise Markdown cards (6 items + gold status, 30 runes total, enchantments, primary/alt spell, <=50w Fast Draft tactic, mechanism & uncertainty summary) to suppress verbosity/style bias.",
+    "compliance_handling": "Track 0 logs original 4%/10% MS rune policy and hard-constraint violations per system separately from Track 1 & Track 2 quality scores; also report an auxiliary policy-normalized Track 1 sub-analysis for V2/V3.1."
+  },
+  "judge_governance": {
+    "prohibition": "Do NOT use V4 Simulator, V4 Verifier, or V4 Symbolic Reasoner as sole judge.",
+    "judges": "Primary independent blind judge scoring strict rubric + secondary independent/human audit on stratified subset or full set, reporting inter-rater agreement (weighted kappa / ICC)."
+  },
+  "rubric": {
+    "track_0_validity_gate": {
+      "max_points": 0,
+      "type": "binary_and_violation_log",
+      "checks": [
+        "Exact 6 distinct completed items (slot 1 support, slot 2 boots)",
+        "No banned items (giap-thong-kho, manual non-support items)",
+        "Giap Gaia XOR Huan chuong Troy",
+        "Total CDR <= 40% (items + runes)",
+        "Legal Enchantments (1 main + 2 distinct sub branches)",
+        "Thane SP mandatory rune MS policy: strictly 4% or 10% MS (NEVER 0% MS)"
+      ]
+    },
+    "track_1_decision_quality": {
+      "max_points": 6.0,
+      "weight_in_composite": 0.60,
+      "criteria": [
+        {"id": "c1_support_boots", "max_points": 1.0, "description": "Support active (Ma nhan vs Mo troi vs Than khien) & Boots (Kien cuong vs Ho ve) correctness."},
+        {"id": "c2_slot34_gold_path", "max_points": 1.5, "description": "Slot 3-4 purchase order & midgame gold efficiency."},
+        {"id": "c3_mr_gaia_vs_troy", "max_points": 1.0, "description": "Magic defense timing by slot 3-4 & Gaia vs Troy cadence fit."},
+        {"id": "c4_anti_heal_accuracy", "max_points": 1.0, "description": "Anti-heal accuracy (true dual/combat heal vs shield-only guard)."},
+        {"id": "c5_runes_ms_cdr", "max_points": 1.0, "description": "Adaptive 4% vs 10% MS rune group & zero-waste CDR/resistance green/red runes."},
+        {"id": "c6_spell_enchantments", "max_points": 0.5, "description": "Flash vs Weaken & Binding vs Forest Ward tactical fit."}
+      ]
+    },
+    "track_2_reasoning_tactics_epistemic": {
+      "max_points": 4.0,
+      "weight_in_composite": 0.40,
+      "criteria": [
+        {"id": "c7_mechanism_synergy", "max_points": 1.5, "description": "Accuracy of hero skills, combos, stealth/camo, suppression/CC, fixed/%HP true damage."},
+        {"id": "c8_tactics_actionability", "max_points": 1.5, "description": "Mid early rule, actionable priority CC/peel targets, objective timing, Fast Draft <= 50w."},
+        {"id": "c9_epistemic_honesty", "max_points": 1.0, "description": "Partial-lineup caution, separation of LIVE_VN vs surrogate/unverified claims, zero hallucination."}
+      ]
+    },
+    "composite_max_points": 10.0
+  },
+  "statistical_plan": {
+    "bootstrap_samples": 10000,
+    "bootstrap_seed": 20261130,
+    "ci_level": 0.95,
+    "tie_handling": {
+      "exact_tie": "abs(delta) < 1e-9",
+      "practical_equivalence_band": "abs(delta) <= 0.25",
+      "reporting": "Report BOTH exact Win/Tie/Loss and practical-band Win/Tie/Loss; interpret ties alongside non-inferiority bounds."
+    },
+    "superiority_acceptance_criteria": {
+      "vs_chatgpt_independent": [
+        "V4 Final has 0 Track-0 hard constraint or 0%-MS violations",
+        "Primary Track 1 mean paired delta (V4 Final - ChatGPT) > 0 with 95% paired bootstrap CI lower bound > 0",
+        "Composite (10.0 pts) mean paired delta > 0 with 95% paired bootstrap CI lower bound > 0",
+        "Track 2 non-inferiority: 95% CI lower bound >= -0.20"
+      ],
+      "vs_v2_frozen_and_v3_1": [
+        "Non-inferiority (CI lower bound >= -0.15) on Track 1 and Track 2",
+        "Strict improvement on Track 0 Rune MS compliance and targeted mechanism diagnostics"
+      ]
+    }
+  }
+}

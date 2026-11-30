@@ -209,16 +209,41 @@ def test_mobility_utility_and_upgraded_simulator_scenarios(engine: ThaneEngine):
 
 
 def test_counterfactuals_structured_tactics_and_verifier(engine: ThaneEngine):
-    resp = engine.advise(
-        AdviceRequest(enemies=["helen", "alice", "lu-bo", "veres", "violet"], fast_draft=False, explain=True)
-    )
+    team_cf = ["helen", "alice", "lu-bo", "veres", "violet"]
+    resp_fast = engine.advise(AdviceRequest(enemies=team_cf, fast_draft=True, explain=False))
+    resp = engine.advise(AdviceRequest(enemies=team_cf, fast_draft=False, explain=True))
+
+    # Fast Draft vs Full Explain primary decision parity
+    assert [x.id for x in resp_fast.items] == [x.id for x in resp.items]
+    assert resp_fast.runes.model_dump() == resp.runes.model_dump()
+    assert resp_fast.enchantments.model_dump() == resp.enchantments.model_dump()
+    assert resp_fast.spell == resp.spell
+    assert resp_fast.alt_spell == resp.alt_spell
+    assert resp_fast.tactic_fast_draft == resp.tactic_fast_draft
+
     exp = resp.explanation or {}
     assert exp.get("engine_version") == "v4"
+    sm = (exp.get("decision_trace") or {}).get("search_metadata") or {}
+    assert sm.get("adaptive_enabled") is True
+    assert sm.get("candidates_evaluated", 0) >= 44
+
     cfs = exp.get("counterfactuals", [])
-    cf_ids = {c["decision_id"] for c in cfs}
-    assert {"ra_vs_no_ra", "gaia_vs_troy", "kht_vs_ktt", "ms10_vs_ms4_runes", "flash_vs_weaken"} <= cf_ids or len(cfs) >= 4
-    assert "ms10_vs_ms4_runes" in cf_ids
-    assert "flash_vs_weaken" in cf_ids
+    cf_by_id = {c["decision_id"]: c for c in cfs}
+    assert {"ms10_vs_ms4_runes", "flash_vs_weaken"} <= set(cf_by_id.keys())
+    assert len(cfs) >= 4
+
+    # ms10_vs_ms4_runes must simultaneously quantify mobility, HP, regen/5s & peel
+    cf_rune = cf_by_id["ms10_vs_ms4_runes"]
+    for dk in ("move_speed_pct_delta", "hp_delta", "regen_hp5_delta", "mobility_delta", "sustain_delta", "peel_delta"):
+        assert dk in cf_rune["detail_deltas"], f"Missing rune detail delta {dk}"
+    assert set(cf_rune["evidence_breakdown"].keys()) == {"simulated_metrics", "heuristic_components", "live_vn_facts"}
+
+    # flash_vs_weaken must run scenario-grounded simulation with non-zero deltas & explicit evidence separation
+    cf_spell = cf_by_id["flash_vs_weaken"]
+    assert cf_spell["scenario_deltas"], "flash_vs_weaken missing simulated scenario_deltas"
+    assert any(abs(v) > 1e-4 for v in cf_spell["scenario_deltas"].values())
+    assert set(cf_spell["evidence_breakdown"].keys()) == {"simulated_metrics", "heuristic_components", "live_vn_facts"}
+    assert "giả thuyết" in " ".join(cf_spell["evidence_breakdown"]["heuristic_components"]).lower()
 
     plan = exp.get("structured_tactical_plan", {})
     for req_key in (
@@ -302,7 +327,14 @@ def test_counterfactuals_structured_tactics_and_verifier(engine: ThaneEngine):
     _ = sym_rep
 
 
-def test_v4_permutation_invariance_and_latency(engine: ThaneEngine):
+def test_v4_permutation_invariance_offline_and_latency(engine: ThaneEngine, monkeypatch: pytest.MonkeyPatch):
+    import socket
+
+    def _forbid_network(*args, **kwargs):  # type: ignore[no-untyped-def]
+        raise AssertionError("Offline V4 engine must never open network sockets")
+
+    monkeypatch.setattr(socket, "create_connection", _forbid_network)
+
     base = ["nakroth", "liliana", "hayate", "florentino", "aya"]
     ref = engine.advise(AdviceRequest(enemies=base, fast_draft=True, explain=True))
     rng = random.Random(2026)

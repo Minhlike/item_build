@@ -395,6 +395,7 @@ class BuildEvaluation:
     uncertainty_notes: tuple[str, ...]
     scenario_trace: dict[str, Any] = field(default_factory=dict)
     uncertainty_intervals: dict[str, dict[str, float]] = field(default_factory=dict)
+    scenario_scores: dict[str, float] = field(default_factory=dict)
 
 
 def _scale_stat(val: float, layer: str, assumptions: SimAssumptions) -> float:
@@ -610,9 +611,10 @@ def _generate_scenario_events(
     regime: Literal["nominal", "high_pen", "low_uptime"],
     move_speed: float = 440.0,
     synergy_scores: dict[str, float] | None = None,
+    spell: str = "toc-bien",
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
 ) -> tuple[list[SimEvent], float]:
-    """Build threat-proportional multi-state events with distance/approach & synergy modulation."""
+    """Build threat-proportional multi-state events with distance/approach, spell & synergy modulation."""
     s_phys = threat.axis_sum["physical"]
     s_magic = threat.axis_sum["magic"]
     s_true = threat.axis_sum["true_dmg"]
@@ -659,24 +661,31 @@ def _generate_scenario_events(
     if "ma-nhan" in sup_id:
         ambush_amp = 1.0 + 0.05 * threat.interactions["stealth_ambush_pressure"]
 
+    # Surrogate spell timing modifiers (Toc bien aids approach/interrupt/disengage; Suy nhuoc trims melee diver burst)
+    dive_contact = max(threat.axis_max["dive"], syn.get("dive_backline_carry", 0.0))
+    weaken_close = (1.0 - (0.06 + 0.07 * min(1.0, dive_contact))) if spell == "suy-nhuoc" else 1.0
+    flash_approach = 0.93 if spell == "toc-bien" else 1.0
+    flash_interrupt = 0.94 if (spell == "toc-bien" and (threat.axis_max["hard_cc"] >= 0.40 or syn.get("cc_chain_burst", 0.0) >= 0.40)) else 1.0
+
     events: list[SimEvent] = []
     if s_anti_heal > 0.2:
         events.append(SimEvent(0.5, "anti_heal_window", {"start_s": 0.5, "end_s": 5.5, "reduction": 0.40}))
 
     if scenario_name == "clean_burst":
         dur = 3.5
+        w_cb = (0.91 + 0.06 * (1.0 - min(1.0, dive_contact))) if spell == "suy-nhuoc" else 0.96
         for t, frac in ((0.4, 0.35), (1.1, 0.40), (2.0, 0.25)):
             if phys_burst > 0:
-                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * ambush_amp, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * ambush_amp * w_cb, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
-                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * ambush_amp, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * ambush_amp * w_cb, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_burst > 0 or hp_true_ratio > 0:
                 events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * ambush_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     elif scenario_name == "poke_into_engage":
-        # Pre-fight poke chips OOC shields; move speed + Gaia +5% MS trims non-lock poke approach exposure
+        # Pre-fight poke chips OOC shields; move speed + Gaia +5% MS + Flash approach trims poke exposure
         dur = 6.5
-        poke_dodge = (0.94 if "giap-gaia" in item_set else 1.0) * approach_exposure
+        poke_dodge = (0.94 if "giap-gaia" in item_set else 1.0) * approach_exposure * flash_approach
         poke_force_amp = 1.0 + 0.14 * syn.get("poke_force_engage", 0.0)
         poke_m = (850.0 * (s_magic / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge * poke_force_amp if s_magic > 0 else 0.0
         poke_p = (700.0 * (s_phys / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge * poke_force_amp if s_phys > 0 else 0.0
@@ -687,18 +696,19 @@ def _generate_scenario_events(
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "physical", "flat": poke_p * 0.5, "pct_pen": pct_apen, "flat_pen": flat_pen}))
         if s_magic >= 1.2 and (threat.axis_sum["poke"] + threat.axis_sum["sustained"] + syn.get("poke_force_engage", 0.0)) >= 0.8:
             events.append(SimEvent(2.5, "troy_state_set", {"state": "broken"}))
+        eng_w = weaken_close if dive_contact >= 0.50 else (0.95 if spell == "toc-bien" else 1.0)
         for t, frac in ((3.2, 0.40), (4.0, 0.35), (4.8, 0.25)):
             if phys_burst > 0:
-                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * eng_w, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
-                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * eng_w, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_burst > 0 or hp_true_ratio > 0:
                 events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     elif scenario_name == "multi_wave_skirmish":
-        # Wave 1 (0.5..1.5) -> disengage reset gap (affected by move_speed) -> Wave 2 (9.5..11.5)
+        # Wave 1 (0.5..1.5) -> disengage reset gap (affected by move_speed + Flash) -> Wave 2 (9.5..11.5)
         dur = 12.5
-        reset_mit = max(0.88, min(1.06, approach_exposure))
+        reset_mit = max(0.85, min(1.06, approach_exposure * flash_approach))
         for t, frac in ((0.5, 0.30), (1.5, 0.30)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
@@ -722,18 +732,19 @@ def _generate_scenario_events(
         true_dps = (400.0 * s_true) * scale * dps_factor if s_true > 0 else 0.0
         hp_ratio_sec = 0.022 * min(1.5, s_hp) * true_hp_amp if s_hp > 0 and s_true > 0 else 0.0
         for sec in range(1, 10):
+            w_sec = weaken_close if (spell == "suy-nhuoc" and sec <= 2) else 1.0
             t = float(sec)
             if phys_dps > 0:
-                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_dps, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_dps * w_sec, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_dps > 0:
-                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "magic", "flat": magic_dps, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "magic", "flat": magic_dps * w_sec, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_dps > 0 or hp_ratio_sec > 0:
                 events.append(SimEvent(t + 0.2, "damage", {"damage_kind": "true", "flat": true_dps, "target_max_hp_ratio": hp_ratio_sec}))
 
     elif scenario_name == "early_roam":
-        # Mid -> river -> sidelane early skirmish where move speed trims arrival exposure
+        # Mid -> river -> sidelane early skirmish where move speed & Flash arrival trims exposure
         dur = 4.5
-        roam_factor = 0.72 * approach_exposure
+        roam_factor = 0.72 * approach_exposure * flash_approach
         for t, frac in ((0.5, 0.45), (1.6, 0.35), (2.8, 0.20)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * roam_factor, "pct_pen": pct_apen * 0.7, "flat_pen": flat_pen * 0.7}))
@@ -745,7 +756,7 @@ def _generate_scenario_events(
     elif scenario_name == "objective_contest":
         # Dragon/Caesar pit contest: choke AoE + CC-chain follow-up + sustained DPS
         dur = 7.0
-        choke_amp = 1.05 * cc_chain_amp * (0.94 if "giay-kien-cuong" in item_set else 1.0)
+        choke_amp = 1.05 * cc_chain_amp * (0.94 if "giay-kien-cuong" in item_set else 1.0) * (0.95 if spell == "suy-nhuoc" else 1.0) * flash_interrupt
         for t, frac in ((0.5, 0.35), (1.6, 0.35), (3.0, 0.30)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * choke_amp, "pct_pen": pct_apen, "flat_pen": flat_pen}))
@@ -758,10 +769,10 @@ def _generate_scenario_events(
                 events.append(SimEvent(float(sec), "damage", {"damage_kind": "physical", "flat": 420.0 * (s_phys / 1.8) * scale * (1.0 - 0.55 * as_slow), "pct_pen": pct_apen, "flat_pen": flat_pen}))
 
     elif scenario_name == "assassin_peel":
-        # Backline dive/stealth arrival: peel latency benefits from higher MS & Ma nhan / Mo troi / Than khien
+        # Backline dive/stealth arrival: peel latency benefits from MS; Suy nhuoc weakens close diver burst
         dur = 5.0
         peel_mit = max(0.86, min(1.08, approach_exposure))
-        total_amp = dive_amp * ambush_amp * peel_mit
+        total_amp = dive_amp * ambush_amp * peel_mit * weaken_close * flash_interrupt
         if "mo-troi" in sup_id:
             total_amp *= 0.90
         elif "than-khien" in sup_id:
@@ -772,7 +783,7 @@ def _generate_scenario_events(
             if magic_burst > 0:
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * total_amp, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_burst > 0 or hp_true_ratio > 0:
-                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * total_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * dive_amp * ambush_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     else:  # peel_counter_engage: CC multiplier always >= 1.0 (attenuates extra CC hazard, never grants fake DR at zero CC)
         dur = 5.0
@@ -782,16 +793,16 @@ def _generate_scenario_events(
             cc_extra *= 0.55
         if "giay-kien-cuong" in item_set:
             cc_extra *= 0.65
-        cc_amp = (1.0 + cc_extra) * cc_chain_amp
+        cc_amp = (1.0 + cc_extra) * cc_chain_amp * flash_interrupt
 
-        total_amp = cc_amp * ambush_amp
+        total_amp = cc_amp * ambush_amp * (0.94 if spell == "suy-nhuoc" else 1.0)
         for t, frac in ((0.6, 0.40), (1.8, 0.35), (3.0, 0.25)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * total_amp, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * total_amp, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_burst > 0 or hp_true_ratio > 0:
-                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * total_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * cc_amp * ambush_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     events.sort(key=lambda e: e.time_s)
     return events, dur
@@ -806,6 +817,7 @@ def _get_scenario_events_cached(
     regime: Literal["nominal", "high_pen", "low_uptime"],
     move_speed: float = 440.0,
     synergy_scores: dict[str, float] | None = None,
+    spell: str = "toc-bien",
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     _cache: dict[Any, Any] | None = None,
 ) -> tuple[list[SimEvent], float]:
@@ -819,6 +831,7 @@ def _get_scenario_events_cached(
             regime=regime,
             move_speed=move_speed,
             synergy_scores=synergy_scores,
+            spell=spell,
             assumptions=assumptions,
         )
     has_as_slow = "khien-that-truyen" in item_set or "khien-huyen-thoai" in item_set
@@ -828,7 +841,7 @@ def _get_scenario_events_cached(
     has_kien_cuong = "giay-kien-cuong" in item_set
     ms_bucket = round(move_speed / 16.0)
     syn_key = tuple(sorted((k, round(v, 3)) for k, v in (synergy_scores or {}).items())) if synergy_scores else ()
-    key = ("_ev", scenario_name, hero_level, regime, has_as_slow, has_ma_nhan, has_mo_troi, has_gaia, has_kien_cuong, ms_bucket, syn_key)
+    key = ("_ev", scenario_name, hero_level, regime, has_as_slow, has_ma_nhan, has_mo_troi, has_gaia, has_kien_cuong, ms_bucket, syn_key, spell)
     cached = _cache.get(key)
     if cached is not None:
         return cached
@@ -840,6 +853,7 @@ def _get_scenario_events_cached(
         regime=regime,
         move_speed=move_speed,
         synergy_scores=synergy_scores,
+        spell=spell,
         assumptions=assumptions,
     )
     _cache[key] = res
@@ -857,6 +871,7 @@ def evaluate_build(
     _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
     ra_applicability: float | None = None,
     synergy_report: Any | None = None,
+    spell: str = "toc-bien",
 ) -> BuildEvaluation:
     """Evaluate a 6-item build across Slot 3, 4, 6 checkpoints & multi-state V4 scenarios."""
     rstats = rune_stats or {}
@@ -877,6 +892,7 @@ def evaluate_build(
     checkpoints: dict[str, CheckpointSummary] = {}
     all_uncertainties: list[str] = []
     trace_bundle: dict[str, Any] = {}
+    slot3_scores: dict[tuple[str, str], float] = {}
     slot4_scores: dict[tuple[str, str], float] = {}
     slot6_scores: dict[tuple[str, str], float] = {}
     full_stats: dict[str, float] = {}
@@ -887,9 +903,9 @@ def evaluate_build(
     syn_cache_tag = tuple(sorted((k, round(v, 3)) for k, v in (syn_scores or {}).items())) if syn_scores else ()
 
     for label, sub_items, lvl, scens in checkpoints_spec:
-        ck = (label, frozenset(sub_items), syn_cache_tag)
+        ck = (label, frozenset(sub_items), syn_cache_tag, spell)
         if use_cache and ck in _cache:
-            cp_base, stats, gold, cached_unc, cached_s4, cached_s6 = _cache[ck]
+            cp_base, stats, gold, cached_unc, cached_s3, cached_s4, cached_s6 = _cache[ck]
             checkpoints[label] = CheckpointSummary(
                 slot_label=cp_base.slot_label,
                 items=tuple(sub_items),
@@ -903,6 +919,8 @@ def evaluate_build(
                 worst_case_survival_ratio=cp_base.worst_case_survival_ratio,
             )
             all_uncertainties.extend(cached_unc)
+            if label == "slot_3":
+                slot3_scores = cached_s3
             if label == "slot_4":
                 slot4_scores = cached_s4
             if label == "slot_6":
@@ -922,6 +940,7 @@ def evaluate_build(
 
         nominal_ratios: list[float] = []
         worst_ratios: list[float] = []
+        local_s3: dict[tuple[str, str], float] = {}
         local_s4: dict[tuple[str, str], float] = {}
         local_s6: dict[tuple[str, str], float] = {}
         for scen in scens:
@@ -953,6 +972,7 @@ def evaluate_build(
                     regime=regime,
                     move_speed=stats["move_speed"],
                     synergy_scores=syn_scores,
+                    spell=spell,
                     assumptions=assumptions,
                     _cache=_cache,  # type: ignore[arg-type]
                 )
@@ -961,6 +981,9 @@ def evaluate_build(
                 )
                 raw_ratio = max(0.0, res.hp / res.max_hp) if res.deaths == 0 else 0.0
                 ratio = raw_ratio if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp))
+                if label == "slot_3":
+                    local_s3[(scen, regime)] = round(raw_ratio, 4)
+                    slot3_scores[(scen, regime)] = round(raw_ratio, 4)
                 if label == "slot_4":
                     local_s4[(scen, regime)] = round(raw_ratio, 4)
                     slot4_scores[(scen, regime)] = round(raw_ratio, 4)
@@ -996,7 +1019,7 @@ def evaluate_build(
         )
         checkpoints[label] = cp
         if use_cache:
-            _cache[ck] = (cp, stats, gold, unc, local_s4, local_s6)
+            _cache[ck] = (cp, stats, gold, unc, local_s3, local_s4, local_s6)
 
     full_set = set(item_ids)
     burst_surv = round(0.50 * slot6_scores[("clean_burst", "nominal")] + 0.50 * slot6_scores[("poke_into_engage", "nominal")], 4)
@@ -1039,6 +1062,10 @@ def evaluate_build(
         raw_peel += 0.10 * min(1.0, threat.axis_sum["crit"] + 0.45 * threat.axis_sum["attack_freq"] / 2.0)
     if "ao-choang-bang-gia" in full_set:
         raw_peel += 0.08
+    if spell == "suy-nhuoc" and threat.axis_max["dive"] >= 0.50:
+        raw_peel += 0.05
+    elif spell == "toc-bien":
+        raw_peel += 0.04 * min(1.0, enemy_cc + 0.5 * threat.axis_max["poke"])
     peel_utility = round(min(1.0, raw_peel / 1.40), 4)
 
     heal_need = min(1.0, threat.axis_sum["healing"] / 1.4 + 0.35 * threat.interactions["heal_amp_synergy"])
@@ -1154,6 +1181,17 @@ def evaluate_build(
         "full_gold": float(full_gold or 0),
     }
 
+    scenario_scores = {
+        "early_roam": slot3_scores.get(("early_roam", "nominal"), checkpoints["slot_3"].survival_ratio),
+        "approach_poke": slot6_scores.get(("poke_into_engage", "nominal"), 0.0),
+        "burst_clean": slot6_scores.get(("clean_burst", "nominal"), 0.0),
+        "sustained_dps": slot6_scores.get(("sustained_dps", "nominal"), 0.0),
+        "multi_wave": slot6_scores.get(("multi_wave_skirmish", "nominal"), 0.0),
+        "counter_engage_peel": slot6_scores.get(("peel_counter_engage", "nominal"), 0.0),
+        "objective_contest": slot6_scores.get(("objective_contest", "nominal"), checkpoints["slot_4"].survival_ratio),
+        "assassin_peel": slot6_scores.get(("assassin_peel", "nominal"), checkpoints["slot_4"].survival_ratio),
+    }
+
     return BuildEvaluation(
         items=tuple(item_ids),
         model_kind=SURROGATE_MODEL_KIND,
@@ -1163,6 +1201,7 @@ def evaluate_build(
         uncertainty_notes=tuple(dict.fromkeys(all_uncertainties)),
         scenario_trace=trace_bundle,
         uncertainty_intervals=uncertainty_intervals,
+        scenario_scores=scenario_scores,
     )
 
 

@@ -71,6 +71,8 @@ def compute_mobility_utility(
     summary: TeamMechanismSummary,
     synergy_report: Any | None,
     knowledge: KnowledgeAdapter,
+    *,
+    spell: str = "toc-bien",
 ) -> tuple[float, dict[str, float], str]:
     """Compute dedicated Mobility Utility axis across 6 SP tactical dimensions (never converts MS into fake HP)."""
     rune_ms = rune_stats.get("stat.move-speed", 0.0) + rune_stats.get("stat.move", 0.0)
@@ -96,9 +98,12 @@ def compute_mobility_utility(
     mob_demand = float(getattr(synergy_report, "mobility_demand", 0.45)) if synergy_report is not None else 0.45
     combo_scores = getattr(synergy_report, "combo_scores", {}) if synergy_report is not None else {}
 
+    flash_reach = 0.07 if spell == "toc-bien" else 0.0
+    flash_arrival = 0.04 if spell == "toc-bien" else 0.0
+    flash_disengage = 0.05 if spell == "toc-bien" else 0.0
     early_roam_tempo = round(_clamp01(0.44 + 0.48 * ms_norm + 0.08 * hermes_bonus), 4)
-    fight_arrival = round(_clamp01(0.40 + 0.44 * ms_norm + 0.12 * cdr_norm + (0.04 if "giap-gaia" in item_set else 0.0)), 4)
-    engage_reach = round(_clamp01(0.42 + 0.42 * ms_norm + 0.16 * cdr_norm), 4)
+    fight_arrival = round(_clamp01(0.40 + 0.44 * ms_norm + 0.12 * cdr_norm + (0.04 if "giap-gaia" in item_set else 0.0) + flash_arrival), 4)
+    engage_reach = round(_clamp01(0.42 + 0.42 * ms_norm + 0.16 * cdr_norm + flash_reach), 4)
 
     if "ao-choang-than-ra" in item_set and summary.heavy_healer_ids:
         ra_slot_bonus = 0.08 if items.index("ao-choang-than-ra") <= 3 else 0.0
@@ -121,6 +126,7 @@ def compute_mobility_utility(
             + 0.36 * ms_norm
             + (0.16 if "giap-gaia" in item_set else 0.0)
             + (0.10 if "phu-chu-truong-sinh" in item_set else 0.0)
+            + flash_disengage
         ),
         4,
     )
@@ -174,6 +180,7 @@ def compute_v2_axes(
     rune_stats: dict[str, float] | None = None,
     synergy_report: Any | None = None,
     enable_mobility_utility: bool = True,
+    spell: str = "toc-bien",
 ) -> tuple[dict[str, float], dict[str, str]]:
     """Compute the 7 normalized [0, 1], traceable SP evaluation axes."""
     items = list(ev.items)
@@ -334,7 +341,7 @@ def compute_v2_axes(
 
     if enable_mobility_utility:
         mob_axis, _mob_bd, mob_trace = compute_mobility_utility(
-            items, rune_stats or {}, summary, synergy_report, knowledge
+            items, rune_stats or {}, summary, synergy_report, knowledge, spell=spell
         )
     else:
         mob_axis = 0.5
@@ -598,10 +605,14 @@ class HybridThaneOptimizer:
         enable_joint_opt: bool = True,
         enable_v4_sim: bool = True,
         enable_mobility_utility: bool = True,
+        enable_adaptive_search: bool = True,
         synergy_report: Any | None = None,
-        max_candidates: int = 52,
+        max_candidates: int = 44,
         pure_beam_width: int = 6,
         joint_top_k: int = 3,
+        adaptive_max_candidates: int = 84,
+        adaptive_joint_top_k: int = 4,
+        adaptive_regret_gap_threshold: float = 0.008,
         assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ) -> dict[str, Any]:
         def _clone_assump(v4_flag: bool) -> SimAssumptions:
@@ -683,7 +694,7 @@ class HybridThaneOptimizer:
             rep_pairs.append((top_sups[0], top_boots[1]))
 
         screen_cache: dict[Any, Any] = {}
-        for sup_b in rep_pairs[:2]:
+        for sup_b in rep_pairs[:1]:
             pure_cands = self.pure.generate_candidates(
                 threat,
                 knowledge,
@@ -696,7 +707,7 @@ class HybridThaneOptimizer:
                 rune_stats=init_rstats,
                 _cache=screen_cache,
             )
-            for c in pure_cands[:18]:
+            for c in pure_cands[:20]:
                 _register(c, "pure_optimizer")
 
         # Explore alternate (sup, boot) permutations + slot 3 <-> slot 4 build-order swaps on top cores
@@ -722,98 +733,117 @@ class HybridThaneOptimizer:
             for preset in SAVED_PRESETS.values():
                 _register(list(preset["items"]), "preset_fallback")
 
-        # Bounded evaluation batch (max_candidates <= 0 evaluates full deduplicated pool)
-        eval_pool = ordered_cands if max_candidates <= 0 else ordered_cands[:max_candidates]
         raw_evals: list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str]]] = []
-        for cand in eval_pool:
-            # Evaluate without exceeding CDR cap if cand already has high CDR
-            cand_item_cdr = sum(
-                float(knowledge.items[iid].cdr.value)
-                for iid in cand
-                if knowledge.items[iid].cdr.is_known and isinstance(knowledge.items[iid].cdr.value, (int, float))
-            )
-            rstats_use = init_rstats if cand_item_cdr + init_rcdr <= CDR_CAP + 1e-6 else compute_rune_stats(
-                RuneAllocation(
-                    red=runes_init.red,
-                    purple=runes_init.purple,
-                    green={"xanh-iii-giap-giap-phep": 10},
-                ),
-                knowledge,
-            )
-            eff_rcdr = rstats_use.get("stat.cooldown-reduction", 0.0) + rstats_use.get("stat.cdr", 0.0)
-            ev = evaluate_build(
-                cand,
-                threat,
-                knowledge,
-                rune_stats=rstats_use,
-                assumptions=eff_assumptions,
-                _cache=cache,
-                ra_applicability=summary.ra_applicability,
-                synergy_report=synergy_report,
-            )
-            bridge = evaluate_budget_bridge_survival(
-                cand,
-                threat,
-                knowledge,
-                rune_stats=rstats_use,
-                assumptions=eff_assumptions,
-                _cache=cache,
-            )
-            axes, trace = compute_v2_axes(
-                ev,
-                bridge,
-                summary,
-                report,
-                knowledge,
-                rune_cdr=eff_rcdr,
-                rune_stats=rstats_use,
-                synergy_report=synergy_report,
-                enable_mobility_utility=enable_mobility_utility,
-            )
-            raw_evals.append((cand, ev, axes, trace))
 
-        vectors = {
-            "|".join(cand): tuple(axes[k] for k in V2_AXIS_NAMES)
-            for cand, _, axes, _ in raw_evals
-        }
-        pareto_keys = set(pareto_front(vectors))
-
-        per_build_regimes = {
-            tuple(cand): _regime_scores(axes, synergy_report, enable_mobility_utility=enable_mobility_utility)
-            for cand, _, axes, _ in raw_evals
-        }
-        regime_names = tuple(next(iter(per_build_regimes.values())).keys()) if per_build_regimes else ("midgame", "burst", "sustained", "robust")
-        best_per_regime = {
-            r: max(per_build_regimes[tuple(cand)][r] for cand, _, _, _ in raw_evals)
-            for r in regime_names
-        }
-
-        ranked: list[HybridRankedBuild] = []
-        for cand, ev, axes, trace in raw_evals:
-            tc = tuple(cand)
-            reg = per_build_regimes[tc]
-            max_regret = max(best_per_regime[r] - reg[r] for r in regime_names)
-            mean_util = sum(reg.values()) / len(regime_names)
-            ranked.append(
-                HybridRankedBuild(
-                    items=tc,
-                    evaluation=ev,
-                    v2_axes=axes,
-                    axis_trace=trace,
-                    regret=round(max_regret, 5),
-                    scalar_utility=round(mean_util, 5),
-                    pareto_optimal="|".join(cand) in pareto_keys,
-                    source_tags=tuple(sorted(sources_by_build[tc])),
+        def _append_stage1_evals(cands_slice: list[list[str]]) -> None:
+            for cand in cands_slice:
+                cand_item_cdr = sum(
+                    float(knowledge.items[iid].cdr.value)
+                    for iid in cand
+                    if knowledge.items[iid].cdr.is_known and isinstance(knowledge.items[iid].cdr.value, (int, float))
                 )
-            )
+                rstats_use = init_rstats if cand_item_cdr + init_rcdr <= CDR_CAP + 1e-6 else compute_rune_stats(
+                    RuneAllocation(
+                        red=runes_init.red,
+                        purple=runes_init.purple,
+                        green={"xanh-iii-giap-giap-phep": 10},
+                    ),
+                    knowledge,
+                )
+                eff_rcdr = rstats_use.get("stat.cooldown-reduction", 0.0) + rstats_use.get("stat.cdr", 0.0)
+                ev = evaluate_build(
+                    cand,
+                    threat,
+                    knowledge,
+                    rune_stats=rstats_use,
+                    assumptions=eff_assumptions,
+                    _cache=cache,
+                    ra_applicability=summary.ra_applicability,
+                    synergy_report=synergy_report,
+                    spell=spell_init,
+                )
+                bridge = evaluate_budget_bridge_survival(
+                    cand,
+                    threat,
+                    knowledge,
+                    rune_stats=rstats_use,
+                    assumptions=eff_assumptions,
+                    _cache=cache,
+                )
+                axes, trace = compute_v2_axes(
+                    ev,
+                    bridge,
+                    summary,
+                    report,
+                    knowledge,
+                    rune_cdr=eff_rcdr,
+                    rune_stats=rstats_use,
+                    synergy_report=synergy_report,
+                    enable_mobility_utility=enable_mobility_utility,
+                    spell=spell_init,
+                )
+                raw_evals.append((cand, ev, axes, trace))
 
-        ranked.sort(key=lambda r: (not r.pareto_optimal, r.regret, -r.scalar_utility, r.items))
+        def _rank_raw(eval_rows: list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str]]]) -> tuple[list[HybridRankedBuild], set[str], tuple[str, ...]]:
+            vectors = {
+                "|".join(cand): tuple(axes[k] for k in V2_AXIS_NAMES)
+                for cand, _, axes, _ in eval_rows
+            }
+            p_keys = set(pareto_front(vectors))
+            per_reg = {
+                tuple(cand): _regime_scores(axes, synergy_report, enable_mobility_utility=enable_mobility_utility)
+                for cand, _, axes, _ in eval_rows
+            }
+            r_names = tuple(next(iter(per_reg.values())).keys()) if per_reg else ("midgame", "burst", "sustained", "robust")
+            best_r = {r: max(per_reg[tuple(cand)][r] for cand, _, _, _ in eval_rows) for r in r_names}
+            out_ranked: list[HybridRankedBuild] = []
+            for cand, ev, axes, trace in eval_rows:
+                tc = tuple(cand)
+                reg = per_reg[tc]
+                m_regret = max(best_r[r] - reg[r] for r in r_names)
+                m_util = sum(reg.values()) / len(r_names)
+                out_ranked.append(
+                    HybridRankedBuild(
+                        items=tc,
+                        evaluation=ev,
+                        v2_axes=axes,
+                        axis_trace=trace,
+                        regret=round(m_regret, 5),
+                        scalar_utility=round(m_util, 5),
+                        pareto_optimal="|".join(cand) in p_keys,
+                        source_tags=tuple(sorted(sources_by_build[tc])),
+                    )
+                )
+            out_ranked.sort(key=lambda r: (not r.pareto_optimal, r.regret, -r.scalar_utility, r.items))
+            return out_ranked, p_keys, r_names
+
+        # Stage 1 initial pool + adaptive expansion when contenders are close or uncertainty is high
+        eval_pool = ordered_cands if max_candidates <= 0 else ordered_cands[:max_candidates]
+        _append_stage1_evals(eval_pool)
+        ranked, pareto_keys, regime_names = _rank_raw(raw_evals)
+
+        adaptive_reasons: list[str] = []
+        if enable_adaptive_search and max_candidates > 0 and len(ordered_cands) > max_candidates:
+            if len(ranked) >= 2 and (ranked[1].regret - ranked[0].regret) < adaptive_regret_gap_threshold:
+                adaptive_reasons.append("close_competition")
+            if summary.missing_enemy_slots > 0:
+                adaptive_reasons.append("partial_lineup")
+            if threat.team_uncertainty >= 0.45 or (
+                ranked and ranked[0].evaluation.sensitivity_deltas.get("high_pen_drop", 0.0) >= 0.14
+            ):
+                adaptive_reasons.append("high_uncertainty")
+            if adaptive_reasons:
+                extra_pool = ordered_cands[max_candidates:adaptive_max_candidates]
+                if extra_pool:
+                    _append_stage1_evals(extra_pool)
+                    ranked, pareto_keys, regime_names = _rank_raw(raw_evals)
 
         # Joint multi-objective search over Top-K builds x (Nhóm A 10% MS vs Nhóm B 4% MS x Enchantments x Spell)
         joint_configs: dict[tuple[str, ...], tuple[RuneAllocation, EnchantmentConfig, str, str | None]] = {}
         joint_evals_count = 0
+        eff_joint_k = max(joint_top_k, adaptive_joint_top_k) if adaptive_reasons else joint_top_k
         if enable_joint_opt and ranked:
-            k_top = min(len(ranked), max(3, joint_top_k))
+            k_top = min(len(ranked), max(3, eff_joint_k))
             j_caches: dict[tuple[tuple[str, float], ...], dict[Any, Any]] = {}
             per_item_joint: dict[tuple[str, ...], list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str], RuneAllocation, EnchantmentConfig, str, str | None]]] = {}
             all_joint_tuples: list[tuple[tuple[str, ...], int, dict[str, float]]] = []
@@ -832,7 +862,7 @@ class HybridThaneOptimizer:
                     j_rcdr = j_rstats.get("stat.cooldown-reduction", 0.0) + j_rstats.get("stat.cdr", 0.0)
                     active_cache = (
                         cache
-                        if j_rstats == init_rstats
+                        if (j_rstats == init_rstats and j_spell == spell_init)
                         else j_caches.setdefault(tuple(sorted(j_rstats.items())), {})
                     )
                     j_ev = evaluate_build(
@@ -844,6 +874,7 @@ class HybridThaneOptimizer:
                         _cache=active_cache,
                         ra_applicability=summary.ra_applicability,
                         synergy_report=synergy_report,
+                        spell=j_spell,
                     )
                     j_bridge = evaluate_budget_bridge_survival(
                         cand_list,
@@ -863,12 +894,12 @@ class HybridThaneOptimizer:
                         rune_stats=j_rstats,
                         synergy_report=synergy_report,
                         enable_mobility_utility=enable_mobility_utility,
+                        spell=j_spell,
                     )
                     item_entries.append((cand_list, j_ev, j_axes, j_trace, j_runes, j_ench, j_spell, j_alt))
                     all_joint_tuples.append((rb.items, idx_c, j_axes))
                 per_item_joint[rb.items] = item_entries
 
-            # Rank all evaluated (build, config) joint candidates simultaneously via Pareto + Minimax Regret
             j_vectors = {
                 f"{'|'.join(t_items)}#{c_i}": tuple(j_ax[k] for k in V2_AXIS_NAMES)
                 for t_items, c_i, j_ax in all_joint_tuples
@@ -902,7 +933,6 @@ class HybridThaneOptimizer:
                 joint_configs[t_items] = (win_runes, win_ench, win_spell, win_alt)
                 updated_raw.append((t_items, win_ev, win_axes, win_trace))
 
-            # Single-domain Pareto + Minimax Regret across all post-joint builds
             u_vectors = {
                 "|".join(t_items): tuple(axes[k] for k in V2_AXIS_NAMES)
                 for t_items, _, axes, _ in updated_raw
@@ -953,9 +983,10 @@ class HybridThaneOptimizer:
             assumptions=eff_assumptions,
             ra_applicability=summary.ra_applicability,
             synergy_report=synergy_report,
+            spell=final_spell,
         )
         _, mob_breakdown, _ = compute_mobility_utility(
-            list(best.items), final_rstats, summary, synergy_report, knowledge
+            list(best.items), final_rstats, summary, synergy_report, knowledge, spell=final_spell
         )
         best = HybridRankedBuild(
             items=best.items,
@@ -976,6 +1007,18 @@ class HybridThaneOptimizer:
                 f"Cảnh báo khuyết đội hình: thiếu {summary.missing_enemy_slots}/5 tướng địch, đã ưu tiên phương án phòng thủ cân bằng."
             )
 
+        search_metadata = {
+            "base_max_candidates": max_candidates,
+            "pure_beam_width": pure_beam_width,
+            "adaptive_enabled": enable_adaptive_search,
+            "adaptive_triggered": bool(adaptive_reasons),
+            "adaptive_reasons": adaptive_reasons,
+            "candidates_evaluated": len(raw_evals),
+            "total_pool_registered": len(ordered_cands),
+            "joint_top_k_used": min(len(ranked), max(3, eff_joint_k)) if enable_joint_opt and ranked else 0,
+            "joint_evaluations": joint_evals_count,
+        }
+
         return {
             "best": best,
             "alternatives": ranked[1:4],
@@ -990,4 +1033,5 @@ class HybridThaneOptimizer:
             "alt_spell": final_alt_spell,
             "mobility_breakdown": mob_breakdown,
             "preference_audit": pref_notes,
+            "search_metadata": search_metadata,
         }
