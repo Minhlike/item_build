@@ -150,6 +150,24 @@ def test_structured_view_localization_5_plus_5_runes_and_checkpoint_tag():
     # Tactics preserved verbatim from engine
     assert view["tactic"] == resp.tactic_fast_draft
 
+    # Aggregated rune totals present, localized, and matching compute_rune_stats
+    assert view["rune_totals"]
+    assert "Máu" in view["rune_totals_text"]
+    assert "Giáp" in view["rune_totals_text"]
+    assert "stat." not in view["rune_totals_text"]
+
+    # User-confirmed VN prices for Khiên Thánh Quang (2040g) and Khiên huyền thoại (2180g)
+    ctrl_ktq = GuiController(ROOT)
+    ctrl_ktq.add_heroes_from_text("Maloch, Erin, Lữ Bố, Hayate, Errol")
+    r_ktq, err_ktq = ctrl_ktq.submit_selected(fast_draft=True, explain=False)
+    assert err_ktq is None and r_ktq is not None
+    v_ktq = ctrl_ktq.build_structured_view(r_ktq, fast_draft=True, explain=False)
+    by_id = {it["id"]: it for it in v_ktq["items"]}
+    assert by_id["khien-thanh-quang"]["price_verified"] is True
+    assert by_id["khien-thanh-quang"]["price_display"] == "2.040g"
+    assert by_id["khien-huyen-thoai"]["price_verified"] is True
+    assert by_id["khien-huyen-thoai"]["price_display"] == "2.180g"
+
     # Runes totals & 5+5 exact display
     for ckey, raw_dict in (("red", resp.runes.red), ("purple", resp.runes.purple), ("green", resp.runes.green)):
         grp = view["runes"][ckey]
@@ -194,7 +212,7 @@ def test_assets_coverage_and_corrupt_fallback(tmp_path: Path):
     assert cov["heroes"]["matched"] == cov["heroes"]["total"] == 130
     assert cov["runes_tier3"]["matched"] == cov["runes_tier3"]["total"] == 28
     assert cov["spells"]["matched"] >= 9
-    assert cov["enchantments"]["matched"] >= 31
+    assert cov["enchantments"]["matched"] == cov["enchantments"]["total"] == 33
 
     import tkinter as tk
 
@@ -205,10 +223,12 @@ def test_assets_coverage_and_corrupt_fallback(tmp_path: Path):
         pytest.skip("Tk display unavailable")
 
     try:
-        # Real asset load + cache across all 3 DPI buckets (64/72/80)
+        # Real asset load + cache across all 3 DPI buckets (64/72/80) + newly added cuu-vien & san-nha
         mgr = AssetManager(assets_dir)
         for bucket in ("items_64", "items_72", "items_80"):
             assert mgr.get(bucket, "giap-gaia") is not None
+        assert mgr.get("enchantments", "cuu-vien") is not None
+        assert mgr.get("enchantments", "san-nha") is not None
         img1 = mgr.get("items_64", "giap-gaia")
         img2 = mgr.get("items_64", "giap-gaia")
         assert img1 is not None and img1 is img2

@@ -21,12 +21,9 @@
       ]
     },
     "enchantments": {
-      "matched": 31,
+      "matched": 33,
       "total": 33,
-      "missing": [
-        "cuu-vien",
-        "san-nha"
-      ]
+      "missing": []
     },
     "runes_all": {
       "matched": 84,
@@ -1021,6 +1018,13 @@
         48
       ]
     },
+    "enchantment:cuu-vien": {
+      "source": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-3.png",
+      "sizes": [
+        36,
+        48
+      ]
+    },
     "enchantment:dau-khi": {
       "source": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30301.png",
       "sizes": [
@@ -1100,6 +1104,13 @@
     },
     "enchantment:qua-cau-bang-suong": {
       "source": "https://lienquan.garena.vn/wp-content/uploads/2024/05/icon-badge.png",
+      "sizes": [
+        36,
+        48
+      ]
+    },
+    "enchantment:san-nha": {
+      "source": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-2.png",
       "sizes": [
         36,
         48

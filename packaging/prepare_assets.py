@@ -27,6 +27,10 @@ CACHE_DIR = ROOT / ".local" / "asset_download_cache"
 ASSETS_DIR = ROOT / "packaging" / "assets"
 
 EDRAS_OFFICIAL_PORTRAIT = "https://lienquan.garena.vn/wp-content/uploads/2025/10/edrashead-2.jpg"
+OFFICIAL_ENCHANTMENT_FALLBACK_URLS = {
+    "cuu-vien": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-3.png",
+    "san-nha": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-2.png",
+}
 LOCAL_ITEM_FALLBACKS = {
     "khien-thanh-quang": ROOT / ".local" / "fast-draft-icon-review" / "khien-thanh-quang.png",
 }
@@ -141,7 +145,7 @@ def prepare_assets() -> dict[str, Any]:
                     by_norm[normalize(sk["name"])] = sk["icon"]
         for nodes in branch.tiers.values():
             for nid in nodes:
-                u = by_norm.get(normalize(nid))
+                u = by_norm.get(normalize(nid)) or OFFICIAL_ENCHANTMENT_FALLBACK_URLS.get(nid)
                 if u:
                     ench_urls[nid] = u
 

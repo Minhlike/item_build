@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..retrieval import HeroLookupError, normalize
+from .constraints import RuneAllocation, compute_rune_stats
 from .optimizer import SAVED_PRESETS
 from .service import AdviceRequest, AdviceResponse, ItemRecommendation, ThaneEngine
 
@@ -124,17 +125,66 @@ RUNE_COLOR_VI: dict[str, str] = {
     "green": "Xanh",
 }
 
+USER_CONFIRMED_VN_PRICES: dict[str, int] = {
+    "khien-thanh-quang": 2040,
+    "khien-huyen-thoai": 2180,
+}
+
+# Canonical mapping from engine stat.* keys -> (unified_key, Vietnamese_label, is_percent_ratio, sort_order)
+RUNE_STAT_SPEC: dict[str, tuple[str, str, bool, int]] = {
+    "stat.hp": ("hp", "Máu", False, 1),
+    "stat.armor": ("armor", "Giáp", False, 2),
+    "stat.magic-defense": ("magic_defense", "Giáp phép", False, 3),
+    "stat.attack-speed": ("attack_speed", "Tốc đánh", True, 4),
+    "stat.cooldown-reduction": ("cdr", "Giảm hồi chiêu", True, 5),
+    "stat.cdr": ("cdr", "Giảm hồi chiêu", True, 5),
+    "stat.move": ("move_speed", "Tốc chạy", True, 6),
+    "stat.move-speed": ("move_speed", "Tốc chạy", True, 6),
+    "stat.regen": ("regen", "Hồi máu/5s", False, 7),
+    "stat.hp-regen": ("regen", "Hồi máu/5s", False, 7),
+    "stat.ad": ("ad", "Công vật lý", False, 8),
+    "stat.attack-damage": ("ad", "Công vật lý", False, 8),
+    "stat.ap": ("ap", "Công phép", False, 9),
+    "stat.flat-armor-pen": ("armor_pen", "Xuyên giáp", False, 10),
+    "stat.armor-penetration": ("armor_pen", "Xuyên giáp", False, 10),
+    "stat.flat-magic-pen": ("magic_pen", "Xuyên giáp phép", False, 11),
+    "stat.magic-penetration": ("magic_pen", "Xuyên giáp phép", False, 11),
+    "stat.crit": ("crit", "Tỉ lệ chí mạng", True, 12),
+    "stat.crit-damage": ("crit_dmg", "ST chí mạng", True, 13),
+    "stat.lifesteal": ("lifesteal", "Hút máu", True, 14),
+    "stat.spell-lifesteal": ("spell_lifesteal", "Hút máu phép", True, 15),
+}
+
 MAX_ENEMIES = 5
 
 
-def _fmt_gold(price: int | None, price_status: str) -> tuple[str, str]:
-    """Return (card_price_display, tooltip_price_status_vi)."""
+def _fmt_num_vi(value: float) -> str:
+    if abs(value - round(value)) < 1e-6:
+        return f"{int(round(value)):,}".replace(",", ".")
+    return f"{value:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _format_rune_stat_value(key: str, raw_value: float) -> tuple[str, str, int] | None:
+    spec = RUNE_STAT_SPEC.get(key)
+    if spec is None:
+        return None
+    _, label, is_pct, order = spec
+    if is_pct:
+        pct_val = raw_value * 100.0
+        return label, f"+{_fmt_num_vi(pct_val)}%", order
+    return label, f"+{_fmt_num_vi(raw_value)}", order
+
+
+def _fmt_gold(price: int | None, price_status: str, item_id: str | None = None) -> tuple[str, str, bool]:
+    """Return (card_price_display, tooltip_price_status_vi, is_verified)."""
     if price is None or price_status in {"unknown", "conflict"}:
-        return "—", EVIDENCE_LAYER_VI.get(price_status, "Chưa rõ")
+        return "—", EVIDENCE_LAYER_VI.get(price_status, "Chưa rõ"), False
     formatted = f"{price:,}".replace(",", ".")
     if price_status == "LIVE_VN":
-        return f"{formatted}g", EVIDENCE_LAYER_VI["LIVE_VN"]
-    return f"~{formatted}g (ước tính)", EVIDENCE_LAYER_VI.get(price_status, "Ước tính")
+        return f"{formatted}g", EVIDENCE_LAYER_VI["LIVE_VN"], True
+    if item_id and USER_CONFIRMED_VN_PRICES.get(item_id) == price:
+        return f"{formatted}g", "Người dùng xác nhận (VN)", True
+    return f"~{formatted}g (ước tính)", EVIDENCE_LAYER_VI.get(price_status, "Ước tính"), False
 
 
 class GuiController:
@@ -496,7 +546,7 @@ class GuiController:
 
     def _item_tooltip(self, it: ItemRecommendation) -> str:
         rec = self.engine.knowledge.items[it.id]
-        price_display, price_status_vi = _fmt_gold(it.price, it.price_status)
+        price_display, price_status_vi, _ = _fmt_gold(it.price, it.price_status, it.id)
         lines = [f"{it.slot:02d}. {it.name}", f"Giá: {price_display} · Nguồn giá: {price_status_vi}"]
         stat_parts: list[str] = []
         if rec.hp.is_known and rec.hp.value is not None:
@@ -552,11 +602,34 @@ class GuiController:
                 lines.append(f"Ghi chú: {cleaned}")
         return "\n".join(lines)
 
+    def _summarize_rune_stats(self, runes: RuneAllocation) -> tuple[list[dict[str, str]], str]:
+        raw_totals = compute_rune_stats(runes, self.engine.knowledge)
+        merged: dict[str, tuple[str, bool, int, float]] = {}
+        for sk, val in raw_totals.items():
+            if abs(val) < 1e-6:
+                continue
+            spec = RUNE_STAT_SPEC.get(sk)
+            if spec is None:
+                continue
+            ukey, label, is_pct, order = spec
+            if ukey in merged:
+                prev_label, prev_pct, prev_ord, prev_val = merged[ukey]
+                merged[ukey] = (prev_label, prev_pct, prev_ord, prev_val + val)
+            else:
+                merged[ukey] = (label, is_pct, order, val)
+
+        items: list[dict[str, str]] = []
+        for ukey, (label, is_pct, _order, val) in sorted(merged.items(), key=lambda kv: kv[1][2]):
+            disp = f"+{_fmt_num_vi(val * 100.0)}%" if is_pct else f"+{_fmt_num_vi(val)}"
+            items.append({"key": ukey, "label": label, "value_display": disp, "text": f"{disp} {label}"})
+        summary_text = " · ".join(it["text"] for it in items) if items else "Chưa có dữ liệu thuộc tính ngọc."
+        return items, summary_text
+
     def build_structured_view(self, resp: AdviceResponse, *, fast_draft: bool, explain: bool) -> dict[str, Any]:
         """Return localized, UI-ready structured payload with zero raw internal IDs."""
         items_view: list[dict[str, Any]] = []
         for it in resp.items:
-            price_display, price_status_vi = _fmt_gold(it.price, it.price_status)
+            price_display, price_status_vi, price_verified = _fmt_gold(it.price, it.price_status, it.id)
             items_view.append(
                 {
                     "slot": it.slot,
@@ -565,7 +638,7 @@ class GuiController:
                     "name": it.name,
                     "price": it.price,
                     "price_display": price_display,
-                    "price_verified": it.price is not None and it.price_status == "LIVE_VN",
+                    "price_verified": price_verified,
                     "price_status_vi": price_status_vi,
                     "tooltip": self._item_tooltip(it),
                 }
@@ -618,8 +691,12 @@ class GuiController:
                 stat_bits = []
                 for sk, sv in r.stats.items():
                     if sv.is_known and sv.value is not None:
-                        label = sk.replace("stat.", "").replace("-", " ")
-                        stat_bits.append(f"{label}: +{sv.value:g}")
+                        formatted_stat = _format_rune_stat_value(sk, float(sv.value))
+                        if formatted_stat:
+                            lbl_vi, val_vi, _ = formatted_stat
+                            stat_bits.append(f"{lbl_vi}: {val_vi}")
+                        else:
+                            stat_bits.append(f"{sk.replace('stat.', '').replace('-', ' ')}: +{sv.value:g}")
                 entries.append(
                     {
                         "id": rid,
@@ -635,6 +712,7 @@ class GuiController:
                 "entries": entries,
             }
 
+        rune_totals, rune_totals_text = self._summarize_rune_stats(resp.runes)
         alt_spell_info = self._parse_alt_spell(resp.alt_spell)
         tactic_text = resp.tactic_fast_draft if fast_draft else resp.tactic_full
         detail_text = self._format_explanation_vi(resp, resp.explanation) if (explain and resp.explanation) else ""
@@ -659,6 +737,8 @@ class GuiController:
                 "sub_nodes": sub_nodes,
             },
             "runes": runes_view,
+            "rune_totals": rune_totals,
+            "rune_totals_text": rune_totals_text,
             "tactic": tactic_text,
             "detail": detail_text,
         }

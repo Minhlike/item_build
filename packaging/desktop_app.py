@@ -588,11 +588,11 @@ def launch_beta_desktop(
         main,
         bg=BG_SURFACE,
         padx=10,
-        pady=3,
+        pady=2,
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
-    draft_card.pack(fill=tk.X, pady=(0, 4))
+    draft_card.pack(fill=tk.X, pady=(0, 3))
 
     draft_top = tk.Frame(draft_card, bg=BG_SURFACE)
     draft_top.pack(fill=tk.X, pady=(0, 2))
@@ -732,7 +732,7 @@ def launch_beta_desktop(
         mid_row,
         bg=BG_SURFACE,
         padx=10,
-        pady=5,
+        pady=4,
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
@@ -742,7 +742,7 @@ def launch_beta_desktop(
         mid_row,
         bg=BG_SURFACE,
         padx=10,
-        pady=5,
+        pady=4,
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
@@ -752,7 +752,7 @@ def launch_beta_desktop(
         mid_row,
         bg=BG_SURFACE,
         padx=10,
-        pady=5,
+        pady=4,
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
@@ -767,9 +767,9 @@ def launch_beta_desktop(
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
-    tactic_outer.pack(fill=tk.X, pady=(0, 4))
+    tactic_outer.pack(fill=tk.X, pady=(0, 3))
     tk.Frame(tactic_outer, bg=ACCENT_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y)
-    tactic_inner = tk.Frame(tactic_outer, bg=BG_SURFACE, padx=12, pady=5)
+    tactic_inner = tk.Frame(tactic_outer, bg=BG_SURFACE, padx=12, pady=4)
     tactic_inner.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     tactic_hdr = tk.Frame(tactic_inner, bg=BG_SURFACE)
@@ -995,7 +995,7 @@ def launch_beta_desktop(
     # =========================================================================
     # 7. FOOTER (PINNED BOTTOM RIGHT: Beta v1.0 · 5ccf526)
     # =========================================================================
-    footer = tk.Frame(outer, bg=BG_ROOT, padx=16, pady=4)
+    footer = tk.Frame(outer, bg=BG_ROOT, padx=16, pady=3)
     footer.grid(row=1, column=0, columnspan=2, sticky="ew")
     tk.Frame(outer, bg=BORDER_COLOR, height=1).place(in_=footer, relx=0, rely=0, relwidth=1, y=-6)
     tk.Label(
@@ -1246,7 +1246,7 @@ def launch_beta_desktop(
                 build_grid,
                 bg=BG_SURFACE,
                 padx=8,
-                pady=4,
+                pady=3,
                 highlightbackground=ACCENT_GOLD if is_core else BORDER_COLOR,
                 highlightthickness=1,
             )
@@ -1454,34 +1454,26 @@ def launch_beta_desktop(
         color_accent = {"red": RUNE_RED, "purple": RUNE_PURPLE, "green": RUNE_GREEN}
         for ckey in ("red", "purple", "green"):
             grp = view["runes"][ckey]
-            grow = tk.Frame(rune_card, bg=BG_ELEVATED, padx=6, pady=2)
-            grow.pack(fill=tk.X, pady=(0, 2))
+            grow = tk.Frame(rune_card, bg=BG_ELEVATED, padx=6, pady=1)
+            grow.pack(fill=tk.X, pady=(0, 1))
 
-            left_badge = tk.Frame(grow, bg=BG_ELEVATED, width=56)
-            left_badge.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 6))
+            left_badge = tk.Frame(grow, bg=BG_ELEVATED, width=76)
+            left_badge.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 4))
             left_badge.pack_propagate(False)
             tk.Label(
                 left_badge,
-                text=f"● {grp['label']}",
+                text=f"● {grp['label']} ({grp['total']})",
                 bg=BG_ELEVATED,
                 fg=color_accent[ckey],
                 font=(FONT_FAMILY, 8, "bold"),
                 anchor=tk.W,
-            ).pack(anchor=tk.W)
-            tk.Label(
-                left_badge,
-                text=f"{grp['total']} viên",
-                bg=BG_ELEVATED,
-                fg=TEXT_SECONDARY,
-                font=(FONT_FAMILY, 7),
-                anchor=tk.W,
-            ).pack(anchor=tk.W)
+            ).pack(anchor=tk.W, expand=True)
 
             right_entries = tk.Frame(grow, bg=BG_ELEVATED)
             right_entries.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             for entry in grp["entries"]:
                 erow = tk.Frame(right_entries, bg=BG_ELEVATED)
-                erow.pack(fill=tk.X, pady=1)
+                erow.pack(fill=tk.X, pady=0)
                 rphoto = assets.get("runes", entry["id"])
                 if rphoto is not None:
                     rw: tk.Widget = tk.Label(erow, image=rphoto, bg=BG_ELEVATED, bd=0)
@@ -1494,7 +1486,7 @@ def launch_beta_desktop(
                     bg=BG_SURFACE,
                     fg=ACCENT_GOLD,
                     padx=4,
-                    pady=1,
+                    pady=0,
                     font=(FONT_FAMILY, 8, "bold"),
                 )
                 cnt_badge.pack(side=tk.LEFT, padx=(0, 5))
@@ -1509,6 +1501,43 @@ def launch_beta_desktop(
                 rname.pack(side=tk.LEFT, fill=tk.X, expand=True)
                 for tw in (erow, rw, cnt_badge, rname):
                     DarkTooltip(tw, entry["tooltip"])
+
+        totals_box = tk.Frame(
+            rune_card,
+            bg=BG_SURFACE,
+            padx=6,
+            pady=2,
+            highlightbackground=BORDER_COLOR,
+            highlightthickness=1,
+        )
+        totals_box.pack(fill=tk.X, pady=(1, 0))
+        tot_left = tk.Frame(totals_box, bg=BG_SURFACE, width=76)
+        tot_left.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 4))
+        tot_left.pack_propagate(False)
+        tk.Label(
+            tot_left,
+            text="TỔNG",
+            bg=BG_SURFACE,
+            fg=ACCENT_GOLD,
+            font=(FONT_FAMILY, 8, "bold"),
+            anchor=tk.W,
+        ).pack(anchor=tk.W, expand=True)
+        totals_lbl = tk.Label(
+            totals_box,
+            text=view.get("rune_totals_text", ""),
+            bg=BG_SURFACE,
+            fg=TEXT_PRIMARY,
+            font=(FONT_FAMILY, 8),
+            wraplength=265,
+            justify=tk.LEFT,
+            anchor=tk.W,
+        )
+        totals_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        totals_tip = "Tổng thuộc tính bảng ngọc (30 viên):\n" + "\n".join(
+            f"• {t['text']}" for t in view.get("rune_totals", [])
+        )
+        for tw in (totals_box, tot_left, totals_lbl):
+            DarkTooltip(tw, totals_tip)
 
         # 5. Tactics card (verbatim from engine, zero word counter)
         meta_parts = [f"{view['patch_id']}", f"{view['latency_ms']:.0f} ms"]
