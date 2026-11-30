@@ -99,7 +99,7 @@ def test_cbr_leave_one_out_revise_and_retain(tmp_path: Path):
     adapted = cbr.reuse_and_revise(ret, s17, rep17, k)
     assert adapted
     for b in adapted:
-        assert not validate_build(b, RuneAllocation(red={"do-iii-toc-danh-mau-giap": 10}, purple={"tim-iii-mau-toi-da": 10}, green={"xanh-iii-giap-giap-phep": 10}), EnchantmentConfig(main_branch="rung-nguyen-sinh", main_tier1="canh-gac", main_tier2="cuu-vien", main_tier3="moc-giap", sub_branch_1="thanh-khoi-nguyen", sub_node_1="mat-ngu", sub_branch_2="vuc-hon-mang", sub_node_2="hap-huyet"), "toc-bien", k)
+        assert not validate_build(b, RuneAllocation(red={"do-iii-toc-danh-mau-giap": 10}, purple={"tim-iii-mau-hoi-mau-toc-chay": 10}, green={"xanh-iii-giap-giap-phep": 10}), EnchantmentConfig(main_branch="rung-nguyen-sinh", main_tier1="canh-gac", main_tier2="cuu-vien", main_tier3="moc-giap", sub_branch_1="thanh-khoi-nguyen", sub_node_1="mat-ngu", sub_branch_2="vuc-hon-mang", sub_node_2="hap-huyet"), "toc-bien", k)
 
     # Retain persistence roundtrip
     out_p = cbr.retain(["hayate", "tulen", "violet", "maloch", "zip"], adapted[0], s17, k)

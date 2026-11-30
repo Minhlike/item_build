@@ -35,6 +35,14 @@ class BuildCandidate(BaseModel):
     spell: str
 
 
+THANE_PURPLE_GROUP_A_10MS: tuple[str, ...] = (
+    "tim-iii-toc-danh-toc-chay",
+    "tim-iii-cong-vat-ly-toc-chay",
+)
+THANE_PURPLE_GROUP_B_4MS: tuple[str, ...] = ("tim-iii-mau-hoi-mau-toc-chay",)
+ALLOWED_THANE_MS_RATIOS: tuple[float, ...] = (0.04, 0.10)
+
+
 def compute_rune_stats(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> dict[str, float]:
     totals: dict[str, float] = {}
     for color, alloc in (("red", runes.red), ("purple", runes.purple), ("green", runes.green)):
@@ -46,6 +54,42 @@ def compute_rune_stats(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> di
                 if isinstance(sv.value, (int, float)):
                     totals[prop] = totals.get(prop, 0.0) + float(sv.value) * count
     return totals
+
+
+def compute_rune_move_speed(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> float:
+    """Return total % movement speed bonus from runes (reads both stat.move-speed and stat.move)."""
+    stats = compute_rune_stats(runes, knowledge)
+    return stats.get("stat.move-speed", 0.0) + stats.get("stat.move", 0.0)
+
+
+def classify_thane_purple_group(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> str:
+    """Classify purple rune allocation into Nhóm A (10% MS), Nhóm B (4% MS), or invalid."""
+    total = sum(runes.purple.values())
+    if total != 10 or any(c <= 0 for c in runes.purple.values()):
+        return "invalid"
+    ms = compute_rune_move_speed(runes, knowledge)
+    keys = set(runes.purple.keys())
+    if keys <= set(THANE_PURPLE_GROUP_A_10MS) and abs(ms - 0.10) <= 1e-4:
+        return "group_a_10ms"
+    if keys <= set(THANE_PURPLE_GROUP_B_4MS) and abs(ms - 0.04) <= 1e-4:
+        return "group_b_4ms"
+    return "invalid"
+
+
+def validate_thane_rune_policy(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> list[str]:
+    """Enforce Thane SP V4 mandatory purple rune policy: strictly 4% MS or 10% MS (never 0% MS)."""
+    violations: list[str] = []
+    ms = compute_rune_move_speed(runes, knowledge)
+    group = classify_thane_purple_group(runes, knowledge)
+    if ms <= 1e-4:
+        violations.append(
+            "Vi phạm chính sách ngọc Thane SP: cấm bảng ngọc 0% tốc chạy (bắt buộc nhóm 4% hoặc 10% tốc chạy)."
+        )
+    elif group == "invalid" or all(abs(ms - ok) > 1e-4 for ok in ALLOWED_THANE_MS_RATIOS):
+        violations.append(
+            f"Vi phạm chính sách ngọc Thane SP: tốc chạy từ ngọc phải đúng 4% hoặc 10% (hiện có {ms:.1%})."
+        )
+    return violations
 
 
 def validate_runes(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> list[str]:
@@ -170,6 +214,7 @@ def validate_build(
     rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
     violations.extend(validate_items(items, knowledge, rune_cdr=rune_cdr))
     violations.extend(validate_runes(runes, knowledge))
+    violations.extend(validate_thane_rune_policy(runes, knowledge))
     violations.extend(validate_enchantments(enchantments, knowledge))
     if spell not in knowledge.spells:
         violations.append(f"Phép bổ trợ không hợp lệ: {spell}.")

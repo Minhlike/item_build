@@ -67,6 +67,18 @@ SAVED_PRESETS: dict[str, dict[str, Any]] = {
 
 
 def build_rune_page(profile: str) -> RuneAllocation:
+    if profile == "roam_10ms_tank":
+        return RuneAllocation(
+            red={"do-iii-toc-danh-mau-giap": 10},
+            purple={"tim-iii-toc-danh-toc-chay": 10},
+            green={"xanh-iii-giap-giap-phep-hoi-chieu": 10},
+        )
+    if profile == "roam_10ms_ad":
+        return RuneAllocation(
+            red={"do-iii-toc-danh-mau-giap": 10},
+            purple={"tim-iii-cong-vat-ly-toc-chay": 10},
+            green={"xanh-iii-giap-giap-phep-hoi-chieu": 10},
+        )
     if profile == "anti_magic_tank":
         return RuneAllocation(
             red={"do-iii-toc-danh-mau-giap": 10},

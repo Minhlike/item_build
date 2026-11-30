@@ -1,0 +1,216 @@
+{
+  "benchmark": "v4_pre_freeze_diagnostic_ablation",
+  "m8_holdout_disjoint_verified": 33,
+  "diagnostic_case_count": 24,
+  "cold_first_call_ms": 249.58,
+  "ablations": {
+    "1_v3_1_baseline": {
+      "n_cases": 24,
+      "contract_pass_rate": 1.0,
+      "contract_passed": 70,
+      "contract_total": 70,
+      "zero_constraint_violations": 24,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 0,
+        "group_b_4ms": 24,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 24
+      },
+      "mean_mobility_utility": 0.5,
+      "mean_regret": 0.02136,
+      "latency_p50_ms": 188.67,
+      "latency_p95_ms": 212.99,
+      "latency_max_ms": 217.01
+    },
+    "2_plus_synergy": {
+      "n_cases": 24,
+      "contract_pass_rate": 1.0,
+      "contract_passed": 70,
+      "contract_total": 70,
+      "zero_constraint_violations": 24,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 0,
+        "group_b_4ms": 24,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 15,
+        "suy-nhuoc": 9
+      },
+      "mean_mobility_utility": 0.5,
+      "mean_regret": 0.02325,
+      "latency_p50_ms": 186.85,
+      "latency_p95_ms": 216.25,
+      "latency_max_ms": 229.44
+    },
+    "3_plus_v4_sim": {
+      "n_cases": 24,
+      "contract_pass_rate": 1.0,
+      "contract_passed": 70,
+      "contract_total": 70,
+      "zero_constraint_violations": 24,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 0,
+        "group_b_4ms": 24,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 15,
+        "suy-nhuoc": 9
+      },
+      "mean_mobility_utility": 0.5,
+      "mean_regret": 0.02361,
+      "latency_p50_ms": 204.17,
+      "latency_p95_ms": 234.07,
+      "latency_max_ms": 237.46
+    },
+    "4_plus_mobility": {
+      "n_cases": 24,
+      "contract_pass_rate": 1.0,
+      "contract_passed": 70,
+      "contract_total": 70,
+      "zero_constraint_violations": 24,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 14,
+        "group_b_4ms": 10,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 15,
+        "suy-nhuoc": 9
+      },
+      "mean_mobility_utility": 0.8636,
+      "mean_regret": 0.02803,
+      "latency_p50_ms": 200.12,
+      "latency_p95_ms": 235.08,
+      "latency_max_ms": 241.66
+    },
+    "5_v4_no_joint_opt": {
+      "n_cases": 24,
+      "contract_pass_rate": 0.9714,
+      "contract_passed": 68,
+      "contract_total": 70,
+      "zero_constraint_violations": 22,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 0,
+        "group_b_4ms": 24,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 24
+      },
+      "mean_mobility_utility": 0.7989,
+      "mean_regret": 0.02281,
+      "latency_p50_ms": 172.4,
+      "latency_p95_ms": 191.94,
+      "latency_max_ms": 204.78
+    },
+    "6_v4_full_explain": {
+      "n_cases": 24,
+      "contract_pass_rate": 1.0,
+      "contract_passed": 70,
+      "contract_total": 70,
+      "zero_constraint_violations": 24,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 14,
+        "group_b_4ms": 10,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 15,
+        "suy-nhuoc": 9
+      },
+      "mean_mobility_utility": 0.8636,
+      "mean_regret": 0.02803,
+      "latency_p50_ms": 219.53,
+      "latency_p95_ms": 238.42,
+      "latency_max_ms": 247.34
+    },
+    "7_v4_fast_draft": {
+      "n_cases": 24,
+      "contract_pass_rate": 1.0,
+      "contract_passed": 70,
+      "contract_total": 70,
+      "zero_constraint_violations": 24,
+      "verifier_passed": 24,
+      "fast_draft_50w_ok": 24,
+      "rune_groups": {
+        "group_a_10ms": 14,
+        "group_b_4ms": 10,
+        "invalid": 0
+      },
+      "spells": {
+        "toc-bien": 15,
+        "suy-nhuoc": 9
+      },
+      "mean_mobility_utility": 0.0,
+      "mean_regret": 0.0,
+      "latency_p50_ms": 199.0,
+      "latency_p95_ms": 230.03,
+      "latency_max_ms": 239.08
+    }
+  },
+  "search_budget_sensitivity": {
+    "budget_low_32_4": {
+      "max_candidates": 32,
+      "beam_width": 4,
+      "item_agreement_vs_default": "19/24",
+      "rune_agreement_vs_default": "23/24",
+      "latency_p95_ms": 200.16
+    },
+    "budget_default_52_6": {
+      "max_candidates": 52,
+      "beam_width": 6,
+      "item_agreement_vs_default": "24/24",
+      "rune_agreement_vs_default": "24/24",
+      "latency_p95_ms": 221.79
+    },
+    "budget_high_80_8": {
+      "max_candidates": 80,
+      "beam_width": 8,
+      "item_agreement_vs_default": "15/24",
+      "rune_agreement_vs_default": "20/24",
+      "latency_p95_ms": 251.5
+    }
+  },
+  "ml_controlled_audit": {
+    "enabled_in_v4_default": false,
+    "reason": "Các mô hình PilotMLRanker trong ml_pipeline.py hiện được huấn luyện bằng nhãn tổng hợp từ simulator cũ (evaluate_build/regret), chưa có tập nhãn thắng/thua độc lập hoặc nhãn chuẩn từ giám khảo cho ngọc/phù hiệu/chiến thuật. Do đó giữ ML ở trạng thái tắt trong cấu hình V4 mặc định để tránh đánh giá vòng tròn và rò rỉ dữ liệu."
+  },
+  "benchmark_readiness_protocol": {
+    "criteria_count": 9,
+    "criteria": [
+      "1. Support active & Boots correctness",
+      "2. Slot 3-4 order & gold curve efficiency",
+      "3. Magic defense timing & Gaia vs Troy choice",
+      "4. Anti-heal accuracy (true heal vs shield-only guard)",
+      "5. Thane SP Rune MS policy (strictly 4% vs 10% MS, zero 0% MS, adaptive fit)",
+      "6. Spell & Enchantment fit (Flash vs Weaken / Binding vs Forest Ward)",
+      "7. Mechanism accuracy & synergy grounding",
+      "8. Tactics conciseness (<=50w Fast Draft) & operational actionability",
+      "9. Honest uncertainty disclosure & zero fabricated LIVE_VN figures"
+    ],
+    "systems_to_compare": [
+      "v2_frozen",
+      "v3_1",
+      "v4_candidate",
+      "chatgpt_independent"
+    ],
+    "statistics": "Paired win/tie/loss + mean diff + stratified/paired bootstrap 95% CI + zero M8 overlap",
+    "exe_release_gate": "KHÔNG ghi đè Thane Intelligence Engine.exe cho tới khi giáo sư phê duyệt kết quả holdout mới và đóng băng V4."
+  }
+}

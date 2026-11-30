@@ -24,6 +24,39 @@ class TacticalAction:
     priority: int
     concise_clause: str
     full_clause: str
+    threat: str = ""
+    position: str = ""
+    timing: str = ""
+    fallback: str = ""
+
+
+def _enrich_action(a: TacticalAction) -> TacticalAction:
+    """Ensure every structured action populates Threat, Position, Timing, Fallback."""
+    if a.threat and a.position and a.timing and a.fallback:
+        return a
+    pos_default = {
+        "early": "Bụi cửa sông / đường giữa an toàn",
+        "mid": "Giữa tuyến đầu và tầm bảo kê chủ lực",
+        "late": "Cận tuyến chủ lực hoặc góc bọc sườn mục tiêu lớn",
+    }.get(a.phase, "Tuyến giữa giao tranh")
+    return TacticalAction(
+        phase=a.phase,
+        objective=a.objective,
+        action=a.action,
+        target=a.target,
+        trigger=a.trigger,
+        precondition=a.precondition,
+        required_item=a.required_item,
+        skill_to_reserve=a.skill_to_reserve,
+        avoid_condition=a.avoid_condition,
+        priority=a.priority,
+        concise_clause=a.concise_clause,
+        full_clause=a.full_clause,
+        threat=a.threat or a.objective,
+        position=a.position or pos_default,
+        timing=a.timing or a.trigger,
+        fallback=a.fallback or a.avoid_condition,
+    )
 
 
 def _pack_complete_sentences(clauses: list[str], word_limit: int) -> str:
@@ -70,6 +103,11 @@ class TacticalPlanner:
         report: SymbolicReport,
         chosen_items: list[str],
         knowledge: KnowledgeAdapter,
+        *,
+        synergy_report: Any | None = None,
+        runes: Any | None = None,
+        spell: str = "toc-bien",
+        counterfactuals: list[Any] | None = None,
     ) -> dict[str, Any]:
         item_set = set(chosen_items)
         enemy_set = set(summary.enemy_ids)
@@ -386,7 +424,8 @@ class TacticalPlanner:
                 )
             )
 
-        # Deterministic sort by priority descending then target/objective
+        # Deterministic sort by priority descending then target/objective + enrich 8 structured slots
+        actions = [_enrich_action(a) for a in actions]
         actions.sort(key=lambda a: (-a.priority, a.phase, a.target, a.objective))
 
         fast_clauses = [a.concise_clause for a in actions]
@@ -417,6 +456,77 @@ class TacticalPlanner:
                     rebuilt.append(sent + ".")
                     wcount += len(sw)
             full_text = " ".join(rebuilt) if rebuilt else full_text
+
+        # Build V4 structured_plan grounded in TeamSynergyReport & runes/spell
+        interactions = list(getattr(synergy_report, "interactions", ())) if synergy_report is not None else []
+        synergies = list(getattr(synergy_report, "synergies", ())) if synergy_report is not None else []
+        prio_cc = next(iter(sorted(interactions, key=lambda x: -x.s1_interrupt_value)), None)
+        prio_peel = next(iter(sorted(interactions, key=lambda x: -x.peel_priority)), None)
+        do_not_chase = [
+            f"{it.hero_name} ({it.wait_window_reason or 'cơ động/thả diều cao'})"
+            for it in interactions
+            if it.do_not_chase
+        ]
+
+        rune_ms_label = "4% tốc chạy + 450 máu (Nhóm B)"
+        if runes is not None:
+            from .constraints import compute_rune_move_speed
+
+            rms = compute_rune_move_speed(runes, knowledge)
+            if abs(rms - 0.10) <= 1e-4:
+                rune_ms_label = "10% tốc chạy (Nhóm A)"
+
+        sup_timing = (
+            "Kích hoạt ngay khi mất dấu sát thủ tàng hình gần chủ lực."
+            if "ma-nhan" in sup
+            else (
+                "Giữ cho khoảnh khắc chủ lực dính khống chế đầu tiên giải được."
+                if "mo-troi" in sup
+                else "Bật ngay nhịp địch tung combo dồn sát thương vào tuyến sau."
+            )
+        )
+        spell_posture = (
+            "Phép Tốc biến: giữ cho góc Tốc biến + Chiêu 1 cắt kênh chiêu hoặc ép góc mở bất ngờ khi đồng đội theo kịp."
+            if spell == "toc-bien"
+            else "Phép Suy nhược: giữ cho khoảnh khắc sát thủ/đấu sĩ địch lao vào tầm sát thương lên chủ lực."
+        )
+        macro_phases = {
+            "early": f"Mid đầu trận đẩy phụ lính khi chủ lực an toàn rồi kiểm soát sông/bụi bằng bảng ngọc {rune_ms_label}.",
+            "mid": "Hoàn thành mốc slot 3–4 trước giao tranh Rồng/Caesar; giữ cự ly vừa tầm bảo kê vừa áp sát nguồn hồi máu nếu có Ra.",
+            "late": f"{actions[-1].full_clause} {spell_posture}",
+        }
+        structured_plan = {
+            "priority_cc_target": (
+                f"{prio_cc.hero_name} (giá trị cắt S1={prio_cc.s1_interrupt_value:.2f})"
+                if prio_cc is not None
+                else "Mục tiêu chủ lực/kênh chiêu địch"
+            ),
+            "reserve_peel_target": (
+                f"{prio_peel.hero_name} (ưu tiên bảo kê={prio_peel.peel_priority:.2f})"
+                if prio_peel is not None
+                else "Mối đe dọa băng càn tuyến sau"
+            ),
+            "do_not_chase_targets": do_not_chase,
+            "engage_condition": (
+                "Chỉ mở khi thấy đủ góc sườn/chủ lực sẵn sàng và không bỏ trống tuyến sau cho sát thủ."
+                if summary.true_stealth_heroes or summary.suppression_heroes
+                else "Mở ép góc khi địch lộ chiêu khống chế chính hoặc lệch vị trí quanh mục tiêu."
+            ),
+            "peel_condition": "Ưu tiên đẩy lùi nguồn dồn sát thương/áp sát khỏi chủ lực trước khi rượt đổi mục tiêu thấp máu.",
+            "support_active_timing": sup_timing,
+            "macro_phases": macro_phases,
+            "objective_plan": "Kiểm bụi cửa sông và góc hông hang Rồng/Caesar sớm 10–15s; không đổi hết chiêu khi thiếu tầm nhìn.",
+            "synergy_counters": [
+                {
+                    "synergy_id": s.synergy_id,
+                    "label": s.label,
+                    "participants": list(s.participants),
+                    "countermeasures": list(s.countermeasures),
+                }
+                for s in synergies[:5]
+            ],
+            "actions": [asdict(a) for a in actions],
+        }
 
         # Neutral, mechanism-grounded explanation_text (NO internal simulator scores)
         expl_parts: list[str] = []
@@ -461,6 +571,12 @@ class TacticalPlanner:
         else:
             expl_parts.append(f"Khung {s3_name} → {s4_name} tối ưu theo ngân sách giữa trận và sức chống chịu tuyến trước.")
 
+        expl_parts.append(f"Ngọc {rune_ms_label}; phép chính {knowledge.spells[spell]['name']}.")
+        if counterfactuals:
+            close_ids = [cf.label for cf in counterfactuals if getattr(cf, "close_call", False)][:2]
+            if close_ids:
+                expl_parts.append(f"Kèo sít sao cần theo dõi theo thế trận: {', '.join(close_ids)}.")
+
         if summary.missing_enemy_slots > 0:
             expl_parts.append(f"Lưu ý dữ liệu thiếu {summary.missing_enemy_slots} tướng địch nên giữ cấu trúc phòng thủ cân bằng.")
 
@@ -479,6 +595,9 @@ class TacticalPlanner:
             uncertainty_notes.append(
                 "Sát thương chuẩn Hayate theo bản 30/10 phụ thuộc AD và gốc; tác động của giảm tốc đánh lên số phi tiêu chiêu cuối trên máy chủ VN chưa được xác minh LIVE_VN."
             )
+        if synergy_report is not None:
+            for u_note in getattr(synergy_report, "uncertainty_notes", ()):
+                uncertainty_notes.append(u_note)
 
         pack_threats = [
             {
@@ -497,8 +616,9 @@ class TacticalPlanner:
             "full": full_text,
             "full_word_count": len(full_text.split()),
             "explanation_text": explanation_text,
-            "uncertainty_notes": uncertainty_notes,
+            "uncertainty_notes": list(dict.fromkeys(uncertainty_notes)),
             "actions": [asdict(a) for a in actions],
+            "structured_plan": structured_plan,
             "active_rules": [
                 {
                     "id": inf.rule_id,

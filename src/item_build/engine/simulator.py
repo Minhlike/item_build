@@ -55,6 +55,10 @@ class SimAssumptions:
     thane_passive_heal_ratio: float = 0.18
     thane_passive_icd_s: float = 75.0
     thane_passive_ready_at_start: bool = True
+    # V4 tactical ult DR window & scenario suite toggle
+    thane_ult_dr_ratio: float = 0.25
+    thane_ult_dr_duration_s: float = 2.0
+    enable_v4_scenarios: bool = True
 
 
 DEFAULT_ASSUMPTIONS = SimAssumptions()
@@ -69,6 +73,7 @@ class CombatState:
     armor_k: float = 600.0
     pen_order: Literal["aov_flat_then_pct", "pct_then_flat"] = "aov_flat_then_pct"
     physical_mitigation: float = 0.0  # e.g., Giay ho ve 0.10 (applied once)
+    move_speed: float = 440.0
     magic_shield_max: float = 0.0
     magic_shield: float = 0.0
     magic_shield_end: float = -1.0
@@ -93,6 +98,10 @@ class CombatState:
     thane_passive_end: float = -1.0
     thane_passive_heal_ratio: float = 0.18
     thane_passive_icd_s: float = 75.0
+    thane_ult_ready_at: float = 999.0
+    thane_ult_end: float = -1.0
+    thane_ult_dr_ratio: float = 0.0
+    thane_ult_dr_duration_s: float = 2.0
     anti_heal_windows: list[tuple[float, float, float]] = field(default_factory=list)
     # Tracking
     total_damage_taken: float = 0.0
@@ -274,6 +283,8 @@ def simulate_timeline(
 
             if t < state.thane_passive_end and kind != "true":
                 after_def *= 0.60
+            if t < state.thane_ult_end and kind != "true" and state.thane_ult_dr_ratio > 0.0:
+                after_def *= max(0.5, 1.0 - state.thane_ult_dr_ratio)
 
             if state.has_gaia and t >= state.gaia_ready_at:
                 state.gaia_ready_at = t + 10.0
@@ -313,6 +324,10 @@ def simulate_timeline(
             state.total_shield_absorbed += absorbed
             state.hp = max(0.0, state.hp - rem)
             state.total_damage_taken += rem
+
+            if 0 < state.hp <= 0.72 * state.max_hp and state.thane_ult_dr_ratio > 0.0 and t >= state.thane_ult_ready_at:
+                state.thane_ult_ready_at = t + 28.0
+                state.thane_ult_end = t + state.thane_ult_dr_duration_s
 
             if 0 < state.hp <= 0.30 * state.max_hp and t >= state.thane_passive_ready_at:
                 state.thane_passive_ready_at = t + state.thane_passive_icd_s
@@ -379,6 +394,7 @@ class BuildEvaluation:
     sensitivity_deltas: dict[str, float]
     uncertainty_notes: tuple[str, ...]
     scenario_trace: dict[str, Any] = field(default_factory=dict)
+    uncertainty_intervals: dict[str, dict[str, float]] = field(default_factory=dict)
 
 
 def _scale_stat(val: float, layer: str, assumptions: SimAssumptions) -> float:
@@ -450,12 +466,20 @@ def _sum_item_stats(
         if iid == "huan-chuong-troy":
             base_mr += _scale_stat(112.0 * (hero_level - 1) / 14.0, "official_undated_or_unresolved", assumptions)
 
+    rune_ms_pct = rune_stats.get("stat.move-speed", 0.0) + rune_stats.get("stat.move", 0.0)
+    item_ms_pct = (0.05 if "giap-gaia" in item_ids else 0.0) + (0.05 if any("than-toc" in i for i in item_ids) else 0.0)
+    boots_flat = 60.0 if any(knowledge.items[i].is_completed_boots for i in item_ids) else 0.0
+    move_speed = round((380.0 + boots_flat) * (1.0 + rune_ms_pct + item_ms_pct), 1)
+
     return (
         {
             "hp": base_hp,
             "armor": base_armor,
             "mr": base_mr,
             "cdr": min(assumptions.cdr_cap, cdr),
+            "move_speed": move_speed,
+            "rune_ms_pct": rune_ms_pct,
+            "item_ms_pct": item_ms_pct,
         },
         total_gold,
         min_conf,
@@ -492,6 +516,7 @@ def build_combat_state(
     shield_cfg: ShieldStateConfig | None = None,
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ktq_has_ally_nearby: bool = True,
+    enable_ult_dr: bool = False,
 ) -> CombatState:
     """Construct CombatState respecting explicit shield availability & cooldown configuration."""
     cfg = shield_cfg or ShieldStateConfig()
@@ -516,6 +541,7 @@ def build_combat_state(
         armor_k=assumptions.armor_k,
         pen_order=assumptions.pen_order,
         physical_mitigation=0.10 if "giay-ho-ve" in item_set else 0.0,
+        move_speed=stats.get("move_speed", 440.0),
         magic_shield_max=troy_max,
         magic_shield=troy_init,
         magic_shield_end=15.0 if troy_init > 0 else -1.0,
@@ -535,6 +561,9 @@ def build_combat_state(
         thane_passive_ready_at=0.0 if assumptions.thane_passive_ready_at_start else assumptions.thane_passive_icd_s,
         thane_passive_heal_ratio=assumptions.thane_passive_heal_ratio,
         thane_passive_icd_s=assumptions.thane_passive_icd_s,
+        thane_ult_ready_at=0.2 if enable_ult_dr else 999.0,
+        thane_ult_dr_ratio=assumptions.thane_ult_dr_ratio if enable_ult_dr else 0.0,
+        thane_ult_dr_duration_s=assumptions.thane_ult_dr_duration_s,
     )
     if (
         cfg.support_active_state == "ready"
@@ -551,7 +580,7 @@ def _scenario_shield_cfg(scenario_name: str) -> ShieldStateConfig:
     if scenario_name == "clean_burst":
         return ShieldStateConfig(troy_state="full", support_active_state="ready")
     if scenario_name == "poke_into_engage":
-        # Pre-fight poke before main engage: support active held on reserve/cooldown so it doesn't distort poke
+        # Pre-fight poke chips OOC shields; support active held on reserve/cooldown so it doesn't distort poke
         return ShieldStateConfig(troy_state="full", support_active_state="cooldown")
     if scenario_name == "multi_wave_skirmish":
         # Wave 1 uses Troy & support active; Wave 2 resets Troy to broken and support to cooldown
@@ -559,6 +588,15 @@ def _scenario_shield_cfg(scenario_name: str) -> ShieldStateConfig:
     if scenario_name == "sustained_dps":
         # Mid-skirmish sustained fight: Troy already chipped (partial) and 60s support active on CD
         return ShieldStateConfig(troy_state="partial", support_active_state="cooldown")
+    if scenario_name == "early_roam":
+        # Mid -> river -> sidelane early skirmish before full Troy
+        return ShieldStateConfig(troy_state="partial", support_active_state="ready")
+    if scenario_name == "objective_contest":
+        # Dragon/Caesar zone fight after vision skirmish: Troy partial, KTQ & support active ready
+        return ShieldStateConfig(troy_state="partial", support_active_state="ready")
+    if scenario_name == "assassin_peel":
+        # Backline dive/ambush peel: support active ready if timed, KTQ triggers on contact
+        return ShieldStateConfig(troy_state="partial", support_active_state="ready")
     # peel_counter_engage
     return ShieldStateConfig(troy_state="partial", support_active_state="ready")
 
@@ -570,9 +608,11 @@ def _generate_scenario_events(
     *,
     hero_level: int,
     regime: Literal["nominal", "high_pen", "low_uptime"],
+    move_speed: float = 440.0,
+    synergy_scores: dict[str, float] | None = None,
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
 ) -> tuple[list[SimEvent], float]:
-    """Build threat-proportional multi-state events (zero fake baseline damage)."""
+    """Build threat-proportional multi-state events with distance/approach & synergy modulation."""
     s_phys = threat.axis_sum["physical"]
     s_magic = threat.axis_sum["magic"]
     s_true = threat.axis_sum["true_dmg"]
@@ -583,10 +623,15 @@ def _generate_scenario_events(
     s_apen = threat.axis_max["armor_pen"]
     s_mpen = threat.axis_max["magic_pen"]
     s_anti_heal = threat.axis_max["anti_healing"]
+    syn = synergy_scores or {}
 
     scale = 0.62 if hero_level <= 9 else (0.82 if hero_level <= 12 else 1.0)
     pen_mult = assumptions.pen_multiplier * (1.35 if regime == "high_pen" else 1.0)
     as_slow_uptime = 0.55 if regime == "low_uptime" else 1.0
+
+    # Higher move speed shortens approach/exposure distance in roam, poke, peel & disengage
+    ms_ratio = max(0.88, min(1.22, move_speed / 455.0))
+    approach_exposure = max(0.84, min(1.12, 1.0 - (ms_ratio - 1.0) * 0.65))
 
     # Unique group 'linh-gac' deduplication
     as_slow = 0.0
@@ -597,11 +642,17 @@ def _generate_scenario_events(
     pct_mpen = min(0.45, (0.12 + 0.28 * s_mpen) * pen_mult) if s_magic > 0 else 0.0
     flat_pen = 110.0 * scale * pen_mult
 
+    # Synergy combo adjustments (grounded in SynergyReport, zero effect if zero base threat)
+    apen_syn_amp = 1.0 + 0.12 * syn.get("armor_pen_physical", 0.0)
+    cc_chain_amp = 1.0 + 0.14 * syn.get("cc_chain_burst", 0.0)
+    true_hp_amp = 1.0 + 0.12 * syn.get("true_plus_hp_pct", 0.0)
+    dive_amp = 1.0 + 0.15 * syn.get("dive_backline_carry", 0.0)
+
     # Strict threat proportionality: 0 magic threat -> 0 magic damage!
-    phys_burst = (1800.0 * (s_phys / 1.8) + 950.0 * s_crit) * (0.65 + 0.35 * s_burst) * scale if s_phys > 0 else 0.0
+    phys_burst = (1800.0 * (s_phys / 1.8) + 950.0 * s_crit) * (0.65 + 0.35 * s_burst) * scale * apen_syn_amp if s_phys > 0 else 0.0
     magic_burst = (1950.0 * (s_magic / 1.8)) * (0.65 + 0.35 * s_burst) * scale if s_magic > 0 else 0.0
     true_burst = (1250.0 * s_true) * scale if s_true > 0 else 0.0
-    hp_true_ratio = 0.07 * min(1.5, s_hp) * (0.5 + 0.5 * s_true) if s_hp > 0 and s_true > 0 else 0.0
+    hp_true_ratio = 0.07 * min(1.5, s_hp) * (0.5 + 0.5 * s_true) * true_hp_amp if s_hp > 0 and s_true > 0 else 0.0
 
     sup_id = next((x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-"))), "")
     ambush_amp = 1.0 + 0.35 * threat.interactions["stealth_ambush_pressure"]
@@ -623,18 +674,18 @@ def _generate_scenario_events(
                 events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * ambush_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     elif scenario_name == "poke_into_engage":
-        # Pre-fight poke chips OOC shields before main engage burst; Gaia's +5% move speed trims non-lock poke slightly
+        # Pre-fight poke chips OOC shields; move speed + Gaia +5% MS trims non-lock poke approach exposure
         dur = 6.5
-        poke_dodge = 0.94 if "giap-gaia" in item_set else 1.0
-        poke_m = (850.0 * (s_magic / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge if s_magic > 0 else 0.0
-        poke_p = (700.0 * (s_phys / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge if s_phys > 0 else 0.0
+        poke_dodge = (0.94 if "giap-gaia" in item_set else 1.0) * approach_exposure
+        poke_force_amp = 1.0 + 0.14 * syn.get("poke_force_engage", 0.0)
+        poke_m = (850.0 * (s_magic / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge * poke_force_amp if s_magic > 0 else 0.0
+        poke_p = (700.0 * (s_phys / 1.8)) * (0.6 + 0.4 * threat.axis_max["poke"]) * scale * poke_dodge * poke_force_amp if s_phys > 0 else 0.0
         for t in (0.4, 1.4):
             if poke_m > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "magic", "flat": poke_m * 0.5, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if poke_p > 0:
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "physical", "flat": poke_p * 0.5, "pct_pen": pct_apen, "flat_pen": flat_pen}))
-        # Under sustained/poke magic, pre-engage poke breaks Troy before Wave 2 engage burst
-        if s_magic >= 1.2 and (threat.axis_sum["poke"] + threat.axis_sum["sustained"]) >= 0.8:
+        if s_magic >= 1.2 and (threat.axis_sum["poke"] + threat.axis_sum["sustained"] + syn.get("poke_force_engage", 0.0)) >= 0.8:
             events.append(SimEvent(2.5, "troy_state_set", {"state": "broken"}))
         for t, frac in ((3.2, 0.40), (4.0, 0.35), (4.8, 0.25)):
             if phys_burst > 0:
@@ -645,20 +696,20 @@ def _generate_scenario_events(
                 events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac, "target_max_hp_ratio": hp_true_ratio * frac}))
 
     elif scenario_name == "multi_wave_skirmish":
-        # Wave 1 (0.5..1.5) -> 8s disengage reset gap (Phu chu OOC 4%/2s ticks; Troy < 9s still broken) -> Wave 2 (9.5..11.5)
+        # Wave 1 (0.5..1.5) -> disengage reset gap (affected by move_speed) -> Wave 2 (9.5..11.5)
         dur = 12.5
+        reset_mit = max(0.88, min(1.06, approach_exposure))
         for t, frac in ((0.5, 0.30), (1.5, 0.30)):
             if phys_burst > 0:
                 events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
                 events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
-        # Wave 2 before 9s OOC Troy refresh completes
         events.append(SimEvent(9.2, "troy_state_set", {"state": "broken"}))
         for t, frac in ((9.5, 0.45), (10.5, 0.40), (11.5, 0.30)):
             if phys_burst > 0:
-                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * reset_mit, "pct_pen": pct_apen, "flat_pen": flat_pen}))
             if magic_burst > 0:
-                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * reset_mit, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
             if true_burst > 0 or hp_true_ratio > 0:
                 events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac, "target_max_hp_ratio": hp_true_ratio * frac}))
 
@@ -666,10 +717,10 @@ def _generate_scenario_events(
         dur = 10.0
         dps_factor = 1.0 - 0.65 * as_slow
         cc_sust_amp = 1.0 + (0.06 if "giay-kien-cuong" in item_set else 0.11) * min(1.5, threat.axis_sum["hard_cc"] / 1.5)
-        phys_dps = (780.0 * (s_phys / 1.8) + 460.0 * s_crit) * (0.6 + 0.4 * s_sust) * scale * dps_factor * cc_sust_amp if s_phys > 0 else 0.0
+        phys_dps = (780.0 * (s_phys / 1.8) + 460.0 * s_crit) * (0.6 + 0.4 * s_sust) * scale * dps_factor * cc_sust_amp * apen_syn_amp if s_phys > 0 else 0.0
         magic_dps = (620.0 * (s_magic / 1.8)) * (0.6 + 0.4 * s_sust) * scale * cc_sust_amp if s_magic > 0 else 0.0
         true_dps = (400.0 * s_true) * scale * dps_factor if s_true > 0 else 0.0
-        hp_ratio_sec = 0.022 * min(1.5, s_hp) if s_hp > 0 and s_true > 0 else 0.0
+        hp_ratio_sec = 0.022 * min(1.5, s_hp) * true_hp_amp if s_hp > 0 and s_true > 0 else 0.0
         for sec in range(1, 10):
             t = float(sec)
             if phys_dps > 0:
@@ -679,6 +730,50 @@ def _generate_scenario_events(
             if true_dps > 0 or hp_ratio_sec > 0:
                 events.append(SimEvent(t + 0.2, "damage", {"damage_kind": "true", "flat": true_dps, "target_max_hp_ratio": hp_ratio_sec}))
 
+    elif scenario_name == "early_roam":
+        # Mid -> river -> sidelane early skirmish where move speed trims arrival exposure
+        dur = 4.5
+        roam_factor = 0.72 * approach_exposure
+        for t, frac in ((0.5, 0.45), (1.6, 0.35), (2.8, 0.20)):
+            if phys_burst > 0:
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * roam_factor, "pct_pen": pct_apen * 0.7, "flat_pen": flat_pen * 0.7}))
+            if magic_burst > 0:
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * roam_factor, "pct_pen": pct_mpen * 0.7, "flat_pen": flat_pen * 0.7}))
+            if true_burst > 0 or hp_true_ratio > 0:
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * roam_factor, "target_max_hp_ratio": hp_true_ratio * frac * 0.8}))
+
+    elif scenario_name == "objective_contest":
+        # Dragon/Caesar pit contest: choke AoE + CC-chain follow-up + sustained DPS
+        dur = 7.0
+        choke_amp = 1.05 * cc_chain_amp * (0.94 if "giay-kien-cuong" in item_set else 1.0)
+        for t, frac in ((0.5, 0.35), (1.6, 0.35), (3.0, 0.30)):
+            if phys_burst > 0:
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * choke_amp, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+            if magic_burst > 0:
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * choke_amp, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+            if true_burst > 0 or hp_true_ratio > 0:
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * choke_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
+        for sec in (4, 5):
+            if s_phys > 0:
+                events.append(SimEvent(float(sec), "damage", {"damage_kind": "physical", "flat": 420.0 * (s_phys / 1.8) * scale * (1.0 - 0.55 * as_slow), "pct_pen": pct_apen, "flat_pen": flat_pen}))
+
+    elif scenario_name == "assassin_peel":
+        # Backline dive/stealth arrival: peel latency benefits from higher MS & Ma nhan / Mo troi / Than khien
+        dur = 5.0
+        peel_mit = max(0.86, min(1.08, approach_exposure))
+        total_amp = dive_amp * ambush_amp * peel_mit
+        if "mo-troi" in sup_id:
+            total_amp *= 0.90
+        elif "than-khien" in sup_id:
+            total_amp *= 0.92
+        for t, frac in ((0.4, 0.45), (1.3, 0.35), (2.4, 0.20)):
+            if phys_burst > 0:
+                events.append(SimEvent(t, "damage", {"damage_kind": "physical", "flat": phys_burst * frac * total_amp, "pct_pen": pct_apen, "flat_pen": flat_pen}))
+            if magic_burst > 0:
+                events.append(SimEvent(t + 0.05, "damage", {"damage_kind": "magic", "flat": magic_burst * frac * total_amp, "pct_pen": pct_mpen, "flat_pen": flat_pen}))
+            if true_burst > 0 or hp_true_ratio > 0:
+                events.append(SimEvent(t + 0.1, "damage", {"damage_kind": "true", "flat": true_burst * frac * total_amp, "target_max_hp_ratio": hp_true_ratio * frac}))
+
     else:  # peel_counter_engage: CC multiplier always >= 1.0 (attenuates extra CC hazard, never grants fake DR at zero CC)
         dur = 5.0
         cc_intensity = max(threat.axis_max["hard_cc"], threat.axis_sum["hard_cc"] / 1.8)
@@ -687,7 +782,7 @@ def _generate_scenario_events(
             cc_extra *= 0.55
         if "giay-kien-cuong" in item_set:
             cc_extra *= 0.65
-        cc_amp = 1.0 + cc_extra
+        cc_amp = (1.0 + cc_extra) * cc_chain_amp
 
         total_amp = cc_amp * ambush_amp
         for t, frac in ((0.6, 0.40), (1.8, 0.35), (3.0, 0.25)):
@@ -709,25 +804,43 @@ def _get_scenario_events_cached(
     *,
     hero_level: int,
     regime: Literal["nominal", "high_pen", "low_uptime"],
+    move_speed: float = 440.0,
+    synergy_scores: dict[str, float] | None = None,
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     _cache: dict[Any, Any] | None = None,
 ) -> tuple[list[SimEvent], float]:
     """Losslessly memoize generated scenario events across candidate builds on a fixed (threat, assumptions)."""
     if _cache is None:
         return _generate_scenario_events(
-            scenario_name, threat, item_set, hero_level=hero_level, regime=regime, assumptions=assumptions
+            scenario_name,
+            threat,
+            item_set,
+            hero_level=hero_level,
+            regime=regime,
+            move_speed=move_speed,
+            synergy_scores=synergy_scores,
+            assumptions=assumptions,
         )
     has_as_slow = "khien-that-truyen" in item_set or "khien-huyen-thoai" in item_set
     has_ma_nhan = any("ma-nhan" in x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-")))
     has_mo_troi = any("mo-troi" in x for x in item_set if x.startswith(("dai-dia-", "liet-hoa-")))
     has_gaia = "giap-gaia" in item_set
     has_kien_cuong = "giay-kien-cuong" in item_set
-    key = ("_ev", scenario_name, hero_level, regime, has_as_slow, has_ma_nhan, has_mo_troi, has_gaia, has_kien_cuong)
+    ms_bucket = round(move_speed / 16.0)
+    syn_key = tuple(sorted((k, round(v, 3)) for k, v in (synergy_scores or {}).items())) if synergy_scores else ()
+    key = ("_ev", scenario_name, hero_level, regime, has_as_slow, has_ma_nhan, has_mo_troi, has_gaia, has_kien_cuong, ms_bucket, syn_key)
     cached = _cache.get(key)
     if cached is not None:
         return cached
     res = _generate_scenario_events(
-        scenario_name, threat, item_set, hero_level=hero_level, regime=regime, assumptions=assumptions
+        scenario_name,
+        threat,
+        item_set,
+        hero_level=hero_level,
+        regime=regime,
+        move_speed=move_speed,
+        synergy_scores=synergy_scores,
+        assumptions=assumptions,
     )
     _cache[key] = res
     return res
@@ -743,26 +856,40 @@ def evaluate_build(
     assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
     ra_applicability: float | None = None,
+    synergy_report: Any | None = None,
 ) -> BuildEvaluation:
-    """Evaluate a 6-item build across Slot 3, 4, 6 checkpoints & 5 multi-state scenarios."""
+    """Evaluate a 6-item build across Slot 3, 4, 6 checkpoints & multi-state V4 scenarios."""
     rstats = rune_stats or {}
-    checkpoints_spec = [
-        ("slot_3", item_ids[:3], 9, ("clean_burst", "poke_into_engage", "sustained_dps")),
-        ("slot_4", item_ids[:4], 12, ("clean_burst", "poke_into_engage", "sustained_dps", "peel_counter_engage")),
-        ("slot_6", item_ids[:6], 15, ("clean_burst", "poke_into_engage", "multi_wave_skirmish", "sustained_dps", "peel_counter_engage")),
-    ]
+    syn_scores: dict[str, float] | None = getattr(synergy_report, "combo_scores", None)
+    if assumptions.enable_v4_scenarios:
+        checkpoints_spec = [
+            ("slot_3", item_ids[:3], 9, ("clean_burst", "poke_into_engage", "sustained_dps", "early_roam")),
+            ("slot_4", item_ids[:4], 12, ("clean_burst", "poke_into_engage", "sustained_dps", "peel_counter_engage", "objective_contest", "assassin_peel")),
+            ("slot_6", item_ids[:6], 15, ("clean_burst", "poke_into_engage", "multi_wave_skirmish", "sustained_dps", "peel_counter_engage", "objective_contest", "assassin_peel")),
+        ]
+    else:
+        checkpoints_spec = [
+            ("slot_3", item_ids[:3], 9, ("clean_burst", "poke_into_engage", "sustained_dps")),
+            ("slot_4", item_ids[:4], 12, ("clean_burst", "poke_into_engage", "sustained_dps", "peel_counter_engage")),
+            ("slot_6", item_ids[:6], 15, ("clean_burst", "poke_into_engage", "multi_wave_skirmish", "sustained_dps", "peel_counter_engage")),
+        ]
+
     checkpoints: dict[str, CheckpointSummary] = {}
     all_uncertainties: list[str] = []
     trace_bundle: dict[str, Any] = {}
+    slot4_scores: dict[tuple[str, str], float] = {}
     slot6_scores: dict[tuple[str, str], float] = {}
     full_stats: dict[str, float] = {}
     full_gold: int | None = None
 
+    ult_scenarios = {"clean_burst", "peel_counter_engage", "objective_contest", "assassin_peel"}
     use_cache = _cache is not None and not record_trace
+    syn_cache_tag = tuple(sorted((k, round(v, 3)) for k, v in (syn_scores or {}).items())) if syn_scores else ()
+
     for label, sub_items, lvl, scens in checkpoints_spec:
-        ck = (label, frozenset(sub_items))
+        ck = (label, frozenset(sub_items), syn_cache_tag)
         if use_cache and ck in _cache:
-            cp_base, stats, gold, cached_unc, cached_s6 = _cache[ck]
+            cp_base, stats, gold, cached_unc, cached_s4, cached_s6 = _cache[ck]
             checkpoints[label] = CheckpointSummary(
                 slot_label=cp_base.slot_label,
                 items=tuple(sub_items),
@@ -776,6 +903,8 @@ def evaluate_build(
                 worst_case_survival_ratio=cp_base.worst_case_survival_ratio,
             )
             all_uncertainties.extend(cached_unc)
+            if label == "slot_4":
+                slot4_scores = cached_s4
             if label == "slot_6":
                 full_stats = stats
                 full_gold = gold
@@ -793,20 +922,48 @@ def evaluate_build(
 
         nominal_ratios: list[float] = []
         worst_ratios: list[float] = []
+        local_s4: dict[tuple[str, str], float] = {}
         local_s6: dict[tuple[str, str], float] = {}
         for scen in scens:
-            regimes = ("nominal", "high_pen") if label != "slot_3" or scen != "poke_into_engage" else ("nominal",)
+            if scen in {"clean_burst", "sustained_dps", "multi_wave_skirmish"}:
+                if label == "slot_6" and scen == "sustained_dps":
+                    regimes: tuple[Literal["nominal", "high_pen", "low_uptime"], ...] = ("nominal", "high_pen", "low_uptime")
+                else:
+                    regimes = ("nominal", "high_pen")
+            elif label == "slot_6" and scen == "assassin_peel":
+                regimes = ("nominal", "low_uptime")
+            else:
+                regimes = ("nominal",)
+
             for regime in regimes:
                 cfg = _scenario_shield_cfg(scen)
-                st = build_combat_state(sub_items, stats, hero_level=lvl, shield_cfg=cfg, assumptions=assumptions)
+                st = build_combat_state(
+                    sub_items,
+                    stats,
+                    hero_level=lvl,
+                    shield_cfg=cfg,
+                    assumptions=assumptions,
+                    enable_ult_dr=assumptions.enable_v4_scenarios and (scen in ult_scenarios),
+                )
                 evs, dur = _get_scenario_events_cached(
-                    scen, threat, sub_set, hero_level=lvl, regime=regime, assumptions=assumptions, _cache=_cache  # type: ignore[arg-type]
+                    scen,
+                    threat,
+                    sub_set,
+                    hero_level=lvl,
+                    regime=regime,
+                    move_speed=stats["move_speed"],
+                    synergy_scores=syn_scores,
+                    assumptions=assumptions,
+                    _cache=_cache,  # type: ignore[arg-type]
                 )
                 res = simulate_timeline(
                     st, evs, duration_s=dur, record_trace=record_trace and label == "slot_4" and regime == "nominal"
                 )
                 raw_ratio = max(0.0, res.hp / res.max_hp) if res.deaths == 0 else 0.0
                 ratio = raw_ratio if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp))
+                if label == "slot_4":
+                    local_s4[(scen, regime)] = round(raw_ratio, 4)
+                    slot4_scores[(scen, regime)] = round(raw_ratio, 4)
                 if label == "slot_6":
                     local_s6[(scen, regime)] = round(raw_ratio, 4)
                     slot6_scores[(scen, regime)] = round(raw_ratio, 4)
@@ -820,6 +977,7 @@ def evaluate_build(
                             "shield_absorbed": round(res.total_shield_absorbed, 1),
                             "troy_absorbed": round(res.troy_absorbed, 1),
                             "healed": round(res.total_healed, 1),
+                            "move_speed": stats["move_speed"],
                             "events": res.trace[:12],
                         }
                 worst_ratios.append(ratio)
@@ -838,16 +996,22 @@ def evaluate_build(
         )
         checkpoints[label] = cp
         if use_cache:
-            _cache[ck] = (cp, stats, gold, unc, local_s6)
+            _cache[ck] = (cp, stats, gold, unc, local_s4, local_s6)
 
     full_set = set(item_ids)
     burst_surv = round(0.50 * slot6_scores[("clean_burst", "nominal")] + 0.50 * slot6_scores[("poke_into_engage", "nominal")], 4)
     sust_surv = round(0.55 * slot6_scores[("sustained_dps", "nominal")] + 0.45 * slot6_scores[("multi_wave_skirmish", "nominal")], 4)
     peel_sim = slot6_scores[("peel_counter_engage", "nominal")]
+    if ("assassin_peel", "nominal") in slot6_scores:
+        peel_sim = round(0.60 * peel_sim + 0.40 * slot6_scores[("assassin_peel", "nominal")], 4)
     high_pen_surv = min(
         slot6_scores[("clean_burst", "high_pen")],
         slot6_scores[("sustained_dps", "high_pen")],
         slot6_scores[("multi_wave_skirmish", "high_pen")],
+    )
+    low_uptime_surv = min(
+        slot6_scores.get(("sustained_dps", "low_uptime"), sust_surv),
+        slot6_scores.get(("assassin_peel", "low_uptime"), peel_sim),
     )
 
     # Smoothly normalized Peel utility (never clips stealth bonus prematurely at 1.0)
@@ -882,7 +1046,8 @@ def evaluate_build(
     if "ao-choang-than-ra" in full_set:
         ra_idx = item_ids.index("ao-choang-than-ra")
         slot_timing_weight = {2: 1.0, 3: 0.65, 4: 0.40, 5: 0.20}.get(ra_idx, 0.20)
-        contact_uptime = (0.85 if threat.axis_max["dive"] > 0.35 else 0.62) * assumptions.ra_antiheal_uptime_scale
+        ms_contact = min(1.08, max(0.92, full_stats["move_speed"] / 465.0))
+        contact_uptime = (0.85 if threat.axis_max["dive"] > 0.35 else 0.62) * assumptions.ra_antiheal_uptime_scale * ms_contact
         if ra_applicability is not None:
             contact_uptime *= max(0.0, min(1.0, ra_applicability))
         anti_heal_impact = round(
@@ -907,6 +1072,7 @@ def evaluate_build(
             checkpoints["slot_3"].worst_case_survival_ratio,
             checkpoints["slot_4"].worst_case_survival_ratio,
             high_pen_surv,
+            low_uptime_surv,
         ),
         4,
     )
@@ -915,6 +1081,61 @@ def evaluate_build(
         1 for iid in item_ids if knowledge.items[iid].price.evidence_layer != "LIVE_VN"
     )
     unc_penalty = round(min(1.0, 0.06 * unverified_items + 0.35 * threat.team_uncertainty), 4)
+
+    # Multi-regime uncertainty intervals (plus unverified-hypothesis bounds when traced)
+    s4_nom = checkpoints["slot_4"].survival_ratio
+    s4_low = checkpoints["slot_4"].worst_case_survival_ratio
+    s4_high = round(min(1.0, max(s4_nom, max(slot4_scores.values(), default=s4_nom))), 4)
+    s6_nom = checkpoints["slot_6"].survival_ratio
+    s6_low = min(high_pen_surv, low_uptime_surv, checkpoints["slot_6"].worst_case_survival_ratio)
+    s6_high = round(min(1.0, max(s6_nom, max(slot6_scores.values(), default=s6_nom))), 4)
+
+    passive_off_s4 = s4_nom
+    pen_alt_s4 = s4_nom
+    if record_trace:
+        for alt_key, alt_assump in (
+            ("passive_off", SimAssumptions(
+                troy_shield_mode=assumptions.troy_shield_mode,
+                thane_passive_ready_at_start=False,
+                pen_order=assumptions.pen_order,
+                enable_v4_scenarios=assumptions.enable_v4_scenarios,
+            )),
+            ("pen_pct_first", SimAssumptions(
+                troy_shield_mode=assumptions.troy_shield_mode,
+                thane_passive_ready_at_start=assumptions.thane_passive_ready_at_start,
+                pen_order="pct_then_flat",
+                enable_v4_scenarios=assumptions.enable_v4_scenarios,
+            )),
+        ):
+            alt_ratios: list[float] = []
+            s4_stats, _, _, _ = _sum_item_stats(
+                item_ids[:4], knowledge, hero_level=12, rune_stats=rstats, assumptions=alt_assump
+            )
+            for scen in ("clean_burst", "sustained_dps"):
+                st = build_combat_state(item_ids[:4], s4_stats, hero_level=12, shield_cfg=_scenario_shield_cfg(scen), assumptions=alt_assump)
+                evs, dur = _generate_scenario_events(
+                    scen, threat, set(item_ids[:4]), hero_level=12, regime="nominal", move_speed=s4_stats["move_speed"], synergy_scores=syn_scores, assumptions=alt_assump
+                )
+                res = simulate_timeline(st, evs, duration_s=dur, record_trace=False)
+                alt_ratios.append(max(0.0, res.hp / res.max_hp) if res.deaths == 0 else max(0.0, 0.05 * (res.hp / res.max_hp)))
+            mean_alt = round(sum(alt_ratios) / len(alt_ratios), 4)
+            if alt_key == "passive_off":
+                passive_off_s4 = mean_alt
+                s4_low = min(s4_low, mean_alt)
+            else:
+                pen_alt_s4 = mean_alt
+                s4_low = min(s4_low, mean_alt)
+                s4_high = max(s4_high, mean_alt)
+
+    uncertainty_intervals = {
+        "slot_4_survival": {"low": round(s4_low, 4), "nominal": round(s4_nom, 4), "high": round(s4_high, 4)},
+        "slot_6_survival": {"low": round(s6_low, 4), "nominal": round(s6_nom, 4), "high": round(s6_high, 4)},
+        "unverified_assumptions": {
+            "thane_passive_off_s4": round(passive_off_s4, 4),
+            "pen_pct_then_flat_s4": round(pen_alt_s4, 4),
+        },
+        "move_speed": {"total": round(full_stats["move_speed"], 1), "rune_ms_pct": round(full_stats["rune_ms_pct"], 4)},
+    }
 
     objectives = {
         "midgame_survival": mid_surv,
@@ -928,6 +1149,7 @@ def evaluate_build(
     }
     sensitivity_deltas = {
         "high_pen_drop": round(min(burst_surv, sust_surv) - high_pen_surv, 4),
+        "low_uptime_drop": round(min(sust_surv, peel_sim) - low_uptime_surv, 4),
         "slot3_to_slot6_spread": round(checkpoints["slot_6"].survival_ratio - checkpoints["slot_3"].survival_ratio, 4),
         "full_gold": float(full_gold or 0),
     }
@@ -940,6 +1162,7 @@ def evaluate_build(
         sensitivity_deltas=sensitivity_deltas,
         uncertainty_notes=tuple(dict.fromkeys(all_uncertainties)),
         scenario_trace=trace_bundle,
+        uncertainty_intervals=uncertainty_intervals,
     )
 
 

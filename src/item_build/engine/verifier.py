@@ -4,8 +4,15 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from .constraints import EnchantmentConfig, RuneAllocation, validate_build
-from .knowledge import KnowledgeAdapter
+from .constraints import (
+    EnchantmentConfig,
+    RuneAllocation,
+    classify_thane_purple_group,
+    compute_rune_stats,
+    validate_build,
+    validate_thane_rune_policy,
+)
+from .knowledge import CDR_CAP, KnowledgeAdapter
 from .mechanism_graph import TeamMechanismSummary
 from .symbolic import SymbolicReport
 from .tactical_planner import TacticalPlanner
@@ -37,12 +44,22 @@ _ITEM_INSTRUCTION_CHECKS: tuple[tuple[str, tuple[str, ...]], ...] = (
 _RX_STEALTH_AS_UNTARG = re.compile(r"tàng hình\s+(?:là|giống|đồng nghĩa|chính là)\s+không thể (?:bị )?chọn", re.I)
 _RX_ANTIHEAL_BREAKS_SHIELD = re.compile(r"(?:giảm hồi|tróc nã)\s+(?:làm )?(?:giảm|cắt|phá)\s+(?:được\s+)?(?:lá chắn|khiên)", re.I)
 _RX_CLEANSE_ALL_CC = re.compile(r"(?:mở trói|kháng hiệu ứng)\s+(?:giải|xóa|loại bỏ)\s+(?:được\s+)?(?:mọi(?: loại)? khống chế|áp chế)", re.I)
-_RX_TRUE_PCT_EQ_FIXED = re.compile(r"chuẩn cố định\s+(?:là|giống|bằng)\s+chuẩn theo %", re.I)
+_RX_CC_IMM_AS_CLEANSE = re.compile(
+    r"miễn khống\s+(?:là|giống|đồng nghĩa|bằng)\s+giải khống|"
+    r"mở trói\s+(?:hủy|xóa|phá|gỡ)\s+(?:trạng thái\s+)?miễn khống",
+    re.I,
+)
+_RX_TRUE_PCT_EQ_FIXED = re.compile(
+    r"chuẩn cố định\s+(?:là|giống|bằng)\s+chuẩn theo %|"
+    r"(?:chuẩn|sát thương chuẩn)\s+theo\s+%\s*(?:HP|máu)\s+(?:là|giống|bằng)\s+(?:sát thương )?chuẩn cố định",
+    re.I,
+)
+_RX_HAYATE_PCT_HP = re.compile(r"hayate[^.;\n]{0,40}%\s*(?:máu|hp)(?:\s+tối đa)?\s+chuẩn", re.I)
 _RX_FAKE_LIVE_VN = re.compile(r"(?:18%|75s|thứ tự xuyên giáp).{0,40}đã xác minh\s+LIVE_VN", re.I)
 
 
 class SemanticVerifier:
-    """Checks 9 mechanical, semantic, and constraint invariants before returning advice."""
+    """Checks V4 mechanical, semantic, rune-MS policy, and consistency invariants before returning advice."""
 
     def __init__(self, knowledge: KnowledgeAdapter):
         self.knowledge = knowledge
@@ -69,10 +86,32 @@ class SemanticVerifier:
     ) -> list[VerifierIssue]:
         issues: list[VerifierIssue] = []
 
-        # 1. Hard item, rune, enchantment & CDR legality
+        # 1. Hard item, rune, enchantment & CDR legality + V4 Thane Rune MS Policy
         build_viols = validate_build(chosen_items, runes, ench, spell, self.knowledge)
         for v in build_viols:
             issues.append(VerifierIssue("HARD_CONSTRAINT", "error", v))
+
+        rune_policy_viols = validate_thane_rune_policy(runes, self.knowledge)
+        for rv in rune_policy_viols:
+            issues.append(VerifierIssue("INVALID_RUNE_MS_POLICY", "error", rv))
+
+        rune_stats = compute_rune_stats(runes, self.knowledge)
+        rune_cdr = rune_stats.get("stat.cooldown-reduction", 0.0) + rune_stats.get("stat.cdr", 0.0)
+        item_cdr = sum(
+            float(self.knowledge.items[iid].cdr.value)
+            for iid in chosen_items
+            if iid in self.knowledge.items
+            and self.knowledge.items[iid].cdr.is_known
+            and isinstance(self.knowledge.items[iid].cdr.value, (int, float))
+        )
+        if item_cdr >= CDR_CAP - 1e-6 and rune_cdr > 1e-6:
+            issues.append(
+                VerifierIssue(
+                    "WASTED_CDR_RUNES",
+                    "error",
+                    f"Trang bị đã chạm trần {CDR_CAP:.0%} CDR nên không được lãng phí ngọc CDR ({rune_cdr:.1%}).",
+                )
+            )
 
         # 2. Fast Draft length & non-truncation check
         fast_words = tactic_fast_draft.split()
@@ -127,10 +166,25 @@ class SemanticVerifier:
             issues.append(VerifierIssue("ANTIHEAL_VS_SHIELD", "error", "Đánh đồng giảm hồi máu với phá lá chắn."))
         if _RX_CLEANSE_ALL_CC.search(all_prose):
             issues.append(VerifierIssue("CLEANSE_ALL_CC", "error", "Khẳng định Mở trói/kháng hiệu ứng giải mọi khống chế."))
+        if _RX_CC_IMM_AS_CLEANSE.search(all_prose):
+            issues.append(VerifierIssue("CC_IMMUNITY_VS_CLEANSE", "error", "Nhầm lẫn miễn khống với giải khống chế."))
         if _RX_TRUE_PCT_EQ_FIXED.search(all_prose):
             issues.append(VerifierIssue("TRUE_DMG_CONFLATION", "error", "Đánh đồng sát thương chuẩn cố định với chuẩn theo %HP."))
+        if _RX_HAYATE_PCT_HP.search(all_prose):
+            issues.append(VerifierIssue("FIXED_VS_HP_TRUE_DMG", "error", "Nhầm sát thương chuẩn AD của Hayate thành chuẩn % máu."))
         if _RX_FAKE_LIVE_VN.search(all_prose):
             issues.append(VerifierIssue("UNVERIFIED_AS_LIVE_VN", "error", "Gán nhãn giả thuyết chưa xác minh là LIVE_VN."))
+
+        # 7b. Build / Rune / Spell vs Explanation consistency
+        p_group = classify_thane_purple_group(runes, self.knowledge)
+        if p_group == "group_a_10ms" and re.search(r"ngọc\s+4%\s*tốc chạy", combined_text, re.I):
+            issues.append(VerifierIssue("EXPLANATION_BUILD_MISMATCH", "error", "Giải thích ghi ngọc 4% tốc chạy nhưng cấu hình đang dùng 10% tốc chạy."))
+        elif p_group == "group_b_4ms" and re.search(r"ngọc\s+10%\s*tốc chạy", combined_text, re.I):
+            issues.append(VerifierIssue("EXPLANATION_BUILD_MISMATCH", "error", "Giải thích ghi ngọc 10% tốc chạy nhưng cấu hình đang dùng 4% tốc chạy."))
+        if spell == "toc-bien" and re.search(r"phép chính\s+Suy nhược", combined_text, re.I):
+            issues.append(VerifierIssue("EXPLANATION_BUILD_MISMATCH", "error", "Giải thích ghi phép chính Suy nhược nhưng phép chính là Tốc biến."))
+        elif spell == "suy-nhuoc" and re.search(r"phép chính\s+Tốc biến", combined_text, re.I):
+            issues.append(VerifierIssue("EXPLANATION_BUILD_MISMATCH", "error", "Giải thích ghi phép chính Tốc biến nhưng phép chính là Suy nhược."))
 
         # 8. Missing enemy slot warning mandatory
         if summary.missing_enemy_slots > 0:
@@ -159,6 +213,8 @@ class SemanticVerifier:
         summary: TeamMechanismSummary,
         report: SymbolicReport,
         planner: TacticalPlanner | None = None,
+        synergy_report: Any | None = None,
+        counterfactuals: list[Any] | None = None,
     ) -> tuple[dict[str, Any], VerifierReport]:
         """Verify all semantic invariants and automatically repair up to 2 passes if needed."""
         bundle = {
@@ -203,7 +259,16 @@ class SemanticVerifier:
 
             if "UNOWNED_ITEM_INSTRUCTION" in codes or "TRUNCATED_SENTENCE" in codes or "FAST_DRAFT_WORD_LIMIT" in codes:
                 if planner is not None:
-                    regen = planner.plan(summary, report, chosen_items, self.knowledge)
+                    regen = planner.plan(
+                        summary,
+                        report,
+                        chosen_items,
+                        self.knowledge,
+                        synergy_report=synergy_report,
+                        runes=runes,
+                        spell=spell,
+                        counterfactuals=counterfactuals,
+                    )
                     bundle.update(regen)
                 if len(bundle["fast_draft"].split()) > 50 or not bundle["fast_draft"].strip().endswith("."):
                     bundle["fast_draft"] = "Mid đầu trận đẩy lính, kiểm sông và giữ chiêu bảo kê chủ lực."
@@ -215,9 +280,27 @@ class SemanticVerifier:
                 if f"thiếu {summary.missing_enemy_slots}" not in bundle["explanation_text"].lower():
                     bundle["explanation_text"] = f"{bundle['explanation_text'].rstrip()} {warn}"
 
-            if codes & {"STEALTH_VS_UNTARGETABLE", "ANTIHEAL_VS_SHIELD", "CLEANSE_ALL_CC", "TRUE_DMG_CONFLATION", "UNVERIFIED_AS_LIVE_VN"}:
+            if codes & {
+                "STEALTH_VS_UNTARGETABLE",
+                "ANTIHEAL_VS_SHIELD",
+                "CLEANSE_ALL_CC",
+                "CC_IMMUNITY_VS_CLEANSE",
+                "TRUE_DMG_CONFLATION",
+                "FIXED_VS_HP_TRUE_DMG",
+                "EXPLANATION_BUILD_MISMATCH",
+                "UNVERIFIED_AS_LIVE_VN",
+            }:
                 if planner is not None:
-                    regen = planner.plan(summary, report, chosen_items, self.knowledge)
+                    regen = planner.plan(
+                        summary,
+                        report,
+                        chosen_items,
+                        self.knowledge,
+                        synergy_report=synergy_report,
+                        runes=runes,
+                        spell=spell,
+                        counterfactuals=counterfactuals,
+                    )
                     bundle.update(regen)
 
         final_issues = self._inspect(

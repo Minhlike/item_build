@@ -15,6 +15,7 @@ from .constraints import (
     compute_rune_stats,
     validate_build,
 )
+from .counterfactual import CounterfactualAnalyzer
 from .hybrid_optimizer import HybridThaneOptimizer
 from .knowledge import KnowledgeAdapter
 from .mechanism_graph import MechanismKnowledgeGraph
@@ -27,6 +28,7 @@ from .optimizer import (
 )
 from .simulator import evaluate_build
 from .symbolic import SymbolicReasoner
+from .synergy import analyze_team_synergies
 from .tactical_planner import TacticalPlanner
 from .tactics import generate_tactics
 from .threat import TeamThreatEncoding, encode_team_threat
@@ -48,6 +50,12 @@ class AdviceRequest(BaseModel):
     preset: str | None = None
     ablation_mode: Literal["A", "B", "C", "D", "E"] | None = None
     cbr_exclude_exact: bool = False
+    enable_synergy: bool = True
+    enable_v4_sim: bool = True
+    enable_mobility_utility: bool = True
+    enable_counterfactuals: bool = True
+    max_candidates: int = 52
+    pure_beam_width: int = 6
 
 
 class ItemRecommendation(BaseModel):
@@ -91,6 +99,7 @@ class ThaneEngine:
         self.symbolic = SymbolicReasoner()
         self.cbr = CaseBasedReasoner(self.knowledge)
         self.hybrid_opt = HybridThaneOptimizer()
+        self.counterfactuals = CounterfactualAnalyzer()
         self.planner = TacticalPlanner()
         self.verifier = SemanticVerifier(self.knowledge)
 
@@ -189,10 +198,14 @@ class ThaneEngine:
         use_v1_frozen = request.ablation_mode == "A"
         v2_summary = None
         v2_sym_report = None
+        v4_synergy = None
+        v4_counterfactuals: list[Any] = []
+        v4_mobility_breakdown: dict[str, float] | None = None
         v2_retrieved = []
         v2_axes = None
         v2_axis_trace = None
         v2_actions = []
+        v2_structured_plan = None
         v2_explanation_text = None
         v2_verifier_report = None
         v2_all_ranked: list[Any] = []
@@ -273,6 +286,7 @@ class ThaneEngine:
                 match_state=request.match_state,
             )
             threat = v2_summary.enhanced_threat
+            v4_synergy = analyze_team_synergies(v2_summary, self.knowledge) if request.enable_synergy else None
             v2_sym_report = self.symbolic.infer(v2_summary, self.knowledge)
             exclude_sets = {frozenset(enemy_ids)} if request.cbr_exclude_exact else None
             if mode in {"C", "D", "E"}:
@@ -298,12 +312,18 @@ class ThaneEngine:
                 enable_symbolic=(mode in {"B", "C", "D", "E"}),
                 enable_cbr=(mode in {"C", "D", "E"}),
                 enable_joint_opt=(mode in {"D", "E"}),
+                enable_v4_sim=request.enable_v4_sim,
+                enable_mobility_utility=request.enable_mobility_utility,
+                synergy_report=v4_synergy,
+                max_candidates=request.max_candidates,
+                pure_beam_width=request.pure_beam_width,
             )
             best = opt_out["best"]
             chosen_items = list(best.items)
             best_eval = best.evaluation
             v2_axes = best.v2_axes
             v2_axis_trace = best.axis_trace
+            v4_mobility_breakdown = opt_out.get("mobility_breakdown")
             v2_all_ranked = opt_out.get("all_ranked", [])
             runes = opt_out["runes"]
             ench = opt_out["enchantments"]
@@ -314,7 +334,26 @@ class ThaneEngine:
             ranker_used = "hybrid_v2" if mode == "E" else f"hybrid_v2_ablation_{mode}"
 
             if mode == "E":
-                raw_tactics = self.planner.plan(v2_summary, v2_sym_report, chosen_items, self.knowledge)
+                if (request.explain or not request.fast_draft) and request.enable_counterfactuals:
+                    v4_counterfactuals = self.counterfactuals.analyze(
+                        chosen_items=chosen_items,
+                        chosen_runes=runes,
+                        chosen_spell=spell,
+                        summary=v2_summary,
+                        report=v2_sym_report,
+                        synergy_report=v4_synergy,
+                        knowledge=self.knowledge,
+                    )
+                raw_tactics = self.planner.plan(
+                    v2_summary,
+                    v2_sym_report,
+                    chosen_items,
+                    self.knowledge,
+                    synergy_report=v4_synergy,
+                    runes=runes,
+                    spell=spell,
+                    counterfactuals=v4_counterfactuals,
+                )
                 tactics, v2_verifier_report = self.verifier.verify_and_repair(
                     chosen_items=chosen_items,
                     runes=runes,
@@ -324,8 +363,11 @@ class ThaneEngine:
                     summary=v2_summary,
                     report=v2_sym_report,
                     planner=self.planner,
+                    synergy_report=v4_synergy,
+                    counterfactuals=v4_counterfactuals,
                 )
                 v2_actions = tactics.get("actions", [])
+                v2_structured_plan = tactics.get("structured_plan")
                 v2_explanation_text = tactics.get("explanation_text")
             else:
                 tactics = generate_tactics(threat, chosen_items, self.knowledge)
@@ -476,8 +518,21 @@ class ThaneEngine:
                 ]
             if v2_actions:
                 explanation["tactical_actions"] = v2_actions
+            if v2_structured_plan is not None:
+                explanation["structured_tactical_plan"] = v2_structured_plan
             if v2_explanation_text:
                 explanation["explanation_text"] = v2_explanation_text
+            if v4_synergy is not None:
+                explanation["engine_version"] = "v4"
+                explanation["synergy_report"] = v4_synergy.to_dict()
+            elif v2_axes is not None:
+                explanation["engine_version"] = "v4_partial"
+            if getattr(best_eval, "uncertainty_intervals", None):
+                explanation["uncertainty_intervals"] = best_eval.uncertainty_intervals
+            if v4_mobility_breakdown is not None:
+                explanation["mobility_breakdown"] = v4_mobility_breakdown
+            if v4_counterfactuals:
+                explanation["counterfactuals"] = [cf.to_dict() for cf in v4_counterfactuals]
             if v2_verifier_report is not None:
                 explanation["verifier"] = {
                     "passed": v2_verifier_report.passed,
