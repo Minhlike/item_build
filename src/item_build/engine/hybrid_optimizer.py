@@ -388,6 +388,9 @@ class HybridThaneOptimizer:
         enable_symbolic: bool = True,
         enable_cbr: bool = True,
         enable_joint_opt: bool = True,
+        max_candidates: int = 52,
+        pure_beam_width: int = 6,
+        joint_top_k: int = 5,
         assumptions: SimAssumptions = DEFAULT_ASSUMPTIONS,
     ) -> dict[str, Any]:
         threat = summary.enhanced_threat
@@ -448,18 +451,18 @@ class HybridThaneOptimizer:
                 knowledge,
                 bought_items=list(bought_items),
                 rune_cdr=0.0,
-                beam_width=4,
+                beam_width=pure_beam_width,
                 fixed_support_boots=sup_b,
                 defense_pool=EXPANDED_DEFENSE_POOL,
                 assumptions=assumptions,
                 rune_stats=init_rstats,
                 _cache=cache,
             )
-            for c in pure_cands[:10]:
+            for c in pure_cands[:18]:
                 _register(c, "pure_optimizer")
 
         # Also evaluate alternate (sup, boot) permutations on best symbolic/CBR core shapes
-        alt_cores = [c[2:] for c in ordered_cands[:4]]
+        alt_cores = [c[2:] for c in ordered_cands[:6]]
         for sup in top_sups:
             for boot in top_boots:
                 for core in alt_cores:
@@ -469,8 +472,8 @@ class HybridThaneOptimizer:
             for preset in SAVED_PRESETS.values():
                 _register(list(preset["items"]), "preset_fallback")
 
-        # Keep bounded deduplicated evaluation batch (<= 26 builds) for sub-second warm latency
-        eval_pool = ordered_cands[:26]
+        # Bounded evaluation batch (max_candidates <= 0 evaluates full deduplicated pool)
+        eval_pool = ordered_cands if max_candidates <= 0 else ordered_cands[:max_candidates]
         raw_evals: list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str]]] = []
         for cand in eval_pool:
             # Evaluate without exceeding CDR cap if cand already has high CDR
@@ -541,13 +544,80 @@ class HybridThaneOptimizer:
             )
 
         ranked.sort(key=lambda r: (not r.pareto_optimal, r.regret, -r.scalar_utility, r.items))
-        best = ranked[0]
 
-        # Joint coordinate optimization over runes, enchantments, and spell on best build
+        # Joint coordinate optimization over runes, enchantments, and spell on Top-K (>=3) builds,
+        # re-evaluating & re-ranking all builds on the exact same post-joint domain.
+        joint_configs: dict[tuple[str, ...], tuple[RuneAllocation, EnchantmentConfig, str, str | None]] = {}
+        if enable_joint_opt and ranked:
+            k_top = min(len(ranked), max(3, joint_top_k))
+            updated_evals: list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str]]] = list(raw_evals)
+            idx_by_items = {tuple(cand): idx for idx, (cand, _, _, _) in enumerate(updated_evals)}
+            for rb in ranked[:k_top]:
+                cand_list = list(rb.items)
+                j_runes, j_ench, j_spell, j_alt = _optimize_joint_support_config(
+                    cand_list, summary, report, knowledge
+                )
+                joint_configs[rb.items] = (j_runes, j_ench, j_spell, j_alt)
+                j_rstats = compute_rune_stats(j_runes, knowledge)
+                j_rcdr = j_rstats.get("stat.cooldown-reduction", 0.0) + j_rstats.get("stat.cdr", 0.0)
+                j_ev = evaluate_build(
+                    cand_list,
+                    threat,
+                    knowledge,
+                    rune_stats=j_rstats,
+                    assumptions=assumptions,
+                    ra_applicability=summary.ra_applicability,
+                )
+                j_bridge = evaluate_budget_bridge_survival(
+                    cand_list,
+                    threat,
+                    knowledge,
+                    rune_stats=j_rstats,
+                    assumptions=assumptions,
+                )
+                j_axes, j_trace = compute_v2_axes(
+                    j_ev, j_bridge, summary, report, knowledge, rune_cdr=j_rcdr
+                )
+                updated_evals[idx_by_items[rb.items]] = (cand_list, j_ev, j_axes, j_trace)
+
+            vectors = {
+                "|".join(cand): tuple(axes[k] for k in V2_AXIS_NAMES)
+                for cand, _, axes, _ in updated_evals
+            }
+            pareto_keys = set(pareto_front(vectors))
+            per_build_regimes = {tuple(cand): _regime_scores(axes) for cand, _, axes, _ in updated_evals}
+            best_per_regime = {
+                r: max(per_build_regimes[tuple(cand)][r] for cand, _, _, _ in updated_evals)
+                for r in regime_names
+            }
+            ranked = []
+            for cand, ev, axes, trace in updated_evals:
+                tc = tuple(cand)
+                reg = per_build_regimes[tc]
+                max_regret = max(best_per_regime[r] - reg[r] for r in regime_names)
+                mean_util = sum(reg.values()) / len(regime_names)
+                ranked.append(
+                    HybridRankedBuild(
+                        items=tc,
+                        evaluation=ev,
+                        v2_axes=axes,
+                        axis_trace=trace,
+                        regret=round(max_regret, 5),
+                        scalar_utility=round(mean_util, 5),
+                        pareto_optimal="|".join(cand) in pareto_keys,
+                        source_tags=tuple(sorted(sources_by_build[tc])),
+                    )
+                )
+            ranked.sort(key=lambda r: (not r.pareto_optimal, r.regret, -r.scalar_utility, r.items))
+
+        best = ranked[0]
         if enable_joint_opt:
-            final_runes, final_ench, final_spell, final_alt_spell = _optimize_joint_support_config(
-                list(best.items), summary, report, knowledge
-            )
+            if best.items in joint_configs:
+                final_runes, final_ench, final_spell, final_alt_spell = joint_configs[best.items]
+            else:
+                final_runes, final_ench, final_spell, final_alt_spell = _optimize_joint_support_config(
+                    list(best.items), summary, report, knowledge
+                )
         else:
             final_runes, final_ench, final_spell, final_alt_spell = runes_init, ench_init, spell_init, alt_spell_init
 

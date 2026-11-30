@@ -123,6 +123,7 @@ def main() -> int:
     b_score.add_argument("--seed", type=int, default=42)
 
     commands.add_parser("v2-ablation")
+    commands.add_parser("m7-qa")
 
     options = parser.parse_args()
     root = options.root.resolve()
@@ -368,6 +369,10 @@ def run(root: Path, options) -> dict:
             from .engine.v2_eval import run_v2_ablation
 
             return run_v2_ablation(root)
+        case "m7-qa":
+            from .engine.v2_eval import run_m7_qa
+
+            return run_m7_qa(root)
     raise ValueError("Lệnh không hợp lệ.")
 
 

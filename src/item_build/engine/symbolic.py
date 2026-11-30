@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from .constraints import validate_items
 from .knowledge import KnowledgeAdapter
@@ -33,12 +34,29 @@ class SymbolicReport:
     preferred_supports: tuple[str, ...]
     preferred_boots: tuple[str, ...]
     require_mr_by_slot4: bool
+    mr_urgency: str
+    mr_rationale: str
     prefer_troy_over_gaia: bool | None  # True=Troy, False=Gaia, None=neutral
     need_anti_heal: bool
     need_anti_heal_early: bool
     prefer_as_slow: bool
     preferred_as_item: str  # "khien-huyen-thoai" | "khien-that-truyen"
     partial_lineup_warning: str | None
+
+
+def _evidence_from_heroes(heroes: tuple[str, ...], by_id: dict[str, Any], cap: float = 0.85) -> tuple[float, str]:
+    if not heroes:
+        return round(min(0.60, cap), 3), "inference"
+    confs = [by_id[h].confidence for h in heroes if h in by_id]
+    layers = [by_id[h].evidence_layer for h in heroes if h in by_id]
+    conf = round(min(cap, sum(confs) / max(len(confs), 1)), 3)
+    if "inference" in layers:
+        layer = "inference"
+    elif "community_or_unverified" in layers:
+        layer = "community_or_unverified"
+    else:
+        layer = "official_undated_or_unresolved"
+    return conf, layer
 
 
 class SymbolicReasoner:
@@ -63,7 +81,46 @@ class SymbolicReasoner:
             and h.damage_basis in {"target_max_hp", "target_current_hp", "target_missing_hp"}
         )
 
+        need_anti_heal = len(summary.heavy_healer_ids) >= 2 or (
+            summary.real_heal_pressure >= 0.72 and summary.ra_applicability >= 0.55
+        )
+        need_anti_heal_early = len(summary.heavy_healer_ids) >= 2 and summary.ra_applicability >= 0.55
+
+        # Expected baseline MR from boots (~228.5 base lv12 + ~41 aura + 90 Giay kien cuong if taken)
+        expected_kien_cuong = (
+            summary.cleansable_cc_pressure >= 0.65
+            or len(summary.cleansable_cc_heroes) >= 1
+            or summary.magic_pressure >= 1.15
+        )
+        baseline_mr_lv12 = 359.5 if expected_kien_cuong else 269.5
+        magic_share = summary.magic_damage_share
+        ap_peak = max(summary.magic_burst_pressure, summary.magic_poke_pressure)
+        slot_opportunity_competing = need_anti_heal_early and summary.physical_pressure >= 2.25 and magic_share < 0.24
+        share_threshold = 0.165 if baseline_mr_lv12 < 300.0 else 0.175
+
+        require_mr_by_slot4 = (
+            (len(summary.magic_carry_ids) >= 2 and magic_share >= 0.24)
+            or (
+                len(summary.magic_carry_ids) >= 1
+                and (ap_peak >= 0.50 or summary.magic_pressure >= 0.65)
+                and magic_share >= share_threshold
+                and not slot_opportunity_competing
+            )
+            or (summary.magic_pressure >= 1.20 and magic_share >= 0.28)
+        )
+        if len(summary.magic_carry_ids) >= 2 or magic_share >= 0.36:
+            mr_urgency = "high"
+        elif require_mr_by_slot4:
+            mr_urgency = "moderate"
+        else:
+            mr_urgency = "low"
+        mr_rationale = (
+            f"Tỷ trọng phép={magic_share:.0%}, AP chủ lực={len(summary.magic_carry_ids)}, "
+            f"GP nền lv12~{baseline_mr_lv12:.0f}, cạnh tranh Ra/Giáp sớm={slot_opportunity_competing}."
+        )
+
         if summary.physical_pressure >= 1.1 or len(phys_heroes) >= 2:
+            c_a1, l_a1 = _evidence_from_heroes(phys_heroes, by_id, cap=0.82)
             inferences.append(
                 SymbolicInference(
                     rule_id="A1-physical-pressure",
@@ -77,34 +134,36 @@ class SymbolicReasoner:
                     discouraged_items=(),
                     validity_conditions="Có hiệu lực với sát thương vật lý đánh thường/chí mạng; bị xuyên giáp theo công thức k=600.",
                     exceptions=("Không giảm sát thương chuẩn của Hayate/Maloch/Florentino.",),
-                    confidence=0.88,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_a1,
+                    evidence_layer=l_a1,
                     sources=("packs/catalogs/defense.json", "hero_mechanisms_v2"),
                 )
             )
 
-        require_mr_by_slot4 = summary.magic_pressure >= 0.62 or len(magic_heroes) >= 2
         if require_mr_by_slot4:
+            mr_trig = summary.magic_carry_ids or magic_heroes
+            c_a2, l_a2 = _evidence_from_heroes(mr_trig, by_id, cap=0.82)
             inferences.append(
                 SymbolicInference(
                     rule_id="A2-magic-pressure",
                     group="A",
                     trigger_heroes=magic_heroes,
-                    mechanism_summary=f"Địch có nguồn phép đáng kể ({', '.join(by_id[h].name for h in magic_heroes)}; burst={summary.magic_burst_pressure:.2f}, poke={summary.magic_poke_pressure:.2f}).",
+                    mechanism_summary=f"Địch có áp lực phép thực chất ({', '.join(by_id[h].name for h in magic_heroes)}; {mr_rationale}).",
                     threat_label="Áp lực sát thương phép giữa-cuối trận",
-                    severity=min(1.0, summary.magic_pressure / 1.8),
-                    countermeasure="Bắt buộc có kháng phép (Giáp Gaia hoặc Huân chương Troy) chậm nhất tại slot 3–4 để tránh hổng GP giữa trận.",
+                    severity=min(1.0, max(summary.magic_pressure / 1.8, magic_share * 2.0)),
+                    countermeasure="Cân nhắc ghép Giáp Gaia hoặc Huân chương Troy tại slot 3–4 để bù khoảng trống kháng phép giữa trận.",
                     recommended_items=("giap-gaia", "huan-chuong-troy"),
                     discouraged_items=(),
-                    validity_conditions="Cần cân nhắc ghép sớm Giáp Gaia/Huân chương Troy tại slot 3–4 nếu có nguồn phép mạnh.",
+                    validity_conditions="Dựa trên tỷ trọng sát thương phép, số lượng AP carry, GP nền dự kiến và chi phí cơ hội của slot 3–4.",
                     exceptions=("Giáp Gaia và Huân chương Troy loại trừ lẫn nhau theo quy tắc build.",),
-                    confidence=0.86,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_a2,
+                    evidence_layer=l_a2,
                     sources=("hero_mechanisms_v2", "packs/catalogs/defense.json"),
                 )
             )
 
         if fixed_true_heroes:
+            c_a3, l_a3 = _evidence_from_heroes(fixed_true_heroes, by_id, cap=0.80)
             inferences.append(
                 SymbolicInference(
                     rule_id="A3-fixed-or-ad-true-damage",
@@ -118,13 +177,14 @@ class SymbolicReasoner:
                     discouraged_items=(),
                     validity_conditions="Không bị giảm bởi giáp/giáp phép; khác với chuẩn theo % máu tối đa.",
                     exceptions=("Áo choàng thần Ra hoặc Giáp không chặn được sát thương chuẩn.",),
-                    confidence=0.85,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_a3,
+                    evidence_layer=l_a3,
                     sources=("hero_mechanisms_v2",),
                 )
             )
 
         if hp_true_heroes:
+            c_a4, l_a4 = _evidence_from_heroes(hp_true_heroes, by_id, cap=0.80)
             inferences.append(
                 SymbolicInference(
                     rule_id="A4-hp-scaled-true-damage",
@@ -138,19 +198,16 @@ class SymbolicReasoner:
                     discouraged_items=(),
                     validity_conditions="Chỉ kích hoạt khi tướng địch thực sự có cơ chế chuẩn theo %HP đích (không đánh đồng với chuẩn cố định).",
                     exceptions=("Chuẩn theo %HP bỏ qua giáp vật lý lẫn giáp phép; chỉ giảm được bằng miễn thương % (nội tại Thane) hoặc né/ngắt combo.",),
-                    confidence=0.85,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_a4,
+                    evidence_layer=l_a4,
                     sources=("hero_mechanisms_v2",),
                 )
             )
 
         # Group B: Heavy Real Healing vs Shielding & Ra Applicability
-        need_anti_heal = len(summary.heavy_healer_ids) >= 2 or (
-            summary.real_heal_pressure >= 0.72 and summary.ra_applicability >= 0.55
-        )
-        need_anti_heal_early = len(summary.heavy_healer_ids) >= 2 and summary.ra_applicability >= 0.55
         if summary.heavy_healer_ids:
             ra_valid = summary.ra_applicability >= 0.45
+            c_b1, l_b1 = _evidence_from_heroes(summary.heavy_healer_ids, by_id, cap=0.82)
             inferences.append(
                 SymbolicInference(
                     rule_id="B1-real-healing-and-ra",
@@ -166,17 +223,18 @@ class SymbolicReasoner:
                     ),
                     recommended_items=("ao-choang-than-ra",) if ra_valid else (),
                     discouraged_items=("ao-choang-than-ra",) if not ra_valid else (),
-                    validity_conditions="Hỏa diệm phải chạm được mục tiêu cần giảm hồi trong cự ly cận chiến.",
+                    validity_conditions="Hỏa diệm phải chạm được mục tiêu cần giảm hồi trong cự ly cận chiến (hiệu ứng Tróc nã 40%/3s là LIVE_VN, phần lượng hồi tướng thuộc nhóm ứng viên).",
                     exceptions=(
                         "Giảm hồi 40% KHÔNG cộng dồn tuyến tính với đồ giảm hồi khác và KHÔNG phá hay giảm lá chắn.",
                     ),
-                    confidence=0.88 if ra_valid else 0.78,
-                    evidence_layer="LIVE_VN",
+                    confidence=c_b1,
+                    evidence_layer=l_b1,
                     sources=("packs/catalogs/defense.json", "hero_mechanisms_v2"),
                 )
             )
 
         if summary.shield_hero_ids and (summary.shield_pressure >= 0.65 or not summary.heavy_healer_ids):
+            c_b2, l_b2 = _evidence_from_heroes(summary.shield_hero_ids, by_id, cap=0.80)
             inferences.append(
                 SymbolicInference(
                     rule_id="B2-shield-not-heal",
@@ -190,14 +248,15 @@ class SymbolicReasoner:
                     discouraged_items=("ao-choang-than-ra",) if not summary.heavy_healer_ids else (),
                     validity_conditions="Áp dụng khi địch tạo lá chắn thuần (Alice, Zip, Aya, Lumburr, Cresht, Toro) mà thiếu hồi máu mạnh.",
                     exceptions=("Nếu đội địch đồng thời có >=2 nguồn hồi máu cận chiến thực chất, vẫn xét Ra cho phần hồi máu.",),
-                    confidence=0.86,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_b2,
+                    evidence_layer=l_b2,
                     sources=("evaluations/dataset_d/vn_client_observations_m4_2.jsonl", "hero_mechanisms_v2"),
                 )
             )
 
         # Group C: CC Chains vs Suppression
         if summary.suppression_heroes:
+            c_c1, l_c1 = _evidence_from_heroes(summary.suppression_heroes, by_id, cap=0.84)
             inferences.append(
                 SymbolicInference(
                     rule_id="C1-uncleansable-suppression",
@@ -211,13 +270,14 @@ class SymbolicReasoner:
                     discouraged_items=(),
                     validity_conditions="Chỉ đúng với kỹ năng Áp chế thực thụ (Aleister, Arum); các chiêu làm choáng/trói phụ của chính tướng đó vẫn chịu kháng hiệu ứng.",
                     exceptions=("Nếu đồng đội có thêm chuỗi choáng/hất giải được từ các tướng khác, Mở trói vẫn giữ giá trị cho phần còn lại.",),
-                    confidence=0.90,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_c1,
+                    evidence_layer=l_c1,
                     sources=("hero_mechanisms_v2", "packs/heroes/aleister.json", "packs/heroes/arum.json"),
                 )
             )
 
         if summary.cleansable_cc_heroes or summary.cleansable_cc_pressure >= 0.70:
+            c_c2, l_c2 = _evidence_from_heroes(summary.cleansable_cc_heroes, by_id, cap=0.82)
             inferences.append(
                 SymbolicInference(
                     rule_id="C2-cleansable-cc-chain",
@@ -233,14 +293,15 @@ class SymbolicReasoner:
                     exceptions=(
                         "Hất tung/đẩy lùi phụ thuộc nhịp hất, kháng hiệu ứng chỉ giảm phần khống chế đi kèm hoặc chưa giảm đồng nhất; không giải được Áp chế.",
                     ),
-                    confidence=0.88,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_c2,
+                    evidence_layer=l_c2,
                     sources=("packs/catalogs/support.json", "hero_mechanisms_v2"),
                 )
             )
 
         # Group D: True Stealth vs Camouflage vs Untargetable
         if summary.true_stealth_heroes:
+            c_d1, l_d1 = _evidence_from_heroes(summary.true_stealth_heroes, by_id, cap=0.84)
             inferences.append(
                 SymbolicInference(
                     rule_id="D1-true-stealth-ambush",
@@ -254,13 +315,14 @@ class SymbolicReasoner:
                     discouraged_items=(),
                     validity_conditions="Chỉ bật Ma nhãn ngay trước hoặc khi sát thủ tàng hình tiếp cận khu vực tối.",
                     exceptions=("Ma nhãn phát hiện tàng hình/ngụy trang trong vùng quét, nhưng KHÔNG chặn được trạng thái không thể bị chọn.",),
-                    confidence=0.90,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_d1,
+                    evidence_layer=l_d1,
                     sources=("packs/catalogs/support.json", "hero_mechanisms_v2"),
                 )
             )
 
         if summary.camouflage_heroes:
+            c_d2, l_d2 = _evidence_from_heroes(summary.camouflage_heroes, by_id, cap=0.80)
             inferences.append(
                 SymbolicInference(
                     rule_id="D2-camouflage-not-stealth-ambush",
@@ -270,17 +332,18 @@ class SymbolicReasoner:
                     threat_label="Ngụy trang giữ vị trí (không phải tàng hình áp sát)",
                     severity=0.50,
                     countermeasure="Không buộc phải đánh đổi Mở trói/Thần khiên lấy Ma nhãn chỉ vì Elsu ngụy trang; ưu tiên khiên bảo kê hoặc chống cấu rỉa.",
-                    recommended_items=("dai-dia-than-khien", "giap-ho-ve") if False else ("dai-dia-than-khien", "giay-ho-ve"),
+                    recommended_items=("dai-dia-than-khien", "giay-ho-ve"),
                     discouraged_items=("dai-dia-ma-nhan",) if not summary.true_stealth_heroes else (),
                     validity_conditions="Nếu đội địch không có thêm sát thủ tàng hình thực sự.",
                     exceptions=("Krizzix có thể ngụy trang mở giao tranh gần nếu đội hình thiếu Mở trói.",),
-                    confidence=0.84,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_d2,
+                    evidence_layer=l_d2,
                     sources=("packs/heroes/elsu.json", "hero_mechanisms_v2"),
                 )
             )
 
         if summary.untargetable_heroes:
+            c_d3, l_d3 = _evidence_from_heroes(summary.untargetable_heroes, by_id, cap=0.80)
             inferences.append(
                 SymbolicInference(
                     rule_id="D3-untargetable-frames",
@@ -294,8 +357,8 @@ class SymbolicReasoner:
                     discouraged_items=(),
                     validity_conditions="Áp dụng trong cửa sổ lướt/chiêu cuối không thể chọn.",
                     exceptions=("Ma nhãn không vô hiệu hóa hay phá trạng thái không thể bị chọn.",),
-                    confidence=0.87,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_d3,
+                    evidence_layer=l_d3,
                     sources=("hero_mechanisms_v2",),
                 )
             )
@@ -303,6 +366,8 @@ class SymbolicReasoner:
         # Group E: Magic Burst vs Sustained Poke -> Troy vs Gaia
         prefer_troy_over_gaia: bool | None = None
         if require_mr_by_slot4:
+            e_trig = summary.magic_carry_ids or magic_heroes
+            c_e, _ = _evidence_from_heroes(e_trig, by_id, cap=0.78)
             if (
                 summary.magic_burst_pressure >= summary.magic_poke_pressure * 1.15
                 and summary.magic_burst_pressure >= 0.72
@@ -321,7 +386,7 @@ class SymbolicReasoner:
                         discouraged_items=("giap-gaia",),
                         validity_conditions="Hiệu quả nhất khi rời giao tranh đủ để tái tạo khiên phép (khoảng 15s theo hồ sơ; M4.2 ghi nhận ~9s OOC).",
                         exceptions=("Nếu địch có cấu rỉa tầm xa làm vỡ khiên trước khi vào giao tranh, Giáp Gaia ổn định hơn.",),
-                        confidence=0.82,
+                        confidence=min(c_e, 0.70),
                         evidence_layer="community_or_unverified",
                         sources=("packs/catalogs/defense.json", "evaluations/dataset_d/vn_client_observations_m4_2.jsonl"),
                     )
@@ -343,7 +408,7 @@ class SymbolicReasoner:
                         discouraged_items=("huan-chuong-troy",),
                         validity_conditions="Giảm hiệu quả hồi máu nếu bị Tróc nã; tối ưu khi cần di chuyển né kỹ năng định hướng.",
                         exceptions=("Trước dồn sát thương phép 1 nhịp quá mạnh (Veera/Raz/Zill/Paine), cân nhắc Huân chương Troy.",),
-                        confidence=0.84,
+                        confidence=min(c_e, 0.78),
                         evidence_layer="official_undated_or_unresolved",
                         sources=("packs/catalogs/defense.json", "evaluations/dataset_d/vn_client_observations_m4_2.jsonl"),
                     )
@@ -358,6 +423,7 @@ class SymbolicReasoner:
             else "khien-that-truyen"
         )
         if summary.as_dependent_carries or summary.ability_caster_carries:
+            c_f, l_f = _evidence_from_heroes(summary.as_dependent_carries or summary.ability_caster_carries, by_id, cap=0.80)
             inferences.append(
                 SymbolicInference(
                     rule_id="F1-attack-speed-scope",
@@ -376,8 +442,8 @@ class SymbolicReasoner:
                     exceptions=(
                         "Cả hai món cùng nhóm duy nhất 'linh-gac' không cộng dồn khi mua chung; ảnh hưởng tốc đánh lên số phi tiêu ult Hayate chưa được xác minh LIVE_VN.",
                     ),
-                    confidence=0.84,
-                    evidence_layer="official_undated_or_unresolved",
+                    confidence=c_f,
+                    evidence_layer=l_f,
                     sources=("packs/catalogs/defense.json", "hero_mechanisms_v2"),
                 )
             )
@@ -434,6 +500,8 @@ class SymbolicReasoner:
             preferred_supports=tuple(supports[:3]),
             preferred_boots=tuple(boots[:2]),
             require_mr_by_slot4=require_mr_by_slot4,
+            mr_urgency=mr_urgency,
+            mr_rationale=mr_rationale,
             prefer_troy_over_gaia=prefer_troy_over_gaia,
             need_anti_heal=need_anti_heal,
             need_anti_heal_early=need_anti_heal_early,

@@ -1,7 +1,7 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "patch_id": "vn-2026-11-26",
-  "policy": "Unknown fields remain null/unknown; never mark unverified facts as LIVE_VN.",
+  "policy": "Provenance-audited mechanism supplement: unknown fields stay null/unknown, inferred heuristics stay flagged in inferred_fields, community-only heroes never promoted to official/LIVE_VN.",
   "heroes": {
     "airi": {
       "hero_id": "airi",
@@ -25,12 +25,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/airi.json + knowledge/heroes/airi.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "aleister": {
@@ -56,12 +69,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/aleister.json + knowledge/heroes/aleister.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "alice": {
@@ -91,6 +116,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "allain": {
@@ -116,12 +153,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/allain.json + knowledge/heroes/allain.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "amily": {
@@ -145,12 +195,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/amily.json + knowledge/heroes/amily.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "annette": {
@@ -175,12 +237,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/annette.json + knowledge/heroes/annette.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "aoi": {
@@ -204,12 +278,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/aoi.json + knowledge/heroes/aoi.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "arduin": {
@@ -234,12 +320,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/arduin.json + knowledge/heroes/arduin.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "arthur": {
@@ -270,6 +368,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "arum": {
@@ -293,12 +403,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/arum.json + knowledge/heroes/arum.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "astrid": {
@@ -323,12 +445,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/astrid.json + knowledge/heroes/astrid.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ata": {
@@ -353,12 +487,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/ata.json + knowledge/heroes/ata.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "aya": {
@@ -382,12 +528,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/aya.json + knowledge/heroes/aya.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "azzenka": {
@@ -412,12 +570,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/azzenka.json + knowledge/heroes/azzenka.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "baldum": {
@@ -443,12 +613,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/baldum.json + knowledge/heroes/baldum.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "bijan": {
@@ -472,12 +654,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/bijan.json + knowledge/heroes/bijan.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "billow": {
@@ -502,12 +697,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/billow.json + knowledge/heroes/billow.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "biron": {
@@ -531,12 +739,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/biron.json + knowledge/heroes/biron.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "bolt-baron": {
@@ -561,12 +781,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/bolt-baron.json + knowledge/heroes/bolt-baron.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "bonnie": {
@@ -590,12 +823,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/bonnie.json + knowledge/heroes/bonnie.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "bright": {
@@ -620,12 +865,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/bright.json + knowledge/heroes/bright.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "butterfly": {
@@ -649,12 +907,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/butterfly.json + knowledge/heroes/butterfly.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "capheny": {
@@ -678,12 +948,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/capheny.json + knowledge/heroes/capheny.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "celica": {
@@ -707,12 +989,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/celica.json + knowledge/heroes/celica.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "charlotte": {
@@ -736,12 +1030,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/charlotte.json + knowledge/heroes/charlotte.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "chaugnar": {
@@ -765,12 +1071,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/chaugnar.json + knowledge/heroes/chaugnar.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "cresht": {
@@ -794,12 +1112,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/cresht.json + knowledge/heroes/cresht.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "darcy": {
@@ -823,12 +1153,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/darcy.json + knowledge/heroes/darcy.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "dextra": {
@@ -852,12 +1194,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/dextra.json + knowledge/heroes/dextra.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "dieu-thuyen": {
@@ -881,12 +1235,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/dieu-thuyen.json + knowledge/heroes/dieu-thuyen.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "dirak": {
@@ -911,12 +1277,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/dirak.json + knowledge/heroes/dirak.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "dolia": {
@@ -940,12 +1319,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/dolia.json + knowledge/heroes/dolia.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "dyadia": {
@@ -969,12 +1361,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "all_phases",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/dyadia.json + knowledge/heroes/dyadia.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "edras": {
@@ -1004,6 +1408,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "elandorr": {
@@ -1028,12 +1444,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/elandorr.json + knowledge/heroes/elandorr.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "elsu": {
@@ -1063,6 +1492,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "enzo": {
@@ -1086,12 +1527,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/enzo.json + knowledge/heroes/enzo.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "erin": {
@@ -1116,12 +1569,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/erin.json + knowledge/heroes/erin.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "errol": {
@@ -1145,12 +1611,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/errol.json + knowledge/heroes/errol.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "evita": {
@@ -1180,6 +1658,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "fennik": {
@@ -1209,6 +1699,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "florentino": {
@@ -1233,12 +1735,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/florentino.json + knowledge/heroes/florentino.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "flowborn-2": {
@@ -1262,12 +1777,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/flowborn-2.json + knowledge/heroes/flowborn-2.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "flowborn": {
@@ -1291,12 +1818,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/flowborn.json + knowledge/heroes/flowborn.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "gildur": {
@@ -1320,12 +1859,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/gildur.json + knowledge/heroes/gildur.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "goverra": {
@@ -1349,12 +1900,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/goverra.json + knowledge/heroes/goverra.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "grakk": {
@@ -1379,12 +1942,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/grakk.json + knowledge/heroes/grakk.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "hayate": {
@@ -1416,7 +1991,19 @@
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
       ],
-      "note": "Chuẩn Hayate VN 30/10 theo AD+gốc; tỷ lệ phi tiêu ult theo tốc đánh trên client chưa xác minh LIVE_VN."
+      "note": "Chuẩn Hayate VN 30/10 theo AD+gốc; tỷ lệ phi tiêu ult theo tốc đánh trên client chưa xác minh LIVE_VN.",
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
+      ]
     },
     "heino": {
       "hero_id": "heino",
@@ -1439,12 +2026,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/heino.json + knowledge/heroes/heino.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "helen": {
@@ -1468,12 +2067,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "all_phases",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/helen.json + knowledge/heroes/helen.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "iggy": {
@@ -1497,12 +2108,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/iggy.json + knowledge/heroes/iggy.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ignis": {
@@ -1532,6 +2155,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ilumia": {
@@ -1556,12 +2191,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/ilumia.json + knowledge/heroes/ilumia.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ishar": {
@@ -1585,12 +2232,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/ishar.json + knowledge/heroes/ishar.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "jinna": {
@@ -1620,6 +2279,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "kahlii": {
@@ -1643,12 +2314,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/kahlii.json + knowledge/heroes/kahlii.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "kaine": {
@@ -1678,6 +2361,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "keera": {
@@ -1701,12 +2396,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/keera.json + knowledge/heroes/keera.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "kilgroth": {
@@ -1730,12 +2437,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/kilgroth.json + knowledge/heroes/kilgroth.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "kriknak": {
@@ -1759,12 +2478,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/kriknak.json + knowledge/heroes/kriknak.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "krixi": {
@@ -1788,12 +2519,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/krixi.json + knowledge/heroes/krixi.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "krizzix": {
@@ -1818,12 +2561,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/krizzix.json + knowledge/heroes/krizzix.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "lauriel": {
@@ -1854,6 +2609,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "laville": {
@@ -1877,12 +2644,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/laville.json + knowledge/heroes/laville.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "liliana": {
@@ -1906,12 +2685,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/liliana.json + knowledge/heroes/liliana.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "lindis": {
@@ -1935,12 +2726,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/lindis.json + knowledge/heroes/lindis.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "lorion": {
@@ -1964,12 +2767,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/lorion.json + knowledge/heroes/lorion.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "lu-bo": {
@@ -1999,6 +2814,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "lumburr": {
@@ -2022,12 +2849,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "all_phases",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/lumburr.json + knowledge/heroes/lumburr.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "maloch": {
@@ -2058,6 +2898,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "marja": {
@@ -2081,12 +2933,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/marja.json + knowledge/heroes/marja.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "max": {
@@ -2111,12 +2975,24 @@
       "dive_threat": true,
       "anti_heal_user": true,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/max.json + knowledge/heroes/max.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "mganga": {
@@ -2140,12 +3016,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/mganga.json + knowledge/heroes/mganga.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "mina": {
@@ -2170,12 +3058,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/mina.json + knowledge/heroes/mina.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ming": {
@@ -2199,12 +3100,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/ming.json + knowledge/heroes/ming.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "moren": {
@@ -2228,12 +3142,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/moren.json + knowledge/heroes/moren.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "murad": {
@@ -2257,12 +3183,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/murad.json + knowledge/heroes/murad.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "nakroth": {
@@ -2286,12 +3224,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/nakroth.json + knowledge/heroes/nakroth.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "natalya": {
@@ -2321,6 +3271,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ngo-khong": {
@@ -2350,6 +3312,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "omega": {
@@ -2374,12 +3348,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/omega.json + knowledge/heroes/omega.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "omen": {
@@ -2404,12 +3391,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/omen.json + knowledge/heroes/omen.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ormarr": {
@@ -2434,12 +3433,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/ormarr.json + knowledge/heroes/ormarr.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "paine": {
@@ -2463,12 +3474,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/paine.json + knowledge/heroes/paine.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "preyta": {
@@ -2492,12 +3515,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/preyta.json + knowledge/heroes/preyta.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "qi": {
@@ -2522,12 +3557,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/qi.json + knowledge/heroes/qi.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "quillen": {
@@ -2557,6 +3604,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "raz": {
@@ -2586,6 +3645,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "richter": {
@@ -2610,12 +3681,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/richter.json + knowledge/heroes/richter.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "rouie": {
@@ -2639,12 +3723,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "all_phases",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/rouie.json + knowledge/heroes/rouie.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "rourke": {
@@ -2668,12 +3765,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/rourke.json + knowledge/heroes/rourke.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "roxie": {
@@ -2697,12 +3806,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/roxie.json + knowledge/heroes/roxie.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ryoma": {
@@ -2732,6 +3853,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "sephera": {
@@ -2761,6 +3894,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "sinestrea": {
@@ -2784,12 +3929,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/sinestrea.json + knowledge/heroes/sinestrea.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "skud": {
@@ -2813,12 +3970,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/skud.json + knowledge/heroes/skud.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "slimz": {
@@ -2842,12 +4011,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/slimz.json + knowledge/heroes/slimz.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "stuart": {
@@ -2871,12 +4052,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/stuart.json + knowledge/heroes/stuart.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "superman": {
@@ -2900,12 +4094,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/superman.json + knowledge/heroes/superman.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "taara": {
@@ -2929,12 +4135,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/taara.json + knowledge/heroes/taara.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "tachi": {
@@ -2959,12 +4177,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/tachi.json + knowledge/heroes/tachi.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "tamyn": {
@@ -2988,12 +4219,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/tamyn.json + knowledge/heroes/tamyn.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "teemee": {
@@ -3017,12 +4260,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/teemee.json + knowledge/heroes/teemee.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "teeri": {
@@ -3046,12 +4301,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/teeri.json + knowledge/heroes/teeri.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "telannas": {
@@ -3076,12 +4344,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/telannas.json + knowledge/heroes/telannas.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "thane": {
@@ -3106,12 +4387,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "all_phases",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/thane.json + knowledge/heroes/thane.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "the-flash": {
@@ -3135,12 +4429,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/the-flash.json + knowledge/heroes/the-flash.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "thorne": {
@@ -3166,12 +4472,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/thorne.json + knowledge/heroes/thorne.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "toro": {
@@ -3201,6 +4520,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "trieu-van": {
@@ -3231,6 +4562,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "tulen": {
@@ -3254,12 +4597,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/tulen.json + knowledge/heroes/tulen.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "valhein": {
@@ -3284,12 +4639,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/valhein.json + knowledge/heroes/valhein.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "veera": {
@@ -3313,12 +4681,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/veera.json + knowledge/heroes/veera.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "veres": {
@@ -3343,12 +4723,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/veres.json + knowledge/heroes/veres.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "violet": {
@@ -3378,6 +4770,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "volkath": {
@@ -3401,12 +4805,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/volkath.json + knowledge/heroes/volkath.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "wiro": {
@@ -3431,12 +4847,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/wiro.json + knowledge/heroes/wiro.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "wisp": {
@@ -3460,12 +4888,24 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/wisp.json + knowledge/heroes/wisp.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "wonder-woman": {
@@ -3490,12 +4930,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/wonder-woman.json + knowledge/heroes/wonder-woman.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "xeniel": {
@@ -3525,6 +4977,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "yan": {
@@ -3548,12 +5012,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/yan.json + knowledge/heroes/yan.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "ybneth": {
@@ -3584,6 +5061,18 @@
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "official_undated_or_unresolved",
+      "base_confidence": 0.78,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "yena": {
@@ -3608,12 +5097,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/yena.json + knowledge/heroes/yena.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "yorn": {
@@ -3638,12 +5139,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/yorn.json + knowledge/heroes/yorn.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "yue": {
@@ -3667,12 +5181,25 @@
       "dive_threat": false,
       "anti_heal_user": false,
       "power_phase": "mid_late",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/yue.json + knowledge/heroes/yue.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "official_undated_or_unresolved",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "zata": {
@@ -3696,12 +5223,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/zata.json + knowledge/heroes/zata.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "LIVE_VN",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "zephys": {
@@ -3725,12 +5264,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/zephys.json + knowledge/heroes/zephys.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "zill": {
@@ -3754,12 +5305,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/zill.json + knowledge/heroes/zill.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": true,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "zip": {
@@ -3783,12 +5346,25 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "inference",
       "source": "packs/heroes/zip.json + knowledge/heroes/zip.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "inference",
+      "base_confidence": 0.52,
+      "inferred_fields": [
+        "damage_types",
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     },
     "zuka": {
@@ -3813,12 +5389,24 @@
       "dive_threat": true,
       "anti_heal_user": false,
       "power_phase": "early_mid",
-      "evidence_layer": "official_undated_or_unresolved",
+      "evidence_layer": "community_or_unverified",
       "source": "packs/heroes/zuka.json + knowledge/heroes/zuka.json + mechanism_ontology_v2",
       "version_tag": "vn-2026-11-26",
       "unknown_fields": [
         "exact_live_vn_ratios_where_missing",
         "cooldown_by_skill_rank"
+      ],
+      "is_magic_carry": false,
+      "repo_evidence_layer": "community_or_unverified",
+      "supplement_evidence_layer": "community_or_unverified",
+      "base_confidence": 0.62,
+      "inferred_fields": [
+        "is_magic_carry",
+        "combat_style",
+        "sustain_tier",
+        "ra_reachable",
+        "attack_speed_dependent",
+        "power_phase"
       ]
     }
   }

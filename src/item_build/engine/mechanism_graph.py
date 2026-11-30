@@ -122,6 +122,8 @@ class HeroMechanismProfile:
     unknown_fields: tuple[str, ...]
     evidence_layer: str
     confidence: float
+    is_magic_carry: bool = False
+    supplement_layer: str = "inference"
     note: str | None = None
 
 
@@ -139,6 +141,8 @@ class TeamMechanismSummary:
     # Structured mechanism aggregates for Symbolic Inference & Optimizer
     physical_pressure: float
     magic_pressure: float
+    magic_damage_share: float
+    magic_carry_ids: tuple[str, ...]
     magic_burst_pressure: float
     magic_poke_pressure: float
     fixed_true_pressure: float
@@ -389,11 +393,13 @@ class MechanismKnowledgeGraph:
                                         "L3",
                                     )
 
-        # Add structured V2 mechanism supplement node (honestly marked official_undated_or_unresolved, never LIVE_VN)
+        # Add structured V2 mechanism supplement node with honest audited provenance/confidence
         if prior:
             escalated_layers.append("MG_V2")
             cc_list = tuple(prior.get("cc_types", ["none"]))
             primary_cc = cc_list[0] if cc_list else "none"
+            supp_layer = str(prior.get("supplement_evidence_layer", prior.get("evidence_layer", "inference")))
+            supp_conf = float(prior.get("base_confidence", LAYER_CONFIDENCE_WEIGHT.get(supp_layer, 0.52)))
             nodes_by_id[f"{hero_id}:v2.core-profile"] = MechanismNode(
                 hero_id=hero_id,
                 skill_id="kit",
@@ -410,14 +416,18 @@ class MechanismKnowledgeGraph:
                 power_phase=prior.get("power_phase", "unknown"),
                 source=prior.get("source", f"packs/heroes/{hero_id}.json"),
                 version_tag=self.knowledge.patch_id,
-                evidence_layer=prior.get("evidence_layer", "official_undated_or_unresolved"),
-                confidence=LAYER_CONFIDENCE_WEIGHT.get(prior.get("evidence_layer", "official_undated_or_unresolved"), 0.85),
+                evidence_layer=supp_layer,
+                confidence=round(supp_conf, 3),
                 unknown_fields=tuple(prior.get("unknown_fields", [])),
                 detail=prior.get("note", ""),
             )
 
         nodes = tuple(sorted(nodes_by_id.values(), key=lambda n: n.mechanism_id))
+        # Aggregate conservative confidence (weighted toward supplement provenance rather than inflated L2 heuristics)
+        supp_layer = str(prior.get("supplement_evidence_layer", prior.get("evidence_layer", "inference"))) if prior else "unknown"
         avg_conf = round(sum(n.confidence for n in nodes) / max(len(nodes), 1), 3)
+        if prior and "base_confidence" in prior:
+            avg_conf = round(min(avg_conf, float(prior["base_confidence"]) + 0.08), 3)
         profile = HeroMechanismProfile(
             hero_id=hero_id,
             name=l1["name"],
@@ -439,8 +449,10 @@ class MechanismKnowledgeGraph:
             counterplay_hint=counterplay_hint,
             escalated_layers=tuple(escalated_layers),
             unknown_fields=tuple(l1.get("unknown", [])),
-            evidence_layer=str(prior.get("evidence_layer", "official_undated_or_unresolved")),
+            evidence_layer=supp_layer,
             confidence=avg_conf,
+            is_magic_carry=bool(prior.get("is_magic_carry", False)),
+            supplement_layer=supp_layer,
             note=prior.get("note"),
         )
         self._profile_cache[hero_id] = profile
@@ -470,6 +482,7 @@ class MechanismKnowledgeGraph:
 
         phys_sum = magic_sum = fixed_true_sum = hp_true_sum = 0.0
         magic_burst = magic_poke = crit_sum = 0.0
+        magic_carries: list[str] = []
         real_heal_sum = shield_sum = 0.0
         cleansable_cc_sum = suppress_score = 0.0
         heavy_healers: list[str] = []
@@ -498,16 +511,20 @@ class MechanismKnowledgeGraph:
                 sc["physical"] = max(sc["physical"], floor_p)
                 phys_sum += max(sc["physical"], 0.45) * w
             if "magic" in prof.damage_types:
-                floor_m = 0.65 if prof.combat_style in {"burst", "poke_burst", "poke", "sustained"} else 0.28
-                if len(prof.damage_types) >= 2 and prof.damage_types[0] != "magic":
-                    floor_m = 0.32
+                if prof.is_magic_carry:
+                    floor_m = 0.65 if prof.combat_style in {"burst", "poke_burst", "poke", "sustained"} else 0.45
+                    magic_carries.append(prof.hero_id)
+                else:
+                    floor_m = 0.28
+                if len(prof.damage_types) >= 2 and prof.damage_types[0] != "magic" and not prof.is_magic_carry:
+                    floor_m = 0.28
                 sc["magic"] = max(sc["magic"], floor_m)
-                m_val = max(sc["magic"], floor_m) * w
+                m_val = (max(sc["magic"], floor_m) if prof.is_magic_carry else min(0.35, max(sc["magic"], floor_m))) * w
                 magic_sum += m_val
-                if prof.combat_style in {"burst", "poke_burst"}:
+                if prof.is_magic_carry and prof.combat_style in {"burst", "poke_burst"}:
                     sc["burst"] = max(sc["burst"], 0.68 if prof.combat_style == "burst" else 0.52)
                     magic_burst = max(magic_burst, m_val * (1.0 if prof.combat_style == "burst" else 0.78))
-                if prof.combat_style in {"poke", "poke_burst"}:
+                if prof.is_magic_carry and prof.combat_style in {"poke", "poke_burst"}:
                     sc["poke"] = max(sc["poke"], 0.65 if prof.combat_style == "poke" else 0.50)
                     magic_poke = max(magic_poke, m_val * (1.0 if prof.combat_style == "poke" else 0.80))
 
@@ -655,6 +672,9 @@ class MechanismKnowledgeGraph:
         early_p = round(_clamp01(sum(1 for p in profiles if "early" in p.power_phase) / max(len(profiles), 1)), 4)
         late_p = round(_clamp01(sum(1 for p in profiles if "late" in p.power_phase) / max(len(profiles), 1)), 4)
 
+        total_dmg_pressure = max(phys_sum + magic_sum + fixed_true_sum + hp_true_sum, 1e-6)
+        magic_share = round(magic_sum / total_dmg_pressure, 4)
+
         return TeamMechanismSummary(
             enemy_ids=tuple(enemy_ids),
             ally_ids=tuple(allies or ()),
@@ -667,6 +687,8 @@ class MechanismKnowledgeGraph:
             enhanced_threat=enhanced_threat,
             physical_pressure=round(phys_sum, 4),
             magic_pressure=round(magic_sum, 4),
+            magic_damage_share=magic_share,
+            magic_carry_ids=tuple(magic_carries),
             magic_burst_pressure=round(magic_burst, 4),
             magic_poke_pressure=round(magic_poke, 4),
             fixed_true_pressure=round(fixed_true_sum, 4),

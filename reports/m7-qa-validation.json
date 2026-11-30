@@ -1,0 +1,295 @@
+{
+  "milestone": "Milestone 7 — Final Hybrid V2 Quality Assurance",
+  "candidate_pool_sensitivity": {
+    "cases": 33,
+    "by_cap": {
+      "unlimited": {
+        "mean_candidates_evaluated": 62.3,
+        "flips_vs_unlimited": 0,
+        "flip_rate_vs_unlimited": 0.0,
+        "mean_utility_gap_vs_unlimited": 0.0,
+        "max_utility_gap_vs_unlimited": 0.0,
+        "warm_p50_ms": 158.0,
+        "warm_p95_ms": 189.15,
+        "warm_max_ms": 196.05
+      },
+      "26": {
+        "mean_candidates_evaluated": 26,
+        "flips_vs_unlimited": 3,
+        "flip_rate_vs_unlimited": 0.0909,
+        "mean_utility_gap_vs_unlimited": 0.00083,
+        "max_utility_gap_vs_unlimited": 0.01749,
+        "warm_p50_ms": 133.8,
+        "warm_p95_ms": 150.55,
+        "warm_max_ms": 150.67
+      },
+      "52": {
+        "mean_candidates_evaluated": 52,
+        "flips_vs_unlimited": 0,
+        "flip_rate_vs_unlimited": 0.0,
+        "mean_utility_gap_vs_unlimited": 0.0,
+        "max_utility_gap_vs_unlimited": 0.0,
+        "warm_p50_ms": 154.49,
+        "warm_p95_ms": 176.39,
+        "warm_max_ms": 177.0
+      },
+      "104": {
+        "mean_candidates_evaluated": 62.3,
+        "flips_vs_unlimited": 0,
+        "flip_rate_vs_unlimited": 0.0,
+        "mean_utility_gap_vs_unlimited": 0.0,
+        "max_utility_gap_vs_unlimited": 0.0,
+        "warm_p50_ms": 164.58,
+        "warm_p95_ms": 187.07,
+        "warm_max_ms": 193.64
+      }
+    }
+  },
+  "m43_vs_v2_same_simulator": {
+    "cases": 66,
+    "mean_deltas_v2_minus_m43": {
+      "midgame_survival": -0.011,
+      "lategame_survival": -0.013,
+      "worst_case_survival": -0.0137,
+      "peel_utility": 0.0419,
+      "anti_heal_impact": 0.0821
+    },
+    "tradeoff_decomposition": {
+      "than_khien_to_mo_troi": {
+        "count": 26,
+        "mean_midgame_survival_delta": -0.0201,
+        "mean_peel_utility_delta": 0.0462,
+        "reason": "Trong Simulator, Thần khiên cộng sẵn 680–1800 khiên cá nhân ở t=0 còn Mở trói có 0 khiên cá nhân nhưng tăng mạnh giải khống chế bảo kê."
+      },
+      "v2_added_early_ra_slot34": {
+        "count": 8,
+        "mean_midgame_survival_delta": -0.0364,
+        "mean_anti_heal_delta": 0.3778,
+        "reason": "Đổi slot 3–4 từ Phù chú/Khiên Thánh Quang sang Ra hoặc Gaia/Troy làm giảm HP thô cá nhân ở t=0 để đổi lấy Tróc nã 40% và kháng phép đúng nhịp."
+      },
+      "v2_adopted_khien_huyen_thoai": {
+        "count": 40,
+        "mean_midgame_survival_delta": -0.0132,
+        "mean_peel_utility_delta": 0.0276,
+        "reason": "Khiên huyền thoại đổi HP phẳng lấy 360 giáp + 20% CDR (hồi chiêu bảo kê nhanh hơn và tránh bơm HP thô trước chuẩn %HP)."
+      }
+    }
+  },
+  "v2_ablation_summary": {
+    "A": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "21/57",
+        "mr_by_slot4_rate": 0.3684,
+        "ra_early_on_heavy_heal": "7/9",
+        "ra_early_rate": 0.7778,
+        "support_rule_compliance": 0.5455,
+        "expanded_pool_kht_or_bg_cases": 0,
+        "mean_midgame_survival": 0.7041,
+        "mean_lategame_survival": 0.8151,
+        "mean_peel_utility": 0.8007,
+        "mean_worst_case_survival": 0.4051,
+        "dev_m5_slot34_overlap_not_acceptance": 0.3788
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "internal_rule_compliance": {
+        "rule_compliance_rate": 0.2273,
+        "cases_with_deviation": 51,
+        "deviation_rate": 0.7727,
+        "total_deviations": 74,
+        "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy."
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 1,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 178.2,
+        "warm_p95_ms": 264.51,
+        "warm_max_ms": 294.24,
+        "offline_ok": true
+      }
+    },
+    "B": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "57/57",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_rule_compliance": 1.0,
+        "expanded_pool_kht_or_bg_cases": 41,
+        "mean_midgame_survival": 0.6854,
+        "mean_lategame_survival": 0.7988,
+        "mean_peel_utility": 0.8421,
+        "mean_worst_case_survival": 0.3836,
+        "dev_m5_slot34_overlap_not_acceptance": 0.4697
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "internal_rule_compliance": {
+        "rule_compliance_rate": 1.0,
+        "cases_with_deviation": 0,
+        "deviation_rate": 0.0,
+        "total_deviations": 0,
+        "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy."
+      },
+      "logic_violations": {
+        "constraint_violations": 5,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 141.01,
+        "warm_p95_ms": 165.2,
+        "warm_max_ms": 170.71,
+        "offline_ok": true
+      }
+    },
+    "C": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "57/57",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_rule_compliance": 1.0,
+        "expanded_pool_kht_or_bg_cases": 41,
+        "mean_midgame_survival": 0.6847,
+        "mean_lategame_survival": 0.7981,
+        "mean_peel_utility": 0.8404,
+        "mean_worst_case_survival": 0.3828,
+        "dev_m5_slot34_overlap_not_acceptance": 0.4848
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "internal_rule_compliance": {
+        "rule_compliance_rate": 1.0,
+        "cases_with_deviation": 0,
+        "deviation_rate": 0.0,
+        "total_deviations": 0,
+        "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy."
+      },
+      "logic_violations": {
+        "constraint_violations": 3,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 141.4,
+        "warm_p95_ms": 167.24,
+        "warm_max_ms": 178.36,
+        "offline_ok": true
+      }
+    },
+    "D": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "57/57",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_rule_compliance": 1.0,
+        "expanded_pool_kht_or_bg_cases": 42,
+        "mean_midgame_survival": 0.6931,
+        "mean_lategame_survival": 0.8022,
+        "mean_peel_utility": 0.8426,
+        "mean_worst_case_survival": 0.3915,
+        "dev_m5_slot34_overlap_not_acceptance": 0.5152
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 0.5455
+      },
+      "internal_rule_compliance": {
+        "rule_compliance_rate": 1.0,
+        "cases_with_deviation": 0,
+        "deviation_rate": 0.0,
+        "total_deviations": 0,
+        "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy."
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 7,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 0.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 0
+      },
+      "performance": {
+        "warm_p50_ms": 156.99,
+        "warm_p95_ms": 189.39,
+        "warm_max_ms": 195.41,
+        "offline_ok": true
+      }
+    },
+    "E": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "57/57",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_rule_compliance": 1.0,
+        "expanded_pool_kht_or_bg_cases": 42,
+        "mean_midgame_survival": 0.6931,
+        "mean_lategame_survival": 0.8022,
+        "mean_peel_utility": 0.8426,
+        "mean_worst_case_survival": 0.3915,
+        "dev_m5_slot34_overlap_not_acceptance": 0.5152
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 1.0
+      },
+      "internal_rule_compliance": {
+        "rule_compliance_rate": 1.0,
+        "cases_with_deviation": 0,
+        "deviation_rate": 0.0,
+        "total_deviations": 0,
+        "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy."
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 0,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 1.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 6
+      },
+      "performance": {
+        "warm_p50_ms": 158.88,
+        "warm_p95_ms": 189.53,
+        "warm_max_ms": 196.75,
+        "offline_ok": true
+      }
+    }
+  }
+}

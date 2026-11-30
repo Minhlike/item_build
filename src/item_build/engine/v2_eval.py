@@ -42,31 +42,32 @@ def _load_dev_cases(root: Path) -> list[dict[str, Any]]:
     return cases
 
 
-def _has_mechanism_error(
+def _check_internal_rule_compliance(
     items: list[str],
     summary: Any,
     sym_report: Any,
 ) -> list[str]:
-    errs: list[str] = []
+    """Check build adherence to V2 internal symbolic rules (NOT external empirical accuracy)."""
+    deviations: list[str] = []
     item_set = set(items)
     slot34 = set(items[2:4])
     if sym_report.require_mr_by_slot4 and not (slot34 & {"giap-gaia", "huan-chuong-troy"}):
-        errs.append("missing_mr_by_slot4")
+        deviations.append("missing_mr_by_slot4")
     if sym_report.need_anti_heal_early and "ao-choang-than-ra" not in slot34:
-        errs.append("missing_ra_on_heavy_heal")
+        deviations.append("missing_ra_on_heavy_heal")
     if not sym_report.need_anti_heal and summary.shield_pressure >= 0.65 and "ao-choang-than-ra" in slot34:
-        errs.append("unnecessary_ra_on_shield_team")
+        deviations.append("unnecessary_ra_on_shield_team")
     if summary.true_stealth_heroes and "ma-nhan" not in items[0]:
-        errs.append("missing_ma_nhan_on_true_stealth")
+        deviations.append("missing_ma_nhan_on_true_stealth")
     if not summary.true_stealth_heroes and summary.camouflage_heroes and "ma-nhan" in items[0]:
-        errs.append("false_ma_nhan_on_camouflage")
+        deviations.append("false_ma_nhan_on_camouflage")
     if (len(summary.cleansable_cc_heroes) >= 2 or summary.cleansable_cc_pressure >= 0.90) and not summary.true_stealth_heroes:
         if items[0] != "dai-dia-mo-troi":
-            errs.append("missing_mo_troi_on_cleansable_cc_chain")
+            deviations.append("missing_mo_troi_on_cleansable_cc_chain")
     if len(summary.as_dependent_carries) >= 2 and summary.physical_pressure >= 1.1:
         if not (item_set & {"khien-huyen-thoai", "khien-that-truyen"}):
-            errs.append("missing_as_slow_armor")
-    return errs
+            deviations.append("missing_as_slow_armor")
+    return deviations
 
 
 def run_v2_ablation(root: Path, *, out_path: Path | None = None) -> dict[str, Any]:
@@ -207,11 +208,11 @@ def run_v2_ablation(root: Path, *, out_path: Path | None = None) -> dict[str, An
             ):
                 grounded_tactic_count += 1
 
-            # Mechanism accuracy
-            m_errs = _has_mechanism_error(items, s, rep)
-            if m_errs:
+            # Internal symbolic rule compliance (explicitly NOT external mechanism accuracy)
+            r_devs = _check_internal_rule_compliance(items, s, rep)
+            if r_devs:
                 mech_err_cases += 1
-                mech_err_total += len(m_errs)
+                mech_err_total += len(r_devs)
 
             # Equipment metrics
             if item_set & {"khien-huyen-thoai", "ao-choang-bang-gia"}:
@@ -284,7 +285,7 @@ def run_v2_ablation(root: Path, *, out_path: Path | None = None) -> dict[str, An
                 "mr_by_slot4_rate": round(mr_s34_hit / max(mr_s34_req, 1), 4),
                 "ra_early_on_heavy_heal": f"{ra_hit}/{ra_req}",
                 "ra_early_rate": round(ra_hit / max(ra_req, 1), 4),
-                "support_accuracy": round(sup_boot_hit / sup_boot_req, 4),
+                "support_rule_compliance": round(sup_boot_hit / sup_boot_req, 4),
                 "expanded_pool_kht_or_bg_cases": kht_or_bg_count,
                 "mean_midgame_survival": round(statistics.mean(mid_vals), 4),
                 "mean_lategame_survival": round(statistics.mean(late_vals), 4),
@@ -299,10 +300,12 @@ def run_v2_ablation(root: Path, *, out_path: Path | None = None) -> dict[str, An
                 "non_truncated_rate": round(non_trunc_count / n, 4),
                 "mechanism_grounded_rate": round(grounded_tactic_count / n, 4),
             },
-            "mechanism_errors": {
-                "cases_with_error": mech_err_cases,
-                "error_rate": round(mech_err_cases / n, 4),
-                "total_error_instances": mech_err_total,
+            "internal_rule_compliance": {
+                "rule_compliance_rate": round(1.0 - (mech_err_cases / n), 4),
+                "cases_with_deviation": mech_err_cases,
+                "deviation_rate": round(mech_err_cases / n, 4),
+                "total_deviations": mech_err_total,
+                "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy.",
             },
             "logic_violations": {
                 "constraint_violations": constraint_viols,
@@ -337,3 +340,179 @@ def run_v2_ablation(root: Path, *, out_path: Path | None = None) -> dict[str, An
     target_out.parent.mkdir(parents=True, exist_ok=True)
     target_out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report
+
+
+def run_candidate_pool_sensitivity(
+    root: Path,
+    *,
+    caps: tuple[int, ...] = (26, 52, 104, 0),
+    sample_size: int = 33,
+) -> dict[str, Any]:
+    """Compare HybridThaneOptimizer candidate cap sensitivity (26 vs 52 vs 104 vs unlimited)."""
+    engine = ThaneEngine(root)
+    dev_cases = _load_dev_cases(root)[33 : 33 + sample_size]  # 33 M5 dev cases
+    prepared: list[tuple[str, Any, Any, list[list[str]]]] = []
+    for c in dev_cases:
+        s = engine.mgraph.summarize_team(c["enemies"])
+        rep = engine.symbolic.infer(s, engine.knowledge)
+        ret = engine.cbr.retrieve(s, top_k=5, exclude_enemy_sets={frozenset(c["enemies"])})
+        cbr_c = engine.cbr.reuse_and_revise(ret, s, rep, engine.knowledge)
+        prepared.append((c["case_id"], s, rep, cbr_c))
+
+    # Warmup
+    _, ws, wr, wc = prepared[0]
+    _ = engine.hybrid_opt.optimize(ws, wr, wc, engine.knowledge, max_candidates=52)
+
+    by_cap: dict[str, Any] = {}
+    ref_out: dict[str, dict[str, Any]] = {}
+    for cap in (*[x for x in caps if x == 0], *[x for x in caps if x != 0]):
+        label = "unlimited" if cap <= 0 else str(cap)
+        times: list[float] = []
+        eval_counts: list[int] = []
+        chosen: dict[str, dict[str, Any]] = {}
+        for cid, s, rep, cbr_c in prepared:
+            t0 = time.perf_counter()
+            opt = engine.hybrid_opt.optimize(
+                s,
+                rep,
+                cbr_c,
+                engine.knowledge,
+                max_candidates=cap,
+                pure_beam_width=8 if cap == 0 or cap >= 104 else 6,
+                joint_top_k=5,
+            )
+            times.append((time.perf_counter() - t0) * 1000.0)
+            eval_counts.append(int(opt["candidates_evaluated"]))
+            best = opt["best"]
+            chosen[cid] = {
+                "items": list(best.items),
+                "scalar_utility": best.scalar_utility,
+                "regret": best.regret,
+            }
+        if cap == 0:
+            ref_out = chosen
+        times.sort()
+        p95_idx = min(len(times) - 1, int(0.95 * len(times)))
+        by_cap[label] = {
+            "cases": len(prepared),
+            "mean_candidates_evaluated": round(statistics.mean(eval_counts), 2),
+            "warm_p50_ms": round(statistics.median(times), 2),
+            "warm_p95_ms": round(times[p95_idx], 2),
+            "warm_max_ms": round(times[-1], 2),
+            "chosen": chosen,
+        }
+
+    summary: dict[str, Any] = {}
+    for label, row in by_cap.items():
+        flips = 0
+        util_gaps: list[float] = []
+        for cid, ch in row["chosen"].items():
+            ref = ref_out[cid]
+            if ch["items"] != ref["items"]:
+                flips += 1
+            util_gaps.append(round(ref["scalar_utility"] - ch["scalar_utility"], 5))
+        summary[label] = {
+            "mean_candidates_evaluated": row["mean_candidates_evaluated"],
+            "flips_vs_unlimited": flips,
+            "flip_rate_vs_unlimited": round(flips / max(len(prepared), 1), 4),
+            "mean_utility_gap_vs_unlimited": round(statistics.mean(util_gaps), 5),
+            "max_utility_gap_vs_unlimited": round(max(util_gaps), 5),
+            "warm_p50_ms": row["warm_p50_ms"],
+            "warm_p95_ms": row["warm_p95_ms"],
+            "warm_max_ms": row["warm_max_ms"],
+        }
+    return {"cases": len(prepared), "by_cap": summary}
+
+
+def compare_m43_vs_v2_same_simulator(root: Path) -> dict[str, Any]:
+    """Compare M4.3 (Mode A) vs V2 (Mode E, LOO CBR) on the exact same enhanced threat & simulator."""
+    engine = ThaneEngine(root)
+    dev_cases = _load_dev_cases(root)
+    deltas_mid: list[float] = []
+    deltas_late: list[float] = []
+    deltas_worst: list[float] = []
+    deltas_peel: list[float] = []
+    deltas_ah: list[float] = []
+
+    tk_to_mt_cases: list[dict[str, float]] = []
+    ra_shift_cases: list[dict[str, float]] = []
+    kht_cases: list[dict[str, float]] = []
+
+    for c in dev_cases:
+        s = engine.mgraph.summarize_team(c["enemies"])
+        ra = engine.advise(AdviceRequest(enemies=c["enemies"], fast_draft=True, explain=True, ablation_mode="A"))
+        re = engine.advise(AdviceRequest(enemies=c["enemies"], fast_draft=True, explain=True, ablation_mode="E", cbr_exclude_exact=True))
+        ia, ie = [x.id for x in ra.items], [x.id for x in re.items]
+        eva = evaluate_build(
+            ia, s.enhanced_threat, engine.knowledge, rune_stats=compute_rune_stats(ra.runes, engine.knowledge), ra_applicability=s.ra_applicability
+        )
+        eve = evaluate_build(
+            ie, s.enhanced_threat, engine.knowledge, rune_stats=compute_rune_stats(re.runes, engine.knowledge), ra_applicability=s.ra_applicability
+        )
+        dm = eve.objectives["midgame_survival"] - eva.objectives["midgame_survival"]
+        dl = 0.5 * (eve.objectives["burst_survival"] + eve.objectives["sustained_survival"]) - 0.5 * (
+            eva.objectives["burst_survival"] + eva.objectives["sustained_survival"]
+        )
+        dw = eve.objectives["worst_case_survival"] - eva.objectives["worst_case_survival"]
+        dp = eve.objectives["peel_utility"] - eva.objectives["peel_utility"]
+        da = eve.objectives["anti_heal_impact"] - eva.objectives["anti_heal_impact"]
+        deltas_mid.append(dm)
+        deltas_late.append(dl)
+        deltas_worst.append(dw)
+        deltas_peel.append(dp)
+        deltas_ah.append(da)
+
+        if "than-khien" in ia[0] and "mo-troi" in ie[0]:
+            tk_to_mt_cases.append({"mid": dm, "peel": dp})
+        if "ao-choang-than-ra" in ie[2:4] and "ao-choang-than-ra" not in ia[2:4]:
+            ra_shift_cases.append({"mid": dm, "antiheal": da, "peel": dp})
+        if "khien-huyen-thoai" in ie and "khien-huyen-thoai" not in ia:
+            kht_cases.append({"mid": dm, "late": dl, "peel": dp})
+
+    return {
+        "cases": len(dev_cases),
+        "mean_deltas_v2_minus_m43": {
+            "midgame_survival": round(statistics.mean(deltas_mid), 4),
+            "lategame_survival": round(statistics.mean(deltas_late), 4),
+            "worst_case_survival": round(statistics.mean(deltas_worst), 4),
+            "peel_utility": round(statistics.mean(deltas_peel), 4),
+            "anti_heal_impact": round(statistics.mean(deltas_ah), 4),
+        },
+        "tradeoff_decomposition": {
+            "than_khien_to_mo_troi": {
+                "count": len(tk_to_mt_cases),
+                "mean_midgame_survival_delta": round(statistics.mean(x["mid"] for x in tk_to_mt_cases), 4) if tk_to_mt_cases else 0.0,
+                "mean_peel_utility_delta": round(statistics.mean(x["peel"] for x in tk_to_mt_cases), 4) if tk_to_mt_cases else 0.0,
+                "reason": "Trong Simulator, Thần khiên cộng sẵn 680–1800 khiên cá nhân ở t=0 còn Mở trói có 0 khiên cá nhân nhưng tăng mạnh giải khống chế bảo kê.",
+            },
+            "v2_added_early_ra_slot34": {
+                "count": len(ra_shift_cases),
+                "mean_midgame_survival_delta": round(statistics.mean(x["mid"] for x in ra_shift_cases), 4) if ra_shift_cases else 0.0,
+                "mean_anti_heal_delta": round(statistics.mean(x["antiheal"] for x in ra_shift_cases), 4) if ra_shift_cases else 0.0,
+                "reason": "Đổi slot 3–4 từ Phù chú/Khiên Thánh Quang sang Ra hoặc Gaia/Troy làm giảm HP thô cá nhân ở t=0 để đổi lấy Tróc nã 40% và kháng phép đúng nhịp.",
+            },
+            "v2_adopted_khien_huyen_thoai": {
+                "count": len(kht_cases),
+                "mean_midgame_survival_delta": round(statistics.mean(x["mid"] for x in kht_cases), 4) if kht_cases else 0.0,
+                "mean_peel_utility_delta": round(statistics.mean(x["peel"] for x in kht_cases), 4) if kht_cases else 0.0,
+                "reason": "Khiên huyền thoại đổi HP phẳng lấy 360 giáp + 20% CDR (hồi chiêu bảo kê nhanh hơn và tránh bơm HP thô trước chuẩn %HP).",
+            },
+        },
+    }
+
+
+def run_m7_qa(root: Path, *, out_path: Path | None = None) -> dict[str, Any]:
+    """Run Milestone 7 QA validation: candidate cap sensitivity + M4.3 vs V2 same-simulator audit."""
+    ablation = run_v2_ablation(root)
+    cap_sens = run_candidate_pool_sensitivity(root)
+    sim_cmp = compare_m43_vs_v2_same_simulator(root)
+    payload = {
+        "milestone": "Milestone 7 — Final Hybrid V2 Quality Assurance",
+        "candidate_pool_sensitivity": cap_sens,
+        "m43_vs_v2_same_simulator": sim_cmp,
+        "v2_ablation_summary": ablation["results"],
+    }
+    target = out_path or (root / "reports" / "m7-qa-validation.json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return payload
