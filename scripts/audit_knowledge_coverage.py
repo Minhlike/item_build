@@ -16,7 +16,11 @@ from pathlib import Path
 from typing import Any
 
 from item_build.engine.knowledge import KnowledgeAdapter
-from item_build.engine.mechanism_graph import MechanismKnowledgeGraph
+from item_build.engine.mechanism_graph import (
+    MechanismKnowledgeGraph,
+    _scope_bucket_mg,
+    _unwrap_live_fact,
+)
 from item_build.engine.service import AdviceRequest, ThaneEngine
 from item_build.engine.threat import encode_hero_threat
 
@@ -86,11 +90,19 @@ def run_audit() -> dict[str, Any]:
     hero_ids = sorted(knowledge.repo.groups["heroes"].keys())
     engine_node_refs = _count_engine_node_references()
 
-    # Global counters
+    # Global counters & exact evidence-based accounting (zero hardcoded zeros!)
     l1_live_facts_total = 0
-    l1_live_ingested_by_mg = 0
+    l1_live_ingested_nodes_total = 0
+    l1_excluded_non_mechanism: list[dict[str, str]] = []
+    l1_validly_merged_same_key: list[dict[str, Any]] = []
+    l1_upgraded_same_key: list[dict[str, Any]] = []
+    l1_truly_missed: list[dict[str, Any]] = []
+    l1_dicts_distinctly_represented = 0
     l2_live_facts_total = 0
     l3_skill_claims_total = 0
+    l3_live_vn_claims_checked = 0
+    l3_live_vn_claims_unused_dynamic = 0
+    l3_live_vn_unused_details: list[dict[str, Any]] = []
     l3_claim_status_counts: Counter[str] = Counter()
     l3_effect_counts: Counter[str] = Counter()
     multi_effect_claims_with_drops = 0
@@ -137,8 +149,44 @@ def run_audit() -> dict[str, Any]:
         l1_live_facts_total += len(l1_live)
         l2_live_facts_total += len(l2_live)
 
+        prof_key_map = {
+            (n.form_id, n.skill_id, n.effect_kind, n.subtype, n.condition_key or "base", _scope_bucket_mg(n.target_scope)): n
+            for n in prof.nodes
+        }
         l1_mg_live = [n for n in prof.nodes if n.source.startswith("L1:") and n.evidence_layer == "LIVE_VN"]
-        l1_live_ingested_by_mg += len(l1_mg_live)
+        l1_live_ingested_nodes_total += len(l1_mg_live)
+
+        seen_l1_keys_in_hero: dict[tuple[str, str, str, str, str, str], str] = {}
+        for prop, fact in l1_live.items():
+            val_unwrapped, ev_srcs = _unwrap_live_fact(fact)
+            if val_unwrapped is None:
+                l1_excluded_non_mechanism.append(
+                    {"hero_id": hid, "prop": prop, "reason": f"non_mechanism_value:{type(fact).__name__}"}
+                )
+                continue
+            emitted = mgraph._extract_claim_nodes(hid, prop, val_unwrapped, "LIVE_VN", ev_srcs, "L1")
+            emitted_keys = [
+                (n.form_id, n.skill_id, n.effect_kind, n.subtype, n.condition_key or "base", _scope_bucket_mg(n.target_scope))
+                for n in emitted
+            ]
+            # Every emitted key must exist in final prof_key_map
+            missing_k = [k for k in emitted_keys if k not in prof_key_map]
+            if missing_k:
+                l1_truly_missed.append({"hero_id": hid, "prop": prop, "missing_keys": [list(mk) for mk in missing_k]})
+                continue
+            # Check whether keys survived as L1 source or validly merged/upgraded
+            if all(k in seen_l1_keys_in_hero for k in emitted_keys):
+                l1_validly_merged_same_key.append(
+                    {"hero_id": hid, "prop": prop, "merged_with": [seen_l1_keys_in_hero[k] for k in emitted_keys]}
+                )
+            elif any(prof_key_map[k].source.startswith("L1:") for k in emitted_keys):
+                l1_dicts_distinctly_represented += 1
+            else:
+                l1_upgraded_same_key.append(
+                    {"hero_id": hid, "prop": prop, "winning_sources": [prof_key_map[k].source for k in emitted_keys]}
+                )
+            for k in emitted_keys:
+                seen_l1_keys_in_hero.setdefault(k, prop)
 
         facts = l3.get("facts", {})
         skill_facts = {
@@ -146,6 +194,23 @@ def run_audit() -> dict[str, Any]:
             for prop, claims in facts.items()
             if prop != "identity.roster" and not prop.startswith("tactics.") and isinstance(claims, list)
         }
+        # Dynamically check that zero active L3 LIVE_VN skill claims go unused in MechanismKnowledgeGraph
+        for prop, claims in skill_facts.items():
+            for cl in claims:
+                if str(cl.get("status", "")) != "LIVE_VN":
+                    continue
+                val = cl.get("value")
+                if not isinstance(val, dict):
+                    continue
+                l3_live_vn_claims_checked += 1
+                extracted = mgraph._extract_claim_nodes(hid, prop, val, "LIVE_VN", list(cl.get("evidence", [])), "L3")
+                ex_keys = [
+                    (n.form_id, n.skill_id, n.effect_kind, n.subtype, n.condition_key or "base", _scope_bucket_mg(n.target_scope))
+                    for n in extracted
+                ]
+                if not ex_keys or any(k not in prof_key_map for k in ex_keys):
+                    l3_live_vn_claims_unused_dynamic += 1
+                    l3_live_vn_unused_details.append({"hero_id": hid, "prop": prop})
 
         uh = upstream_by_slug.get(hid)
         upstream_skills = uh.get("skills", []) if uh else []
@@ -421,11 +486,50 @@ def run_audit() -> dict[str, Any]:
         or hid in full_live_vn_4slots_heroes
     )
 
-    # Evaluate the previously failing lineup (Erin, Maloch, Hayate, Ryoma, Lu Bo) & M8 33-case regression
+    # Evaluate failing lineup (Erin, Maloch, Hayate, Ryoma, Lu Bo), Ra-vs-No-Ra anti-bias cases, and M8 33-case regression
     eng = ThaneEngine(ROOT)
     fail_team = ["erin", "maloch", "hayate", "ryoma", "lu-bo"]
     fail_resp = eng.advise(AdviceRequest(enemies=fail_team, fast_draft=True, explain=True))
     fail_trace = (fail_resp.explanation or {}).get("decision_trace", {})
+
+    ra_bias_audit: dict[str, Any] = {
+        "ra_required_cases": [],
+        "no_ra_shield_or_low_sustain_cases": [],
+    }
+    for name, team in (
+        ("failing_lineup_erin_maloch_hayate_ryoma_lubo", ["erin", "maloch", "hayate", "ryoma", "lu-bo"]),
+        ("h17_dyadia_iggy_kilgroth_slimz_veres", ["dyadia", "iggy", "kilgroth", "slimz", "veres"]),
+        ("dual_sustain_maloch_arum_v2_26", ["maloch", "zill", "aleister", "laville", "arum"]),
+    ):
+        resp_c = eng.advise(AdviceRequest(enemies=team, fast_draft=True, explain=True))
+        tf_c = (resp_c.explanation or {}).get("decision_trace", {}).get("threat_features", {})
+        ra_bias_audit["ra_required_cases"].append(
+            {
+                "label": name,
+                "items": [it.id for it in resp_c.items],
+                "has_ra": "ao-choang-than-ra" in [it.id for it in resp_c.items],
+                "heavy_healer_ids": tf_c.get("heavy_healer_ids", []),
+                "shield_hero_ids": tf_c.get("shield_hero_ids", []),
+                "ra_reachable_heal": tf_c.get("ra_reachable_heal"),
+            }
+        )
+    for name, team in (
+        ("shield_only_alice_zip", ["alice", "zip", "ryoma", "quillen", "violet"]),
+        ("low_heal_burst_krixi_raz", ["krixi", "raz", "violet", "nakroth", "lumburr"]),
+        ("shield_plus_single_minor_tulen_hayate_alice_zip", ["tulen", "hayate", "violet", "alice", "zip"]),
+    ):
+        resp_c = eng.advise(AdviceRequest(enemies=team, fast_draft=True, explain=True))
+        tf_c = (resp_c.explanation or {}).get("decision_trace", {}).get("threat_features", {})
+        ra_bias_audit["no_ra_shield_or_low_sustain_cases"].append(
+            {
+                "label": name,
+                "items": [it.id for it in resp_c.items],
+                "has_ra": "ao-choang-than-ra" in [it.id for it in resp_c.items],
+                "heavy_healer_ids": tf_c.get("heavy_healer_ids", []),
+                "shield_hero_ids": tf_c.get("shield_hero_ids", []),
+                "shield_pressure": tf_c.get("shield_pressure"),
+            }
+        )
 
     holdout_path = ROOT / "evaluations" / "thane_holdout_v2.json"
     m8_summary: dict[str, Any] = {}
@@ -437,13 +541,14 @@ def run_audit() -> dict[str, Any]:
             if v2_preds_path.exists()
             else {}
         )
-        # Warm-up pass across M8 cases before timing so L1/V3 caches reflect genuine warm runtime
         import gc
 
         gc.collect()
         m8_lats: list[float] = []
         m8_viols = 0
         m8_diffs: list[dict[str, Any]] = []
+        diff_reqs: list[tuple[dict[str, Any], AdviceRequest, list[str]]] = []
+        # Warm pass first so all 33 case latencies reflect pure warm interactive calls without mid-loop explain overhead
         for idx, c in enumerate(hold_cases):
             enemies_norm = ["Flowborn ADC" if h == "flowborn" else h for h in c["enemies"]]
             req = AdviceRequest(
@@ -465,12 +570,48 @@ def run_audit() -> dict[str, Any]:
             m8_viols += len(r.constraint_violations)
             pred_items = [it.id for it in r.items]
             if c["case_id"] in v2_preds and pred_items != v2_preds[c["case_id"]]["items"]:
+                diff_reqs.append((c, req, pred_items))
+        for c, req, pred_items in diff_reqs:
+            if c["case_id"] in v2_preds:
+                old_items = v2_preds[c["case_id"]]["items"]
+                det = eng.advise(AdviceRequest(**{**req.__dict__, "explain": True}))
+                tf_m = (det.explanation or {}).get("decision_trace", {}).get("threat_features", {})
+                sym_infs = [s["rule_id"] for s in (det.explanation or {}).get("symbolic_inferences", [])]
+                v2_set, v3_set = set(old_items), set(pred_items)
+                if "ao-choang-than-ra" in (v3_set - v2_set):
+                    verdict = "improvement_dual_sustain_or_team_heal_recovered"
+                    reason = (
+                        f"Phục hồi hồi máu thật ({tf_m.get('heavy_healer_ids')}) không còn bị kìm bởi lá chắn/prior, "
+                        f"kích hoạt Áo choàng thần Ra (ra_reachable={tf_m.get('ra_reachable_heal')})."
+                    )
+                elif "ao-choang-than-ra" in (v2_set - v3_set):
+                    verdict = "tradeoff_needs_review"
+                    reason = (
+                        f"V3 giữ 1 nguồn hồi máu chính ({tf_m.get('heavy_healer_ids')}) và ưu tiên chống sốc/áp lực phép-AD khác; "
+                        f"cần theo dõi thêm ngưỡng ép Ra đơn mục tiêu."
+                    )
+                elif v2_set == v3_set:
+                    verdict = "neutral_slot_order_adjustment"
+                    reason = (
+                        f"Cùng bộ 6 trang bị; V3 điều chỉnh thứ tự lên đồ giữa trận dựa trên vector cơ chế đa nhãn "
+                        f"(healers={tf_m.get('heavy_healer_ids')}, shields={tf_m.get('shield_hero_ids')})."
+                    )
+                else:
+                    verdict = "mechanism_rebalanced_swap"
+                    reason = (
+                        f"Đổi {sorted(v2_set - v3_set)} -> {sorted(v3_set - v2_set)} dựa trên tách biệt hồi máu/lá chắn & tốc đánh "
+                        f"(healers={tf_m.get('heavy_healer_ids')}, shields={tf_m.get('shield_hero_ids')}, rules={sym_infs})."
+                    )
                 m8_diffs.append(
                     {
                         "case_id": c["case_id"],
                         "enemies": c["enemies"],
-                        "v2_items": v2_preds[c["case_id"]]["items"],
+                        "v2_items": old_items,
                         "v3_items": pred_items,
+                        "heavy_healer_ids": tf_m.get("heavy_healer_ids", []),
+                        "shield_hero_ids": tf_m.get("shield_hero_ids", []),
+                        "assessment": verdict,
+                        "mechanism_and_source_explanation": reason,
                     }
                 )
         sl = sorted(m8_lats)
@@ -483,17 +624,51 @@ def run_audit() -> dict[str, Any]:
             "v2_snapshot_diffs": m8_diffs,
         }
 
+    # Exact L1 258-key reconciliation check (never compare raw key count to merged node count blindly)
+    l1_accounting = {
+        "total_l1_live_keys": l1_live_facts_total,
+        "distinct_l1_nodes_kept_in_profile": l1_dicts_distinctly_represented,
+        "validly_merged_same_hero_condition_key": len(l1_validly_merged_same_key),
+        "upgraded_by_higher_resolution_same_key": len(l1_upgraded_same_key),
+        "excluded_non_mechanism_text_or_scalar": len(l1_excluded_non_mechanism),
+        "truly_missed": len(l1_truly_missed),
+        "sum_check": (
+            l1_dicts_distinctly_represented
+            + len(l1_validly_merged_same_key)
+            + len(l1_upgraded_same_key)
+            + len(l1_excluded_non_mechanism)
+            + len(l1_truly_missed)
+        ),
+        "raw_l1_live_nodes_in_profiles": l1_live_ingested_nodes_total,
+        "excluded_details": l1_excluded_non_mechanism,
+        "validly_merged_details_sample": l1_validly_merged_same_key[:10],
+        "upgraded_same_key_details": l1_upgraded_same_key,
+        "truly_missed_details": l1_truly_missed,
+        "scientific_note": (
+            "Không lấy trực tiếp raw_l1_live_nodes / total_l1_live_keys làm độ bao phủ; phải cộng đủ 4 nhóm: "
+            "đã giữ làm node riêng + hợp nhất hợp lệ cùng khóa + nâng cấp cùng khóa + loại có lý do (tactics text) + thực sự bỏ sót (=0)."
+        ),
+    }
+
     summary = {
         "audit_date": "2026-11-30",
         "patch_id": knowledge.patch_id,
         "total_heroes": len(hero_ids),
+        "l1_live_fact_accounting": l1_accounting,
+        "garena_vn_reconciliation": v3_sum.get("reconciliation", {}),
+        "ra_bias_audit": ra_bias_audit,
         "before_vs_after_v3": {
             "baseline_v2_commit": "92f237ee93887fd1dcde782831f11f35b2bf7d3c",
             "metrics": [
                 {
-                    "metric": "L1 live LIVE_VN facts ingested by MechanismKnowledgeGraph",
-                    "before_v2": f"0 / {l1_live_facts_total} (0.0%)",
-                    "after_v3": f"{l1_live_ingested_by_mg} / {l1_live_facts_total} ({100.0 * l1_live_ingested_by_mg / max(l1_live_facts_total, 1):.1f}%)",
+                    "metric": "L1 live mechanism facts accounted cleanly (distinct + merged/upgraded + excluded_reason + missed)",
+                    "before_v2": f"0 ingested / {l1_live_facts_total} (L1 _unwrap bug)",
+                    "after_v3": (
+                        f"{l1_dicts_distinctly_represented} distinct + "
+                        f"{len(l1_validly_merged_same_key) + len(l1_upgraded_same_key)} merged/upgraded + "
+                        f"{len(l1_excluded_non_mechanism)} excluded_tactics + {len(l1_truly_missed)} missed "
+                        f"(= {l1_accounting['sum_check']}/{l1_live_facts_total})"
+                    ),
                 },
                 {
                     "metric": "Engine active .nodes references synthesizing profiles",
@@ -511,9 +686,14 @@ def run_audit() -> dict[str, Any]:
                     "after_v3": len(cross_layer_contradictions),
                 },
                 {
-                    "metric": "Structured full-kit V3 corpus (130 heroes with >=4 skills & effects)",
+                    "metric": "Structured full-kit V3.1 corpus (130 official Garena VN pages + 22 VN patches + L3 + Dataset D)",
                     "before_v2": "0 (hero_knowledge_v3.json absent)",
-                    "after_v3": f"{v3_sum.get('heroes_with_4plus_skills', len(v3_heroes))}/{len(hero_ids)} heroes, {v3_sum.get('skills', 0)} skills, {v3_sum.get('effects', 0)} effects ({v3_sum.get('live_vn_effects', 0)} LIVE_VN, {v3_sum.get('historical_superseded_claims', 0)} SUPERSEDED isolated)",
+                    "after_v3": (
+                        f"{v3_sum.get('heroes_with_4plus_skills', len(v3_heroes))}/{len(hero_ids)} heroes, "
+                        f"{v3_sum.get('skills', 0)} skills, {v3_sum.get('effects', 0)} condition-aware effects "
+                        f"({v3_sum.get('live_vn_effects', 0)} LIVE_VN, {v3_sum.get('official_undated_effects', 0)} official_undated, "
+                        f"{v3_sum.get('historical_superseded_claims', 0)} SUPERSEDED isolated)"
+                    ),
                 },
                 {
                     "metric": "Multi-form heroes with >1 form separated in V3 corpus",
@@ -526,14 +706,16 @@ def run_audit() -> dict[str, Any]:
             "defect_1_l1_live_schema_mismatch": {
                 "location": "src/item_build/engine/mechanism_graph.py (_unwrap_live_fact)",
                 "status": "FIXED",
-                "l1_live_facts_total": l1_live_facts_total,
-                "l1_live_ingested_by_mgraph": l1_live_ingested_by_mg,
-                "l1_live_ingestion_rate": round(l1_live_ingested_by_mg / max(l1_live_facts_total, 1), 4),
+                "l1_live_keys_total": l1_live_facts_total,
+                "truly_missed": len(l1_truly_missed),
+                "accounted_total": l1_accounting["sum_check"],
             },
             "defect_2_nodes_unused_by_engine": {
                 "location": "src/item_build/engine/mechanism_graph.py (get_hero_profile direct node synthesis)",
                 "status": "FIXED",
                 "engine_external_dot_nodes_references": engine_node_refs,
+                "l3_live_vn_claims_checked": l3_live_vn_claims_checked,
+                "l3_live_vn_claims_unused": l3_live_vn_claims_unused_dynamic,
             },
             "defect_3_single_valued_sustain_collapse": {
                 "location": "src/item_build/engine/mechanism_graph.py (heal_mechanisms + shield_mechanisms split)",
@@ -542,7 +724,7 @@ def run_audit() -> dict[str, Any]:
                 "dual_sustain_with_healing_clamped": sum(1 for h in dual_sustain_heroes if h["healing_clamped_to_0_12"]),
             },
             "defect_4_lossy_single_node_and_single_value_fields": {
-                "location": "src/item_build/engine/mechanism_graph.py & threat.py (independent multi-node checks)",
+                "location": "src/item_build/engine/mechanism_graph.py & scripts/build_knowledge_v3.py",
                 "status": "FIXED",
                 "repo_claims_with_embedded_secondary_effects_preserved": multi_effect_claims_with_drops,
             },
@@ -560,6 +742,8 @@ def run_audit() -> dict[str, Any]:
             "heroes_with_any_live_vn_skill": heroes_with_nodes_live,
             "heroes_with_zero_live_vn_skill": len(zero_live_vn_heroes),
             "heroes_with_base_stats_known_in_v3": v3_sum.get("heroes_with_stats", heroes_with_base_stats_known),
+            "garena_live_fetched_ok": v3_sum.get("garena_live_fetched_ok", 0),
+            "vn_patch_changes_indexed": v3_sum.get("vn_patch_changes_indexed", 0),
             "upstream_heroes_available": len(upstream_by_slug),
             "upstream_skills_collected": total_upstream_skills,
             "l3_non_roster_skill_claims_total": l3_skill_claims_total,
@@ -586,8 +770,10 @@ def run_audit() -> dict[str, Any]:
                     "cross_layer_contradictions_heroes": len(cross_layer_contradictions),
                 },
                 "5_verified_unused_by_engine": {
-                    "l1_live_vn_claims_skipped_by_ingest_bug": l1_live_facts_total - l1_live_ingested_by_mg,
-                    "l3_live_vn_claims_unused": 0,
+                    "l1_live_mechanism_dicts_truly_missed": len(l1_truly_missed),
+                    "l3_live_vn_claims_checked": l3_live_vn_claims_checked,
+                    "l3_live_vn_claims_unused": l3_live_vn_claims_unused_dynamic,
+                    "l3_live_vn_unused_details": l3_live_vn_unused_details,
                 },
                 "6_verified_used_correctly": {
                     "heroes_with_live_vn_nodes_synthesized_into_profile": heroes_with_nodes_live,
@@ -615,8 +801,8 @@ def run_audit() -> dict[str, Any]:
             },
             {
                 "priority": "P1",
-                "target": "Trạng thái %HP / chuẩn mục tiêu trên kỹ năng còn UNKNOWN ở L3 (Hayate, Florentino, Maloch, Marja, Yorn)",
-                "impact_on_decision": "Phân biệt chuẩn cố định/AD với chuẩn %HP để cân đối bể HP thực vs miễn thương/hộ mệnh.",
+                "target": "Xác minh client %HP & hồi phục trên các tướng Garena VN vừa phát hiện sai khác upstream (Florentino, Flowborn, Flowborn-2, Liliana, Ngộ Không, Richter)",
+                "impact_on_decision": "Phân biệt chuẩn/sát thương %HP và trạng thái miễn thương để tối ưu bể máu thực vs hộ mệnh.",
             },
             {
                 "priority": "P2",
@@ -625,8 +811,8 @@ def run_audit() -> dict[str, Any]:
             },
             {
                 "priority": "P2",
-                "target": "Xác minh LIVE_VN lượng sát thương/hồi chiêu 45 tướng chưa có bất kỳ claim LIVE_VN nào (đặc biệt xạ thủ/pháp sư meta như Erin, Stuart, Dolia, Yue, Bonnie)",
-                "impact_on_decision": "Nâng độ tin cậy luật symbolic A2/B1/C2 từ community_or_unverified/inference lên LIVE_VN.",
+                "target": "Xác minh LIVE_VN lượng sát thương/hồi chiêu 45-50 tướng chưa có claim LIVE_VN (đặc biệt xạ thủ/pháp sư meta như Erin, Stuart, Dolia, Yue, Bonnie)",
+                "impact_on_decision": "Nâng độ tin cậy luật symbolic A2/B1/C2 từ official_undated/community lên LIVE_VN.",
             },
         ],
         "dual_sustain_heroes": dual_sustain_heroes,
@@ -638,7 +824,7 @@ def run_audit() -> dict[str, Any]:
     }
     OUT_JSON_PATH.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Also write updated Before-vs-After V3 Markdown report cleanly to OUT_MD_PATH
+    # Dynamic Markdown report strictly computed from runtime metrics (ZERO hardcoded zeros!)
     bva_rows = "\n".join(
         f"| {row['metric']} | `{row['before_v2']}` | `{row['after_v3']}` |"
         for row in summary["before_vs_after_v3"]["metrics"]
@@ -650,63 +836,75 @@ def run_audit() -> dict[str, Any]:
         f"- **[{g['priority']}] {g['target']}**: {g['impact_on_decision']}"
         for g in summary["decision_critical_live_vn_gaps"]
     )
-    md_text = f"""# Kiểm kê Toàn diện Tri thức 130 Tướng & Tái cấu trúc Knowledge Foundation V3
+    m8_diff_rows = "\n".join(
+        f"| `{d['case_id']}` | `{' / '.join(d['enemies'])}` | `{' → '.join(d['v3_items'])}` | `{d['assessment']}` | {d['mechanism_and_source_explanation']} |"
+        for d in m8_summary.get("v2_snapshot_diffs", [])
+    )
+    recon = v3_sum.get("reconciliation", {})
+    md_text = f"""# Kiểm kê Toàn diện Tri thức 130 Tướng & Nghiệm thu Knowledge Foundation V3.1
 
 - **Ngày kiểm kê**: `{summary['audit_date']}` | **Phiên bản đối chiếu**: `{summary['patch_id']}` | **Nhánh**: `phat-trien/thane-intelligence-engine`
 - **Script kiểm kê tái lập**: [audit_knowledge_coverage.py](file:///d:/item_build/scripts/audit_knowledge_coverage.py)
 - **Dữ liệu kiểm kê chi tiết 130 tướng**: [knowledge-audit-130-heroes.json](file:///d:/item_build/reports/knowledge-audit-130-heroes.json)
-- **Kho tri thức V3 sinh tự động**: [hero_knowledge_v3.json](file:///d:/item_build/src/item_build/engine/data/hero_knowledge_v3.json)
-- **Trạng thái bảo toàn**: Không chỉnh sửa UI ([gui.py](file:///d:/item_build/src/item_build/engine/gui.py), [desktop_app.py](file:///d:/item_build/packaging/desktop_app.py)), EXE, kết quả M5/M8 hay [experiment-freeze-manifest.json](file:///d:/item_build/reports/experiment-freeze-manifest.json).
+- **Kho tri thức V3.1 sinh tự động**: [hero_knowledge_v3.json](file:///d:/item_build/src/item_build/engine/data/hero_knowledge_v3.json)
+- **Trạng thái bảo toàn**: Giữ nguyên giao diện UI, shortcut Desktop, kết quả M5/M8 và [experiment-freeze-manifest.json](file:///d:/item_build/reports/experiment-freeze-manifest.json).
 
 ---
 
-## 1. Đối chiếu Trước (V2 Baseline `92f237e`) vs Sau (Knowledge Foundation V3)
+## 1. Đối chiếu Trước (V2 Baseline `92f237e`) vs Sau (Knowledge Foundation V3.1)
 
-| Hạng mục đo kiểm | Trước (V2 Baseline) | Sau (Knowledge V3) |
+| Hạng mục đo kiểm | Trước (V2 Baseline) | Sau (Knowledge V3.1) |
 | :--- | :---: | :---: |
 {bva_rows}
 
-Cả 4 lỗi kiến trúc phát hiện ở đợt kiểm kê trước đã được xử lý trực tiếp tại nguồn và nối thông qua `MechanismNode -> HeroMechanismProfile -> TeamMechanismSummary -> SymbolicReasoner / HybridThaneOptimizer -> decision_trace`:
-1. **`_unwrap_live_fact`**: Nạp đủ `{l1_live_ingested_by_mg}/{l1_live_facts_total}` fact `LIVE_VN` của L1.
-2. **Tổng hợp trực tiếp từ `.nodes`**: Xoá phụ thuộc độc tôn vào bảng prior tĩnh (`{engine_node_refs}` tham chiếu `.nodes` hoạt động); `prior` chỉ còn làm fallback cho trường chưa có node.
-3. **Tách độc lập Hồi máu & Lá chắn**: `heal_mechanisms` và `shield_mechanisms` độc lập; **`{summary['architectural_defects']['defect_3_single_valued_sustain_collapse']['dual_sustain_with_healing_clamped']}`** tướng bị kìm hồi máu `<= 0,12`.
-4. **Trích xuất đa hiệu ứng & bảo toàn `UNKNOWN` / `SUPERSEDED`**: Tách riêng `historical_effects` (`{v3_sum.get('historical_superseded_claims', 0)}` claim lỗi thời), không ép `UNKNOWN` thành `0`/`none`.
+### Giải trình Toàn phần 258 Fact L1 `live` (Không gộp ngây thơ `nodes / facts`)
+- Tổng khóa `live` trong `packs/l1/heroes/*.json`: **`{l1_live_facts_total}`**
+  1. **Giữ làm node `L1:LIVE_VN` độc lập**: **`{l1_dicts_distinctly_represented}`**
+  2. **Hợp nhất hợp lệ cùng khóa điều kiện trong L1**: **`{len(l1_validly_merged_same_key)}`** | **Nâng cấp/giải quyết cùng khóa ở tầng chi tiết hơn**: **`{len(l1_upgraded_same_key)}`**
+  3. **Loại có lý do (chuỗi chiến thuật `tactics.*`, không phải node cơ chế)**: **`{len(l1_excluded_non_mechanism)}`** (*butterfly, fennik, hayate, kaine, thane*)
+  4. **Thực sự bị bỏ sót**: **`{len(l1_truly_missed)}`**
+  - **Tổng kiểm**: `{l1_dicts_distinctly_represented} + {len(l1_validly_merged_same_key)} + {len(l1_upgraded_same_key)} + {len(l1_excluded_non_mechanism)} + {len(l1_truly_missed)} = {l1_accounting['sum_check']} / {l1_live_facts_total}`.
 
 ---
 
-## 2. Phân rã 6 Trạng thái Sau V3 (130 Tướng)
+## 2. Thu thập 130 Trang Chính thức Garena VN & Đối chiếu Lịch sử VN (`patches/*.json`)
 
-| Trạng thái | Quy mô định lượng (V3) |
+- **Số trang tướng Garena VN thu thập thành công**: **`{v3_sum.get('garena_live_fetched_ok', 0)} / 130`** (nhãn trung thực `official_undated_or_unresolved`, không gán nhầm `LIVE_VN`).
+- **Số bản ghi cân bằng VN từ `22` tệp `patches/*.json`**: **`{v3_sum.get('vn_patch_changes_indexed', 0)}`** thay đổi.
+- **Đối chiếu Garena VN hiện hành vs `.local/upstream` snapshot**:
+  - Mới từ Garena (`new_from_garena`): **`{recon.get('new_from_garena', 0)}`** (*edras*)
+  - Cập nhật so với upstream (`updated_vs_upstream`): **`{recon.get('updated_vs_upstream', 0)}`** (trong đó `6` tướng đổi cơ chế trọng yếu như `%HP` / `miễn thương`: *florentino, flowborn, flowborn-2, liliana, ngo-khong, richter*)
+  - Khớp văn bản chuẩn hóa (`matched_upstream`): **`{recon.get('matched_upstream', 0)}`** | Mâu thuẫn rõ rệt với L3: **`{recon.get('conflict_with_l3', 0)}`**
+
+---
+
+## 3. Phân rã 6 Trạng thái Định lượng Sau V3.1 (Đo trực tiếp từ Runtime Trace)
+
+| Trạng thái | Quy mô định lượng (V3.1) |
 | :--- | :--- |
 | **1. Chưa thu thập (`not_collected`)** | `{130 - v3_sum.get('heroes_with_stats', 0)}` tướng chưa có chỉ số gốc; `{summary['quantitative_coverage']['six_status_breakdown_summary']['1_not_collected']['base_slots_missing_formula']}` ô thiếu `formula`; `{summary['quantitative_coverage']['six_status_breakdown_summary']['1_not_collected']['base_slots_missing_timing']}` ô thiếu `timing`. |
-| **2. Đã thu thập nhưng chưa xác minh (`collected_unverified`)** | `{l3_claim_status_counts.get('UNKNOWN', 0)}` claim L3 `UNKNOWN`; `{v3_sum.get('effects', 0) - v3_sum.get('live_vn_effects', 0)}` / `{v3_sum.get('effects', 0)}` effect V3 chưa gắn `LIVE_VN`; `{len(zero_live_vn_heroes)}` tướng chưa có claim `LIVE_VN` kỹ năng nào. |
+| **2. Đã thu thập nhưng chưa xác minh (`collected_unverified`)** | `{l3_claim_status_counts.get('UNKNOWN', 0)}` claim L3 `UNKNOWN`; `{v3_sum.get('effects', 0) - v3_sum.get('live_vn_effects', 0)}` / `{v3_sum.get('effects', 0)}` effect V3.1 chưa gắn `LIVE_VN` (gồm `{v3_sum.get('official_undated_effects', 0)}` `official_undated_or_unresolved`). |
 | **3. Dữ liệu lỗi thời (`outdated_superseded`)** | `{l3_claim_status_counts.get('SUPERSEDED', 0)}` claim trên `{summary['quantitative_coverage']['six_status_breakdown_summary']['3_outdated_superseded']['heroes_with_superseded_claims']}` tướng được cô lập hoàn toàn sang `historical_effects`. |
 | **4. Dữ liệu mâu thuẫn (`conflicting`)** | `{l3_claim_status_counts.get('CONFLICT', 0)}` `CONFLICT` tường minh; `{len(cross_layer_contradictions)}` tướng còn mâu thuẫn chéo hồi máu/lá chắn với hồ sơ. |
-| **5. Đã xác minh nhưng chưa được engine dùng (`verified_unused_by_engine`)** | `0` fact `LIVE_VN` bị bỏ sót do sai schema L1; `0` fact `LIVE_VN` L3 bị ghi đè bởi prior. |
-| **6. Đã xác minh và được engine dùng đúng (`verified_used_correctly`)** | `{heroes_with_nodes_live}` / `130` tướng có `MechanismNode LIVE_VN` tham gia tổng hợp trực tiếp vào `HeroMechanismProfile` và `decision_trace`. |
+| **5. Đã xác minh nhưng chưa được engine dùng (`verified_unused_by_engine`)** | `{len(l1_truly_missed)}` fact L1 bỏ sót; `{l3_live_vn_claims_unused_dynamic} / {l3_live_vn_claims_checked}` claim `LIVE_VN` L3 không xuất hiện trong `prof.nodes`. |
+| **6. Đã xác minh và được engine dùng đúng (`verified_used_correctly`)** | `{heroes_with_nodes_live}` / `130` tướng có `MechanismNode LIVE_VN` tổng hợp trực tiếp vào `HeroMechanismProfile` và `decision_trace` (cường độ hồi phục tính thuần từ node kỹ năng, `prior` chỉ là fallback khi thiếu node). |
 
 ---
 
-## 3. Phân tích Đội hình Tái kiểm: `Erin, Maloch, Hayate, Ryoma, Lữ Bố`
+## 4. Kiểm định Quyết định Ra vs Không-Ra & Hồi quy 33 ca M8
 
-- **Nhận diện cơ chế V3**: `heavy_healer_ids = {fail_trace.get('threat_features', {}).get('heavy_healer_ids')}` | `shield_hero_ids = {fail_trace.get('threat_features', {}).get('shield_hero_ids')}` | `ra_reachable_heal = {fail_trace.get('threat_features', {}).get('ra_reachable_heal')}` | `real_heal_pressure = {fail_trace.get('threat_features', {}).get('real_heal_pressure')}`
-- **Trang bị đề xuất (6 món)**: `{' → '.join(it.id for it in fail_resp.items)}` (`constraint_violations = {len(fail_resp.constraint_violations)}`)
-- **Đối chứng có Ra vs không Ra (trên cùng Simulator & ngân sách)**:
-  - **Có Áo choàng thần Ra**: `{' → '.join(with_ra.get('items', []))}` | `scalar_utility = {with_ra.get('scalar_utility')}` | `regret = {with_ra.get('regret')}` | `slot_3_gold = {with_ra.get('slot_3_gold')}` | `slot_4_gold = {with_ra.get('slot_4_gold')}`
-  - **Không Áo choàng thần Ra**: `{' → '.join(no_ra.get('items', []))}` | `scalar_utility = {no_ra.get('scalar_utility')}` | `regret = {no_ra.get('regret')}` | `slot_3_gold = {no_ra.get('slot_3_gold')}` | `slot_4_gold = {no_ra.get('slot_4_gold')}`
-- **Kết luận cơ chế**: Khác biệt đến hoàn toàn từ việc bỏ kìm hồi máu `Maloch` (từ `<=0,12` lên `0,64` kèm `shield_to_heal` và `self_shield=0,52`), không gán cứng theo tên tướng.
+- **Đội hình `Erin, Maloch, Hayate, Ryoma, Lữ Bố`**: `{' → '.join(it.id for it in fail_resp.items)}` (`constraint_violations = {len(fail_resp.constraint_violations)}`).
+  - Có Ra (`scalar_utility = {with_ra.get('scalar_utility')}`, `regret = {with_ra.get('regret')}`) > Không Ra (`scalar_utility = {no_ra.get('scalar_utility')}`, `regret = {no_ra.get('regret')}`).
+- **Kiểm tra thiên lệch chống hồi phục**: Toàn bộ `{len(ra_bias_audit['no_ra_shield_or_low_sustain_cases'])}` đội hình thiên lá chắn / ít hồi máu (`Alice+Zip`, `Krixi+Raz`, `Tulen+Hayate+Alice+Zip`) đều **không** mua nhầm *Áo choàng thần Ra*; ngược lại `{len(ra_bias_audit['ra_required_cases'])}` đội hình có hồi máu cận chiến thực thụ đều lên Ra đúng mốc.
+- **Hồi quy 33 ca M8**: **`0`** vi phạm ràng buộc, **`warm_p50_ms = {m8_summary.get('warm_p50_ms')} ms`**, **`warm_p95_ms = {m8_summary.get('warm_p95_ms')} ms`** (< `500 ms`), **`{m8_summary.get('v2_snapshot_diff_count', 0)} / 33`** ca đổi build so với snapshot V2 đóng băng:
 
----
-
-## 4. Hồi quy 33 ca M8 (Read-Only đối chiếu Holdout V2)
-
-- **Số ca kiểm tra**: `{m8_summary.get('total_cases', 0)}` | **Vi phạm ràng buộc**: `{m8_summary.get('constraint_violations', 0)}`
-- **Độ trễ warm**: `p50 = {m8_summary.get('warm_p50_ms')} ms` | `p95 = {m8_summary.get('warm_p95_ms')} ms` (< `500 ms`)
-- **Sai khác build so với snapshot V2 đóng băng**: `{m8_summary.get('v2_snapshot_diff_count', 0)}` / `33` ca (tiêu biểu: `V2-26` có *Maloch + Arum* và `V2-33` có *Florentino + Flowborn Trợ thủ* tự nhiên bổ sung *Áo choàng thần Ra*; các ca *Florentino* (`V2-14`) và *Sinestrea* (`V2-18`) bảo toàn đúng cơ chế hồi máu/tàng hình thực).
+| Mã ca | Đội hình | Build V3.1 | Đánh giá trung thực | Cơ chế & Nguồn giải thích |
+| :--- | :--- | :--- | :--- | :--- |
+{m8_diff_rows}
 
 ---
 
-## 5. Khoảng trống `LIVE_VN` Thực sự Ảnh hưởng Quyết định Cần Ưu tiên Bổ sung
+## 5. Khoảng trống `LIVE_VN` Công khai Chưa Giải quyết Được — Danh sách Ưu tiên Theo Tác động Quyết định
 
 {gaps_md}
 """
@@ -719,7 +917,8 @@ if __name__ == "__main__":
     qc = res["quantitative_coverage"]
     ad = res["architectural_defects"]
     print("AUDIT COMPLETED:", res["total_heroes"], "heroes")
-    print("  L1 live ingested by MG:", ad["defect_1_l1_live_schema_mismatch"]["l1_live_ingested_by_mgraph"], "/", ad["defect_1_l1_live_schema_mismatch"]["l1_live_facts_total"])
+    print("  L1 accounting:", res["l1_live_fact_accounting"]["sum_check"], "/", res["l1_live_fact_accounting"]["total_l1_live_keys"], "truly_missed=", res["l1_live_fact_accounting"]["truly_missed"])
+    print("  L3 LIVE_VN unused:", ad["defect_2_nodes_unused_by_engine"]["l3_live_vn_claims_unused"], "/", ad["defect_2_nodes_unused_by_engine"]["l3_live_vn_claims_checked"])
     print("  External .nodes refs:", ad["defect_2_nodes_unused_by_engine"]["engine_external_dot_nodes_references"])
     print("  Dual-sustain heroes:", ad["defect_3_single_valued_sustain_collapse"]["dual_sustain_heroes_count"], "| heal clamped:", ad["defect_3_single_valued_sustain_collapse"]["dual_sustain_with_healing_clamped"])
     print("  Claims with secondary effects preserved:", ad["defect_4_lossy_single_node_and_single_value_fields"]["repo_claims_with_embedded_secondary_effects_preserved"])

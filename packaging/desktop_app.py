@@ -275,10 +275,84 @@ def _draw_neutral_placeholder(
     return c
 
 
-def run_parity_export(bundle_root: Path, out_path: Path) -> int:
-    """Run Hybrid V2 via GuiController offline on fixed lineups and write parity JSON."""
+def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None = None) -> int:
+    """Run Hybrid V2/V3.1 via GuiController offline on fixed or holdout lineups and write parity JSON."""
+    import statistics
+    import time
+
+    from item_build.engine.knowledge import resolve_engine_data_path
+    from item_build.engine.service import AdviceRequest
+
     controller = GuiController(bundle_root)
-    results: list[dict[str, Any]] = []
+    v3_path = resolve_engine_data_path("hero_knowledge_v3.json")
+    v3_effects = sum(
+        len(sk.get("effects", []))
+        for h in controller.engine.mgraph._v3_heroes.values()
+        for sk in h.get("skills", [])
+    )
+
+    if cases_path is not None:
+        raw_cases = json.loads(cases_path.read_text(encoding="utf-8")).get("cases", [])
+        # Warm-up run outside timing
+        if raw_cases:
+            controller.submit(
+                ", ".join("Flowborn ADC" if h == "flowborn" else h for h in raw_cases[0]["enemies"]),
+                fast_draft=True,
+                explain=False,
+            )
+        results: list[dict[str, Any]] = []
+        lat_ms: list[float] = []
+        for idx, c in enumerate(raw_cases):
+            cid = str(c.get("case_id") or f"CASE-{idx + 1}")
+            enemies_norm = ["Flowborn ADC" if h == "flowborn" else h for h in c["enemies"]]
+            req = AdviceRequest(
+                enemies=enemies_norm,
+                fed_enemies=c.get("fed_enemies", []),
+                allies=c.get("allies", []),
+                game_phase=c.get("game_phase"),
+                match_state=c.get("match_state"),
+                current_gold=c.get("current_gold"),
+                owned_items=c.get("owned_items", []),
+                fast_draft=bool(c.get("fast_draft", True)),
+                explain=False,
+            )
+            t0 = time.perf_counter()
+            resp = controller.engine.advise(req)
+            dur = (time.perf_counter() - t0) * 1000.0
+            lat_ms.append(dur)
+            results.append(
+                {
+                    "case_id": cid,
+                    "patch_id": resp.patch_id,
+                    "ranker_used": resp.ranker_used,
+                    "enemies": [e["id"] for e in resp.enemies],
+                    "items": [{"slot": it.slot, "id": it.id, "dot": it.dot, "name": it.name} for it in resp.items],
+                    "spell": resp.spell,
+                    "enchantments": resp.enchantments.model_dump(),
+                    "runes": resp.runes.model_dump(),
+                    "tactic_fast_draft": resp.tactic_fast_draft,
+                    "tactic_word_count": len(resp.tactic_fast_draft.split()),
+                    "constraint_violations": resp.constraint_violations,
+                    "latency_ms": round(dur, 2),
+                }
+            )
+        sl = sorted(lat_ms)
+        payload = {
+            "frozen": bool(getattr(sys, "frozen", False)),
+            "bundle_root": str(bundle_root),
+            "v3_corpus_path": str(v3_path),
+            "v3_corpus_exists": v3_path.exists(),
+            "v3_corpus_hero_count": len(controller.engine.mgraph._v3_heroes),
+            "v3_corpus_effects_count": v3_effects,
+            "warm_p50_ms": round(statistics.median(sl), 2) if sl else 0.0,
+            "warm_p95_ms": round(sl[min(len(sl) - 1, int(0.95 * (len(sl) - 1)))], 2) if sl else 0.0,
+            "results": results,
+        }
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0
+
+    results = []
     for name, heroes in PARITY_TEST_LINEUPS:
         resp, err = controller.submit(", ".join(heroes), fast_draft=True, explain=False)
         if err or resp is None:
@@ -299,7 +373,20 @@ def run_parity_export(bundle_root: Path, out_path: Path) -> int:
             }
         )
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps({"results": results}, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path.write_text(
+        json.dumps(
+            {
+                "frozen": bool(getattr(sys, "frozen", False)),
+                "v3_corpus_path": str(v3_path),
+                "v3_corpus_hero_count": len(controller.engine.mgraph._v3_heroes),
+                "v3_corpus_effects_count": v3_effects,
+                "results": results,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     return 0
 
 
@@ -2002,13 +2089,14 @@ def launch_beta_desktop(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Thane Intelligence Engine — Desktop UI Release")
     parser.add_argument("--parity-out", type=Path, default=None, help="Run headless offline parity export to JSON")
+    parser.add_argument("--parity-cases", type=Path, default=None, help="Optional holdout JSON cases for parity export")
     parser.add_argument("--initial-query", type=str, default=None, help="Pre-populate and render query on startup")
     parser.add_argument("--capture-screenshot", nargs=2, metavar=("MODE", "OUT_PNG"), default=None, help=argparse.SUPPRESS)
     parser.add_argument("--window-size", type=str, default=None, help="Optional WxH window size for verification")
     args = parser.parse_args(argv)
     bundle_root = resolve_bundle_root()
     if args.parity_out is not None:
-        return run_parity_export(bundle_root, args.parity_out)
+        return run_parity_export(bundle_root, args.parity_out, cases_path=args.parity_cases)
     cap_mode = args.capture_screenshot[0] if args.capture_screenshot else None
     cap_out = Path(args.capture_screenshot[1]) if args.capture_screenshot else None
     return launch_beta_desktop(

@@ -2,13 +2,316 @@
   "audit_date": "2026-11-30",
   "patch_id": "vn-2026-11-26",
   "total_heroes": 130,
+  "l1_live_fact_accounting": {
+    "total_l1_live_keys": 258,
+    "distinct_l1_nodes_kept_in_profile": 253,
+    "validly_merged_same_hero_condition_key": 0,
+    "upgraded_by_higher_resolution_same_key": 0,
+    "excluded_non_mechanism_text_or_scalar": 5,
+    "truly_missed": 0,
+    "sum_check": 258,
+    "raw_l1_live_nodes_in_profiles": 258,
+    "excluded_details": [
+      {
+        "hero_id": "butterfly",
+        "prop": "tactics.cleanup",
+        "reason": "non_mechanism_value:str"
+      },
+      {
+        "hero_id": "fennik",
+        "prop": "tactics.objective",
+        "reason": "non_mechanism_value:str"
+      },
+      {
+        "hero_id": "hayate",
+        "prop": "tactics.entry",
+        "reason": "non_mechanism_value:str"
+      },
+      {
+        "hero_id": "kaine",
+        "prop": "tactics.ambush",
+        "reason": "non_mechanism_value:str"
+      },
+      {
+        "hero_id": "thane",
+        "prop": "tactics.peel",
+        "reason": "non_mechanism_value:str"
+      }
+    ],
+    "validly_merged_details_sample": [],
+    "upgraded_same_key_details": [],
+    "truly_missed_details": [],
+    "scientific_note": "Không lấy trực tiếp raw_l1_live_nodes / total_l1_live_keys làm độ bao phủ; phải cộng đủ 4 nhóm: đã giữ làm node riêng + hợp nhất hợp lệ cùng khóa + nâng cấp cùng khóa + loại có lý do (tactics text) + thực sự bỏ sót (=0)."
+  },
+  "garena_vn_reconciliation": {
+    "new_from_garena": 1,
+    "updated_vs_upstream": 8,
+    "matched_upstream": 121,
+    "upstream_fallback_only": 0,
+    "conflict_with_l3": 0,
+    "unverified_quant_only": 50,
+    "updated_vs_upstream_heroes": [
+      {
+        "hero_id": "florentino",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/florentino/",
+        "changed_critical_mechanisms": [
+          "pct_hp"
+        ],
+        "garena_tags": [
+          "armor_pen",
+          "defense_immune",
+          "hard_cc",
+          "heal",
+          "pct_hp",
+          "true_dmg"
+        ],
+        "upstream_tags": [
+          "armor_pen",
+          "defense_immune",
+          "hard_cc",
+          "heal",
+          "true_dmg"
+        ]
+      },
+      {
+        "hero_id": "flowborn",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/flowborn/",
+        "changed_critical_mechanisms": [
+          "pct_hp"
+        ],
+        "garena_tags": [
+          "hard_cc",
+          "heal",
+          "pct_hp"
+        ],
+        "upstream_tags": [
+          "hard_cc",
+          "heal"
+        ]
+      },
+      {
+        "hero_id": "flowborn-2",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/flowborn-2/",
+        "changed_critical_mechanisms": [
+          "pct_hp"
+        ],
+        "garena_tags": [
+          "hard_cc",
+          "heal",
+          "pct_hp"
+        ],
+        "upstream_tags": [
+          "hard_cc",
+          "heal"
+        ]
+      },
+      {
+        "hero_id": "liliana",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/liliana/",
+        "changed_critical_mechanisms": [
+          "pct_hp"
+        ],
+        "garena_tags": [
+          "hard_cc",
+          "pct_hp"
+        ],
+        "upstream_tags": [
+          "hard_cc"
+        ]
+      },
+      {
+        "hero_id": "ngo-khong",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/ngo-khong/",
+        "changed_critical_mechanisms": [
+          "defense_immune"
+        ],
+        "garena_tags": [
+          "defense_immune",
+          "hard_cc"
+        ],
+        "upstream_tags": [
+          "hard_cc"
+        ]
+      },
+      {
+        "hero_id": "richter",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/richter/",
+        "changed_critical_mechanisms": [
+          "pct_hp"
+        ],
+        "garena_tags": [
+          "defense_immune",
+          "hard_cc",
+          "pct_hp",
+          "true_dmg"
+        ],
+        "upstream_tags": [
+          "defense_immune",
+          "hard_cc",
+          "true_dmg"
+        ]
+      },
+      {
+        "hero_id": "superman",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/superman/",
+        "changed_critical_mechanisms": [],
+        "garena_tags": [
+          "hard_cc",
+          "pct_hp"
+        ],
+        "upstream_tags": [
+          "hard_cc",
+          "pct_hp"
+        ]
+      },
+      {
+        "hero_id": "tachi",
+        "url": "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/tachi/",
+        "changed_critical_mechanisms": [],
+        "garena_tags": [
+          "defense_immune",
+          "heal",
+          "pct_hp",
+          "shield",
+          "true_dmg"
+        ],
+        "upstream_tags": [
+          "defense_immune",
+          "heal",
+          "pct_hp",
+          "shield",
+          "true_dmg"
+        ]
+      }
+    ],
+    "conflict_with_l3_heroes": []
+  },
+  "ra_bias_audit": {
+    "ra_required_cases": [
+      {
+        "label": "failing_lineup_erin_maloch_hayate_ryoma_lubo",
+        "items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "ao-choang-than-ra",
+          "khien-thanh-quang",
+          "khien-huyen-thoai",
+          "giap-gaia"
+        ],
+        "has_ra": true,
+        "heavy_healer_ids": [
+          "lu-bo",
+          "maloch"
+        ],
+        "shield_hero_ids": [
+          "maloch"
+        ],
+        "ra_reachable_heal": 1.5
+      },
+      {
+        "label": "h17_dyadia_iggy_kilgroth_slimz_veres",
+        "items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "ao-choang-than-ra",
+          "giap-gaia",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "has_ra": true,
+        "heavy_healer_ids": [
+          "dyadia",
+          "kilgroth",
+          "veres"
+        ],
+        "shield_hero_ids": [],
+        "ra_reachable_heal": 1.76
+      },
+      {
+        "label": "dual_sustain_maloch_arum_v2_26",
+        "items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "ao-choang-than-ra",
+          "giap-gaia",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "has_ra": true,
+        "heavy_healer_ids": [
+          "arum",
+          "maloch"
+        ],
+        "shield_hero_ids": [
+          "laville",
+          "maloch"
+        ],
+        "ra_reachable_heal": 1.14
+      }
+    ],
+    "no_ra_shield_or_low_sustain_cases": [
+      {
+        "label": "shield_only_alice_zip",
+        "items": [
+          "dai-dia-ma-nhan",
+          "giay-kien-cuong",
+          "khien-that-truyen",
+          "khien-thanh-quang",
+          "giap-gaia",
+          "phu-chu-truong-sinh"
+        ],
+        "has_ra": false,
+        "heavy_healer_ids": [],
+        "shield_hero_ids": [
+          "alice",
+          "zip"
+        ],
+        "shield_pressure": 1.8
+      },
+      {
+        "label": "low_heal_burst_krixi_raz",
+        "items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "khien-thanh-quang",
+          "huan-chuong-troy",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "has_ra": false,
+        "heavy_healer_ids": [],
+        "shield_hero_ids": [
+          "lumburr"
+        ],
+        "shield_pressure": 0.8
+      },
+      {
+        "label": "shield_plus_single_minor_tulen_hayate_alice_zip",
+        "items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "khien-thanh-quang",
+          "huan-chuong-troy",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "has_ra": false,
+        "heavy_healer_ids": [],
+        "shield_hero_ids": [
+          "alice",
+          "zip"
+        ],
+        "shield_pressure": 1.8
+      }
+    ]
+  },
   "before_vs_after_v3": {
     "baseline_v2_commit": "92f237ee93887fd1dcde782831f11f35b2bf7d3c",
     "metrics": [
       {
-        "metric": "L1 live LIVE_VN facts ingested by MechanismKnowledgeGraph",
-        "before_v2": "0 / 258 (0.0%)",
-        "after_v3": "229 / 258 (88.8%)"
+        "metric": "L1 live mechanism facts accounted cleanly (distinct + merged/upgraded + excluded_reason + missed)",
+        "before_v2": "0 ingested / 258 (L1 _unwrap bug)",
+        "after_v3": "253 distinct + 0 merged/upgraded + 5 excluded_tactics + 0 missed (= 258/258)"
       },
       {
         "metric": "Engine active .nodes references synthesizing profiles",
@@ -26,9 +329,9 @@
         "after_v3": 0
       },
       {
-        "metric": "Structured full-kit V3 corpus (130 heroes with >=4 skills & effects)",
+        "metric": "Structured full-kit V3.1 corpus (130 official Garena VN pages + 22 VN patches + L3 + Dataset D)",
         "before_v2": "0 (hero_knowledge_v3.json absent)",
-        "after_v3": "130/130 heroes, 538 skills, 1291 effects (189 LIVE_VN, 32 SUPERSEDED isolated)"
+        "after_v3": "130/130 heroes, 538 skills, 2017 condition-aware effects (243 LIVE_VN, 1156 official_undated, 32 SUPERSEDED isolated)"
       },
       {
         "metric": "Multi-form heroes with >1 form separated in V3 corpus",
@@ -41,14 +344,16 @@
     "defect_1_l1_live_schema_mismatch": {
       "location": "src/item_build/engine/mechanism_graph.py (_unwrap_live_fact)",
       "status": "FIXED",
-      "l1_live_facts_total": 258,
-      "l1_live_ingested_by_mgraph": 229,
-      "l1_live_ingestion_rate": 0.8876
+      "l1_live_keys_total": 258,
+      "truly_missed": 0,
+      "accounted_total": 258
     },
     "defect_2_nodes_unused_by_engine": {
       "location": "src/item_build/engine/mechanism_graph.py (get_hero_profile direct node synthesis)",
       "status": "FIXED",
-      "engine_external_dot_nodes_references": 1
+      "engine_external_dot_nodes_references": 1,
+      "l3_live_vn_claims_checked": 255,
+      "l3_live_vn_claims_unused": 0
     },
     "defect_3_single_valued_sustain_collapse": {
       "location": "src/item_build/engine/mechanism_graph.py (heal_mechanisms + shield_mechanisms split)",
@@ -57,7 +362,7 @@
       "dual_sustain_with_healing_clamped": 0
     },
     "defect_4_lossy_single_node_and_single_value_fields": {
-      "location": "src/item_build/engine/mechanism_graph.py & threat.py (independent multi-node checks)",
+      "location": "src/item_build/engine/mechanism_graph.py & scripts/build_knowledge_v3.py",
       "status": "FIXED",
       "repo_claims_with_embedded_secondary_effects_preserved": 84
     }
@@ -73,6 +378,8 @@
     "heroes_with_any_live_vn_skill": 85,
     "heroes_with_zero_live_vn_skill": 45,
     "heroes_with_base_stats_known_in_v3": 104,
+    "garena_live_fetched_ok": 130,
+    "vn_patch_changes_indexed": 261,
     "upstream_heroes_available": 130,
     "upstream_skills_collected": 516,
     "l3_non_roster_skill_claims_total": 970,
@@ -91,7 +398,7 @@
       },
       "2_collected_unverified": {
         "l3_unknown_claims": 682,
-        "v3_non_live_effects": 1102,
+        "v3_non_live_effects": 1774,
         "heroes_with_zero_live_vn_claims": 45
       },
       "3_outdated_superseded": {
@@ -103,8 +410,10 @@
         "cross_layer_contradictions_heroes": 0
       },
       "5_verified_unused_by_engine": {
-        "l1_live_vn_claims_skipped_by_ingest_bug": 29,
-        "l3_live_vn_claims_unused": 0
+        "l1_live_mechanism_dicts_truly_missed": 0,
+        "l3_live_vn_claims_checked": 255,
+        "l3_live_vn_claims_unused": 0,
+        "l3_live_vn_unused_details": []
       },
       "6_verified_used_correctly": {
         "heroes_with_live_vn_nodes_synthesized_into_profile": 85,
@@ -208,14 +517,14 @@
       "magic_damage_share": 0.1886,
       "fixed_true_pressure": 1.1,
       "hp_true_pressure": 0.0,
-      "real_heal_pressure": 1.82,
-      "ra_reachable_heal": 1.42,
-      "ra_applicability": 0.7802,
+      "real_heal_pressure": 2.02,
+      "ra_reachable_heal": 1.5,
+      "ra_applicability": 0.7426,
       "heavy_healer_ids": [
         "lu-bo",
         "maloch"
       ],
-      "shield_pressure": 0.52,
+      "shield_pressure": 0.78,
       "shield_hero_ids": [
         "maloch"
       ],
@@ -233,12 +542,12 @@
         ],
         "pareto_optimal": true,
         "regret": 0.04737,
-        "scalar_utility": 0.70102,
+        "scalar_utility": 0.69867,
         "v2_axes": {
           "midgame_same_budget_survival": 0.5574,
           "lategame_survival": 0.7028,
           "carry_peel": 0.8832,
-          "mechanism_counter_effectiveness": 0.94,
+          "mechanism_counter_effectiveness": 0.9325,
           "combat_sustain": 0.6487,
           "uncertainty_robustness": 0.1342
         },
@@ -256,7 +565,7 @@
           "phu-chu-truong-sinh"
         ],
         "pareto_optimal": true,
-        "regret": 0.08107,
+        "regret": 0.07957,
         "scalar_utility": 0.66737,
         "v2_axes": {
           "midgame_same_budget_survival": 0.5243,
@@ -283,9 +592,9 @@
   "m8_regression_summary": {
     "total_cases": 33,
     "constraint_violations": 0,
-    "warm_p50_ms": 387.06,
-    "warm_p95_ms": 470.28,
-    "v2_snapshot_diff_count": 12,
+    "warm_p50_ms": 367.59,
+    "warm_p95_ms": 438.44,
+    "v2_snapshot_diff_count": 14,
     "v2_snapshot_diffs": [
       {
         "case_id": "V2-02",
@@ -311,44 +620,34 @@
           "khien-thanh-quang",
           "giap-gaia",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "astrid"
+        ],
+        "shield_hero_ids": [
+          "lumburr"
+        ],
+        "assessment": "mechanism_rebalanced_swap",
+        "mechanism_and_source_explanation": "Đổi ['khien-huyen-thoai'] -> ['khien-that-truyen'] dựa trên tách biệt hồi máu/lá chắn & tốc đánh (healers=['astrid'], shields=['lumburr'], rules=['A1-physical-pressure', 'A3-fixed-or-ad-true-damage', 'B1-real-healing-and-ra', 'B2-shield-not-heal', 'C2-cleansable-cc-chain', 'D3-untargetable-frames', 'F1-attack-speed-scope'])."
       },
       {
-        "case_id": "V2-03",
+        "case_id": "V2-05",
         "enemies": [
-          "zuka",
-          "rourke",
-          "violet",
-          "ignis",
-          "ormarr"
+          "roxie",
+          "keera",
+          "darcy",
+          "valhein",
+          "gildur"
         ],
         "v2_items": [
           "dai-dia-mo-troi",
           "giay-kien-cuong",
+          "huan-chuong-troy",
           "khien-thanh-quang",
-          "giap-gaia",
-          "phu-chu-truong-sinh",
-          "khien-huyen-thoai"
-        ],
-        "v3_items": [
-          "dai-dia-mo-troi",
-          "giay-kien-cuong",
-          "khien-thanh-quang",
-          "giap-gaia",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
-      },
-      {
-        "case_id": "V2-04",
-        "enemies": [
-          "skud",
-          "paine",
-          "veera",
-          "erin",
-          "alice"
         ],
-        "v2_items": [
+        "v3_items": [
           "dai-dia-mo-troi",
           "giay-kien-cuong",
           "huan-chuong-troy",
@@ -356,14 +655,13 @@
           "khien-that-truyen",
           "phu-chu-truong-sinh"
         ],
-        "v3_items": [
-          "dai-dia-mo-troi",
-          "giay-kien-cuong",
-          "huan-chuong-troy",
-          "khien-thanh-quang",
-          "khien-huyen-thoai",
-          "phu-chu-truong-sinh"
-        ]
+        "heavy_healer_ids": [],
+        "shield_hero_ids": [
+          "gildur",
+          "roxie"
+        ],
+        "assessment": "mechanism_rebalanced_swap",
+        "mechanism_and_source_explanation": "Đổi ['khien-huyen-thoai'] -> ['khien-that-truyen'] dựa trên tách biệt hồi máu/lá chắn & tốc đánh (healers=[], shields=['gildur', 'roxie'], rules=['A1-physical-pressure', 'A2-magic-pressure', 'B2-shield-not-heal', 'C2-cleansable-cc-chain', 'D3-untargetable-frames', 'E1-troy-for-magic-burst', 'F1-attack-speed-scope'])."
       },
       {
         "case_id": "V2-08",
@@ -387,9 +685,53 @@
           "giay-kien-cuong",
           "khien-thanh-quang",
           "giap-gaia",
-          "phu-chu-truong-sinh",
-          "khien-huyen-thoai"
-        ]
+          "khien-that-truyen",
+          "phu-chu-truong-sinh"
+        ],
+        "heavy_healer_ids": [
+          "annette",
+          "bijan"
+        ],
+        "shield_hero_ids": [],
+        "assessment": "mechanism_rebalanced_swap",
+        "mechanism_and_source_explanation": "Đổi ['khien-huyen-thoai'] -> ['khien-that-truyen'] dựa trên tách biệt hồi máu/lá chắn & tốc đánh (healers=['annette', 'bijan'], shields=[], rules=['A1-physical-pressure', 'A2-magic-pressure', 'A3-fixed-or-ad-true-damage', 'B1-real-healing-and-ra', 'C2-cleansable-cc-chain', 'D2-camouflage-not-stealth-ambush', 'D3-untargetable-frames', 'E2-gaia-for-poke-sustained', 'F1-attack-speed-scope'])."
+      },
+      {
+        "case_id": "V2-09",
+        "enemies": [
+          "ybneth",
+          "billow",
+          "flowborn-2",
+          "yorn",
+          "alice"
+        ],
+        "v2_items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "khien-thanh-quang",
+          "giap-gaia",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "v3_items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "ao-choang-than-ra",
+          "giap-gaia",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "heavy_healer_ids": [
+          "billow",
+          "flowborn-2",
+          "ybneth"
+        ],
+        "shield_hero_ids": [
+          "alice",
+          "ybneth"
+        ],
+        "assessment": "improvement_dual_sustain_or_team_heal_recovered",
+        "mechanism_and_source_explanation": "Phục hồi hồi máu thật (['billow', 'flowborn-2', 'ybneth']) không còn bị kìm bởi lá chắn/prior, kích hoạt Áo choàng thần Ra (ra_reachable=1.505)."
       },
       {
         "case_id": "V2-10",
@@ -411,11 +753,20 @@
         "v3_items": [
           "dai-dia-mo-troi",
           "giay-kien-cuong",
-          "khien-huyen-thoai",
+          "ao-choang-than-ra",
           "khien-thanh-quang",
-          "giap-gaia",
+          "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "ignis",
+          "maloch"
+        ],
+        "shield_hero_ids": [
+          "maloch"
+        ],
+        "assessment": "improvement_dual_sustain_or_team_heal_recovered",
+        "mechanism_and_source_explanation": "Phục hồi hồi máu thật (['ignis', 'maloch']) không còn bị kìm bởi lá chắn/prior, kích hoạt Áo choàng thần Ra (ra_reachable=0.735)."
       },
       {
         "case_id": "V2-13",
@@ -441,7 +792,15 @@
           "huan-chuong-troy",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "florentino"
+        ],
+        "shield_hero_ids": [
+          "toro"
+        ],
+        "assessment": "tradeoff_needs_review",
+        "mechanism_and_source_explanation": "V3 giữ 1 nguồn hồi máu chính (['florentino']) và ưu tiên chống sốc/áp lực phép-AD khác; cần theo dõi thêm ngưỡng ép Ra đơn mục tiêu."
       },
       {
         "case_id": "V2-14",
@@ -467,7 +826,17 @@
           "khien-thanh-quang",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "florentino",
+          "trieu-van"
+        ],
+        "shield_hero_ids": [
+          "lumburr",
+          "natalya"
+        ],
+        "assessment": "mechanism_rebalanced_swap",
+        "mechanism_and_source_explanation": "Đổi ['huan-chuong-troy'] -> ['khien-thanh-quang'] dựa trên tách biệt hồi máu/lá chắn & tốc đánh (healers=['florentino', 'trieu-van'], shields=['lumburr', 'natalya'], rules=['A1-physical-pressure', 'A4-hp-scaled-true-damage', 'B1-real-healing-and-ra', 'B2-shield-not-heal', 'C2-cleansable-cc-chain', 'D3-untargetable-frames', 'F1-attack-speed-scope'])."
       },
       {
         "case_id": "V2-19",
@@ -493,7 +862,17 @@
           "giap-gaia",
           "khien-that-truyen",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "xeniel"
+        ],
+        "shield_hero_ids": [
+          "aya",
+          "dirak",
+          "xeniel"
+        ],
+        "assessment": "mechanism_rebalanced_swap",
+        "mechanism_and_source_explanation": "Đổi ['khien-huyen-thoai'] -> ['khien-that-truyen'] dựa trên tách biệt hồi máu/lá chắn & tốc đánh (healers=['xeniel'], shields=['aya', 'dirak', 'xeniel'], rules=['A1-physical-pressure', 'A2-magic-pressure', 'B1-real-healing-and-ra', 'B2-shield-not-heal', 'C2-cleansable-cc-chain', 'D3-untargetable-frames', 'E2-gaia-for-poke-sustained', 'F1-attack-speed-scope'])."
       },
       {
         "case_id": "V2-23",
@@ -519,7 +898,16 @@
           "huan-chuong-troy",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "astrid"
+        ],
+        "shield_hero_ids": [
+          "celica",
+          "natalya"
+        ],
+        "assessment": "mechanism_rebalanced_swap",
+        "mechanism_and_source_explanation": "Đổi ['khien-that-truyen'] -> ['khien-huyen-thoai'] dựa trên tách biệt hồi máu/lá chắn & tốc đánh (healers=['astrid'], shields=['celica', 'natalya'], rules=['A1-physical-pressure', 'A2-magic-pressure', 'A3-fixed-or-ad-true-damage', 'B1-real-healing-and-ra', 'B2-shield-not-heal', 'C2-cleansable-cc-chain', 'D1-true-stealth-ambush', 'D2-camouflage-not-stealth-ambush', 'E1-troy-for-magic-burst', 'F1-attack-speed-scope'])."
       },
       {
         "case_id": "V2-25",
@@ -545,7 +933,13 @@
           "giap-gaia",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [],
+        "shield_hero_ids": [
+          "dieu-thuyen"
+        ],
+        "assessment": "neutral_slot_order_adjustment",
+        "mechanism_and_source_explanation": "Cùng bộ 6 trang bị; V3 điều chỉnh thứ tự lên đồ giữa trận dựa trên vector cơ chế đa nhãn (healers=[], shields=['dieu-thuyen'])."
       },
       {
         "case_id": "V2-26",
@@ -571,7 +965,82 @@
           "giap-gaia",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "arum",
+          "maloch"
+        ],
+        "shield_hero_ids": [
+          "laville",
+          "maloch"
+        ],
+        "assessment": "improvement_dual_sustain_or_team_heal_recovered",
+        "mechanism_and_source_explanation": "Phục hồi hồi máu thật (['arum', 'maloch']) không còn bị kìm bởi lá chắn/prior, kích hoạt Áo choàng thần Ra (ra_reachable=1.14)."
+      },
+      {
+        "case_id": "V2-29",
+        "enemies": [
+          "tamyn",
+          "butterfly",
+          "bolt-baron",
+          "teeri",
+          "omega"
+        ],
+        "v2_items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "khien-thanh-quang",
+          "giap-gaia",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "v3_items": [
+          "dai-dia-mo-troi",
+          "giay-kien-cuong",
+          "ao-choang-than-ra",
+          "giap-gaia",
+          "khien-huyen-thoai",
+          "phu-chu-truong-sinh"
+        ],
+        "heavy_healer_ids": [
+          "bolt-baron",
+          "tamyn"
+        ],
+        "shield_hero_ids": [
+          "bolt-baron",
+          "omega"
+        ],
+        "assessment": "improvement_dual_sustain_or_team_heal_recovered",
+        "mechanism_and_source_explanation": "Phục hồi hồi máu thật (['bolt-baron', 'tamyn']) không còn bị kìm bởi lá chắn/prior, kích hoạt Áo choàng thần Ra (ra_reachable=1.14)."
+      },
+      {
+        "case_id": "V2-32",
+        "enemies": [
+          "dyadia",
+          "ngo-khong"
+        ],
+        "v2_items": [
+          "dai-dia-ma-nhan",
+          "giay-kien-cuong",
+          "khien-thanh-quang",
+          "ao-choang-than-ra",
+          "giap-gaia",
+          "phu-chu-truong-sinh"
+        ],
+        "v3_items": [
+          "dai-dia-ma-nhan",
+          "giay-kien-cuong",
+          "giap-gaia",
+          "khien-that-truyen",
+          "khien-thanh-quang",
+          "phu-chu-truong-sinh"
+        ],
+        "heavy_healer_ids": [
+          "dyadia"
+        ],
+        "shield_hero_ids": [],
+        "assessment": "tradeoff_needs_review",
+        "mechanism_and_source_explanation": "V3 giữ 1 nguồn hồi máu chính (['dyadia']) và ưu tiên chống sốc/áp lực phép-AD khác; cần theo dõi thêm ngưỡng ép Ra đơn mục tiêu."
       },
       {
         "case_id": "V2-33",
@@ -595,7 +1064,14 @@
           "giap-gaia",
           "khien-huyen-thoai",
           "phu-chu-truong-sinh"
-        ]
+        ],
+        "heavy_healer_ids": [
+          "florentino",
+          "flowborn-2"
+        ],
+        "shield_hero_ids": [],
+        "assessment": "improvement_dual_sustain_or_team_heal_recovered",
+        "mechanism_and_source_explanation": "Phục hồi hồi máu thật (['florentino', 'flowborn-2']) không còn bị kìm bởi lá chắn/prior, kích hoạt Áo choàng thần Ra (ra_reachable=0.685)."
       }
     ]
   },
@@ -607,8 +1083,8 @@
     },
     {
       "priority": "P1",
-      "target": "Trạng thái %HP / chuẩn mục tiêu trên kỹ năng còn UNKNOWN ở L3 (Hayate, Florentino, Maloch, Marja, Yorn)",
-      "impact_on_decision": "Phân biệt chuẩn cố định/AD với chuẩn %HP để cân đối bể HP thực vs miễn thương/hộ mệnh."
+      "target": "Xác minh client %HP & hồi phục trên các tướng Garena VN vừa phát hiện sai khác upstream (Florentino, Flowborn, Flowborn-2, Liliana, Ngộ Không, Richter)",
+      "impact_on_decision": "Phân biệt chuẩn/sát thương %HP và trạng thái miễn thương để tối ưu bể máu thực vs hộ mệnh."
     },
     {
       "priority": "P2",
@@ -617,8 +1093,8 @@
     },
     {
       "priority": "P2",
-      "target": "Xác minh LIVE_VN lượng sát thương/hồi chiêu 45 tướng chưa có bất kỳ claim LIVE_VN nào (đặc biệt xạ thủ/pháp sư meta như Erin, Stuart, Dolia, Yue, Bonnie)",
-      "impact_on_decision": "Nâng độ tin cậy luật symbolic A2/B1/C2 từ community_or_unverified/inference lên LIVE_VN."
+      "target": "Xác minh LIVE_VN lượng sát thương/hồi chiêu 45-50 tướng chưa có claim LIVE_VN (đặc biệt xạ thủ/pháp sư meta như Erin, Stuart, Dolia, Yue, Bonnie)",
+      "impact_on_decision": "Nâng độ tin cậy luật symbolic A2/B1/C2 từ official_undated/community lên LIVE_VN."
     }
   ],
   "dual_sustain_heroes": [
@@ -626,7 +1102,7 @@
       "hero_id": "airi",
       "name": "Airi",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "lifesteal"
       ],
@@ -634,7 +1110,7 @@
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.7,
       "base_threat_healing": 0.3,
       "base_threat_shielding": 0.21,
       "healing_clamped_to_0_12": false
@@ -643,15 +1119,15 @@
       "hero_id": "annette",
       "name": "Annette",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "team_heal"
       ],
-      "heal_intensity": 0.6,
+      "heal_intensity": 0.88,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.42,
       "base_threat_healing": 0.0,
       "base_threat_shielding": 0.0,
       "healing_clamped_to_0_12": false
@@ -664,11 +1140,11 @@
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.36,
+      "heal_intensity": 0.32,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.42,
       "base_threat_healing": 0.21,
       "base_threat_shielding": 0.0,
       "healing_clamped_to_0_12": false
@@ -677,15 +1153,15 @@
       "hero_id": "arduin",
       "name": "Arduin",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.36,
+      "heal_intensity": 0.9,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.7,
       "base_threat_healing": 0.51,
       "base_threat_shielding": 0.21,
       "healing_clamped_to_0_12": false
@@ -694,15 +1170,15 @@
       "hero_id": "arthur",
       "name": "Arthur",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.22,
+      "heal_intensity": 0.68,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.64,
       "base_threat_healing": 0.465,
       "base_threat_shielding": 0.51,
       "healing_clamped_to_0_12": false
@@ -716,11 +1192,11 @@
         "lifesteal",
         "self_heal"
       ],
-      "heal_intensity": 0.5,
+      "heal_intensity": 0.46,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.42,
       "base_threat_healing": 0.3,
       "base_threat_shielding": 0.0,
       "healing_clamped_to_0_12": false
@@ -729,15 +1205,15 @@
       "hero_id": "biron",
       "name": "Biron",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.5,
+      "heal_intensity": 0.82,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.52,
+      "shield_intensity": 0.7,
       "base_threat_healing": 0.21,
       "base_threat_shielding": 0.21,
       "healing_clamped_to_0_12": false
@@ -746,15 +1222,15 @@
       "hero_id": "bolt-baron",
       "name": "Bolt Baron",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.36,
+      "heal_intensity": 0.6,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.62,
+      "shield_intensity": 0.78,
       "base_threat_healing": 0.465,
       "base_threat_shielding": 0.765,
       "healing_clamped_to_0_12": false
@@ -767,11 +1243,11 @@
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.36,
+      "heal_intensity": 0.54,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.42,
       "base_threat_healing": 0.51,
       "base_threat_shielding": 0.0,
       "healing_clamped_to_0_12": false
@@ -780,16 +1256,16 @@
       "hero_id": "maloch",
       "name": "Maloch",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "self_heal",
         "shield_to_heal"
       ],
-      "heal_intensity": 0.64,
+      "heal_intensity": 0.6,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.52,
+      "shield_intensity": 0.78,
       "base_threat_healing": 0.255,
       "base_threat_shielding": 0.465,
       "healing_clamped_to_0_12": false
@@ -802,11 +1278,11 @@
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.5,
+      "heal_intensity": 0.4,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.64,
       "base_threat_healing": 0.0,
       "base_threat_shielding": 0.51,
       "healing_clamped_to_0_12": false
@@ -823,7 +1299,7 @@
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.56,
       "base_threat_healing": 0.555,
       "base_threat_shielding": 0.21,
       "healing_clamped_to_0_12": false
@@ -836,11 +1312,11 @@
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.22,
+      "heal_intensity": 0.32,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.48,
+      "shield_intensity": 0.56,
       "base_threat_healing": 0.0,
       "base_threat_shielding": 0.21,
       "healing_clamped_to_0_12": false
@@ -853,12 +1329,11 @@
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.36,
+      "heal_intensity": 0.68,
       "shield_mechanisms": [
-        "mana_shield",
         "team_shield"
       ],
-      "shield_intensity": 0.72,
+      "shield_intensity": 0.8,
       "base_threat_healing": 0.21,
       "base_threat_shielding": 0.21,
       "healing_clamped_to_0_12": false
@@ -869,15 +1344,16 @@
       "sustain_type": "mixed",
       "sustain_tier": "heavy",
       "heal_mechanisms": [
+        "self_heal",
         "team_heal"
       ],
-      "heal_intensity": 0.6,
+      "heal_intensity": 0.58,
       "shield_mechanisms": [
         "ally_shield",
         "self_shield",
         "team_shield"
       ],
-      "shield_intensity": 0.86,
+      "shield_intensity": 1.0,
       "base_threat_healing": 0.255,
       "base_threat_shielding": 1.0,
       "healing_clamped_to_0_12": false
@@ -886,15 +1362,15 @@
       "hero_id": "ybneth",
       "name": "Y’bneth",
       "sustain_type": "mixed",
-      "sustain_tier": "moderate",
+      "sustain_tier": "heavy",
       "heal_mechanisms": [
         "self_heal"
       ],
-      "heal_intensity": 0.5,
+      "heal_intensity": 0.9,
       "shield_mechanisms": [
         "self_shield"
       ],
-      "shield_intensity": 0.62,
+      "shield_intensity": 0.78,
       "base_threat_healing": 0.765,
       "base_threat_shielding": 1.0,
       "healing_clamped_to_0_12": false
@@ -1105,7 +1581,7 @@
       "hero_id": "airi",
       "name": "Airi",
       "l1_live_facts": 1,
-      "l1_live_ingested_by_mgraph": 1,
+      "l1_live_ingested_by_mgraph": 2,
       "l2_live_facts": 1,
       "l3_skill_claims_total": 5,
       "live_vn_claims": 1,
@@ -1855,7 +2331,7 @@
       "hero_id": "astrid",
       "name": "Astrid",
       "l1_live_facts": 9,
-      "l1_live_ingested_by_mgraph": 9,
+      "l1_live_ingested_by_mgraph": 10,
       "l2_live_facts": 9,
       "l3_skill_claims_total": 13,
       "live_vn_claims": 9,
@@ -2381,7 +2857,7 @@
       "hero_id": "biron",
       "name": "Biron",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 7,
       "live_vn_claims": 3,
@@ -2683,7 +3159,7 @@
       "hero_id": "butterfly",
       "name": "Butterfly",
       "l1_live_facts": 5,
-      "l1_live_ingested_by_mgraph": 3,
+      "l1_live_ingested_by_mgraph": 4,
       "l2_live_facts": 5,
       "l3_skill_claims_total": 10,
       "live_vn_claims": 4,
@@ -2833,7 +3309,7 @@
       "hero_id": "celica",
       "name": "Celica",
       "l1_live_facts": 4,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 4,
       "l2_live_facts": 4,
       "l3_skill_claims_total": 9,
       "live_vn_claims": 4,
@@ -3208,7 +3684,7 @@
       "hero_id": "dextra",
       "name": "Dextra",
       "l1_live_facts": 4,
-      "l1_live_ingested_by_mgraph": 3,
+      "l1_live_ingested_by_mgraph": 4,
       "l2_live_facts": 4,
       "l3_skill_claims_total": 8,
       "live_vn_claims": 4,
@@ -3358,7 +3834,7 @@
       "hero_id": "dirak",
       "name": "Dirak",
       "l1_live_facts": 5,
-      "l1_live_ingested_by_mgraph": 3,
+      "l1_live_ingested_by_mgraph": 5,
       "l2_live_facts": 6,
       "l3_skill_claims_total": 11,
       "live_vn_claims": 6,
@@ -3508,7 +3984,7 @@
       "hero_id": "dyadia",
       "name": "Dyadia",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 8,
       "live_vn_claims": 3,
@@ -3583,7 +4059,7 @@
       "hero_id": "edras",
       "name": "Edras",
       "l1_live_facts": 7,
-      "l1_live_ingested_by_mgraph": 5,
+      "l1_live_ingested_by_mgraph": 7,
       "l2_live_facts": 7,
       "l3_skill_claims_total": 15,
       "live_vn_claims": 7,
@@ -3884,7 +4360,7 @@
       "hero_id": "erin",
       "name": "Erin",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 7,
       "live_vn_claims": 3,
@@ -4034,7 +4510,7 @@
       "hero_id": "evita",
       "name": "Evita",
       "l1_live_facts": 13,
-      "l1_live_ingested_by_mgraph": 11,
+      "l1_live_ingested_by_mgraph": 13,
       "l2_live_facts": 13,
       "l3_skill_claims_total": 17,
       "live_vn_claims": 13,
@@ -4108,7 +4584,7 @@
       "hero_id": "fennik",
       "name": "Fennik",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 1,
+      "l1_live_ingested_by_mgraph": 2,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 9,
       "live_vn_claims": 2,
@@ -4333,7 +4809,7 @@
       "hero_id": "flowborn-2",
       "name": "Flowborn",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 9,
       "live_vn_claims": 3,
@@ -4408,7 +4884,7 @@
       "hero_id": "gildur",
       "name": "Gildur",
       "l1_live_facts": 4,
-      "l1_live_ingested_by_mgraph": 3,
+      "l1_live_ingested_by_mgraph": 4,
       "l2_live_facts": 4,
       "l3_skill_claims_total": 8,
       "live_vn_claims": 4,
@@ -5380,7 +5856,7 @@
       "hero_id": "keera",
       "name": "Keera",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 7,
       "live_vn_claims": 3,
@@ -6206,7 +6682,7 @@
       "hero_id": "lumburr",
       "name": "Lumburr",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 7,
       "live_vn_claims": 3,
@@ -7406,7 +7882,7 @@
       "hero_id": "preyta",
       "name": "Preyta",
       "l1_live_facts": 10,
-      "l1_live_ingested_by_mgraph": 7,
+      "l1_live_ingested_by_mgraph": 10,
       "l2_live_facts": 10,
       "l3_skill_claims_total": 16,
       "live_vn_claims": 10,
@@ -7706,7 +8182,7 @@
       "hero_id": "richter",
       "name": "Richter",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 13,
       "live_vn_claims": 3,
@@ -8758,7 +9234,7 @@
       "hero_id": "teemee",
       "name": "TeeMee",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 7,
       "live_vn_claims": 3,
@@ -9433,7 +9909,7 @@
       "hero_id": "valhein",
       "name": "Valhein",
       "l1_live_facts": 3,
-      "l1_live_ingested_by_mgraph": 2,
+      "l1_live_ingested_by_mgraph": 3,
       "l2_live_facts": 3,
       "l3_skill_claims_total": 7,
       "live_vn_claims": 3,
@@ -9658,7 +10134,7 @@
       "hero_id": "violet",
       "name": "Violet",
       "l1_live_facts": 6,
-      "l1_live_ingested_by_mgraph": 6,
+      "l1_live_ingested_by_mgraph": 7,
       "l2_live_facts": 6,
       "l3_skill_claims_total": 13,
       "live_vn_claims": 6,
@@ -9733,7 +10209,7 @@
       "hero_id": "volkath",
       "name": "Volkath",
       "l1_live_facts": 4,
-      "l1_live_ingested_by_mgraph": 3,
+      "l1_live_ingested_by_mgraph": 4,
       "l2_live_facts": 4,
       "l3_skill_claims_total": 8,
       "live_vn_claims": 4,
@@ -10335,7 +10811,7 @@
       "hero_id": "yorn",
       "name": "Yorn",
       "l1_live_facts": 4,
-      "l1_live_ingested_by_mgraph": 3,
+      "l1_live_ingested_by_mgraph": 4,
       "l2_live_facts": 4,
       "l3_skill_claims_total": 8,
       "live_vn_claims": 4,

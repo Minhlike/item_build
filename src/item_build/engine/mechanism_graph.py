@@ -67,13 +67,14 @@ _CAMOUFLAGE_HEROES = {"elsu", "krizzix"}
 _TRUE_STEALTH_HEROES = {"kaine", "ngo-khong", "quillen", "sinestrea"}
 
 _RX_HEAL_NOISE = re.compile(
-    r"giảm hồi máu|giảm khả năng hồi|hạn chế hồi máu|trọng thương|heal_reduction|"
+    r"\bthu\s+hồi\b|giảm hồi máu|giảm khả năng hồi|hạn chế hồi máu|trọng thương|heal_reduction|"
     r"hồi phục[^.;,]{0,30}(?:bị\s*giảm|giảm\s*đi|cấm|không\s*thể)|"
     r"hồi\s*(?:phục\s*|lại\s*)?(?:[\d.,/%+\s]{0,20})?(?:năng lượng|ma lực|nội năng|nộ|chiêu|phút|giây|tầng|thời gian|khí lực|điểm|linh lực)",
     re.I,
 )
 _RX_HEAL_PURE = re.compile(
-    r"hồi\s+(?:lại\s+)?(?:[\d.,/%+()\s]{1,35})?máu|hồi máu|hồi phục|hồi lượng máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b",
+    r"(?<!thu\s)\bhồi\s+(?:lại\s+)?(?:[\d.,/%+()\s]{1,30}|(?:1|một)\s+ph[ầấ]n\s+(?:sát\s*thương\s*gây\s*ra\s*thành\s*)?|lượng\s+)?máu\b|"
+    r"hồi máu|hồi phục|hồi lượng máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b",
     re.I,
 )
 _RX_LIFESTEAL = re.compile(r"hút máu|lifesteal", re.I)
@@ -98,6 +99,87 @@ _RX_OUT_OF_COMBAT_REGEN = re.compile(
     r"ẩn thân.*tàng hình|trong trạng thái tàng hình",
     re.I,
 )
+_RX_SUSTAINED_COMBAT_HEAL = re.compile(
+    r"mỗi\s*đòn\s*đánh|mỗi\s*lần[^.;]{0,45}trúng|mỗi\s*(?:\d+(?:[.,]\d+)?\s*)?giây|"
+    r"nhặt\s*hoa|mỗi\s*(?:dấu\s*ấn|tướng|linh\s*thú|kẻ\s*địch|mục\s*tiêu|nhịp|tầng)|"
+    r"đủ\s*(?:số\s*lần|\d+|bốn)\s*(?:đánh\s*trúng|dấu|điểm)|bốn\s*dấu\s*từ\s*chiêu|"
+    r"giao\s*tranh\s*liên\s*tục[^.;]{0,40}hồi|nổ\s*vùng[^.;]{0,30}tự\s*hồi|"
+    r"hạ\s*tướng|hồi[^.;]{0,40}liên\s*tục|hiệu\s*lực\s*hồi\s*gấp|cộng\s*dồn|"
+    r"đạt\s*đủ\s*\d+\s*điểm.*hồi|hồi\s*lại[^.;]{0,45}sát\s*thương\s*gây\s*ra\s*thành\s*máu|"
+    r"lượng\s*hút\s*máu.*tăng|trị\s*liệu.*tăng|mỗi\s*khi\s*(?:trúng|dùng|kích\s*hoạt)|"
+    r"(?:\d+|một\s*nửa|nửa|vài)\s*(?:%?\s*máu\s*(?:tối\s*đa|đã\s*mất))",
+    re.I,
+)
+_RX_NON_STACKING_HEAL_CAP = re.compile(
+    r"không\s*khiến\s*máu\s*hồi\s*nhiều\s*hơn|không\s*cộng\s*thêm\s*hồi|không\s*cộng\s*dồn\s*hồi",
+    re.I,
+)
+
+
+def _scope_bucket_mg(target_scope: str) -> str:
+    t = (target_scope or "unknown").lower()
+    if "allies" in t or "team" in t:
+        return "team_allies"
+    if "ally" in t:
+        return "ally"
+    if "self" in t:
+        return "self"
+    if "objective" in t:
+        return "objectives"
+    return "enemies"
+
+
+def _infer_trigger_kind_mg(text: str, raw_prop: str = "") -> str:
+    raw_low = (raw_prop or "").lower()
+    t_low = (text or "").lower()
+    if "empowered" in raw_low or "cường hóa:" in t_low or "cường hóa đòn" in t_low:
+        return "empowered"
+    if _RX_OUT_OF_COMBAT_REGEN.search(t_low):
+        return "out_of_combat"
+    if re.search(r"mỗi\s*(?:\d+(?:[.,]\d+)?\s*)?giây|trong\s+\d+(?:[.,]\d+)?\s*giây.*hồi", t_low):
+        return "periodic"
+    if re.search(r"hạ\s*gục|hạ\s*tướng|tham\s*gia\s*hạ", t_low):
+        return "on_kill_assist"
+    if re.search(
+        r"mỗi\s*lần[^.;]{0,50}trúng|mỗi\s*đòn\s*đánh[^.;]{0,50}(?:hồi|tạo)|"
+        r"đòn\s*đánh[^.;]{0,35}trúng[^.;]{0,35}(?:hồi|tạo)|nhặt\s*hoa|"
+        r"mỗi\s*(?:tướng|mục\s*tiêu|kẻ\s*địch)\s*trúng|cú\s*đâm\s*trúng|"
+        r"trúng\s*tướng\s*địch.*hồi|chém\s*trúng.*hồi",
+        t_low,
+    ):
+        return "on_hit"
+    if re.search(
+        r"kích\s*hoạt|bật\s*chiêu|khi\s*sử\s*dụng|khi\s*tung|"
+        r"cường\s*hóa\s*bản\s*thân[^.;]{0,70}hồi",
+        t_low,
+    ):
+        return "on_cast"
+    return "base"
+
+
+def _compute_condition_key_mg(
+    raw_prop: str,
+    trigger_kind: str,
+    timing: MechanismTiming | None = None,
+    formula: dict[str, Any] | None = None,
+) -> str:
+    if raw_prop:
+        parts = raw_prop.split(".")
+        tail = re.sub(r"[^a-z0-9_-]", "", parts[-1].lower()) if len(parts) >= 2 else ""
+        if tail and tail not in {
+            "heal", "shield", "damage", "physical", "magic", "true", "stun",
+            "slow", "hard_cc", "soft_cc", "passive", "skill-1", "skill-2", "skill-3",
+        }:
+            return tail
+    if trigger_kind != "base":
+        return trigger_kind
+    if timing and timing.interval_s is not None:
+        return f"periodic_{timing.interval_s}s"
+    if formula and isinstance(formula, dict) and formula.get("terms"):
+        bases = "_".join(sorted({str(t.get("basis", "")) for t in formula["terms"] if isinstance(t, dict)}))
+        if bases:
+            return f"formula_{bases}"[:40]
+    return "base"
 
 
 @dataclass(frozen=True)
@@ -134,6 +216,10 @@ class MechanismNode:
     form_id: str = "base"
     effect_kind: str = "special"
     subtype: str = "special"
+    condition_key: str = "base"
+    trigger_kind: str = "base"
+    has_formula: bool = False
+    raw_prop: str = ""
 
 
 @dataclass(frozen=True)
@@ -338,7 +424,12 @@ class MechanismKnowledgeGraph:
             unknowns.append("cooldown_s")
 
         out: list[MechanismNode] = []
-        seen_sub: set[tuple[str, str]] = set()
+        seen_sub: set[tuple[str, str, str, str]] = set()
+        trig_kind = _infer_trigger_kind_mg(detail, prop)
+        formula_obj = val.get("formula") if isinstance(val.get("formula"), dict) else None
+        has_form = formula_obj is not None
+        cond_key = _compute_condition_key_mg(prop, trig_kind, timing, formula_obj)
+        sb = _scope_bucket_mg(scope)
 
         def _push(
             eff_kind: str,
@@ -351,7 +442,7 @@ class MechanismKnowledgeGraph:
             n_conceal: ConcealmentType = "none",
             n_sustain: SustainType = "none",
         ) -> None:
-            key = (eff_kind, subtype)
+            key = (eff_kind, subtype, cond_key, sb)
             if key in seen_sub:
                 return
             seen_sub.add(key)
@@ -359,7 +450,7 @@ class MechanismKnowledgeGraph:
                 MechanismNode(
                     hero_id=hero_id,
                     skill_id=skill_id,
-                    mechanism_id=f"{hero_id}:{form_id}:{skill_id}:{eff_kind}:{subtype}",
+                    mechanism_id=f"{hero_id}:{form_id}:{skill_id}:{eff_kind}:{subtype}:{cond_key}",
                     damage_type=n_dtype,
                     damage_basis=n_basis,
                     trigger=str(val.get("trigger") or "unknown"),
@@ -379,6 +470,10 @@ class MechanismKnowledgeGraph:
                     form_id=form_id,
                     effect_kind=eff_kind,
                     subtype=subtype,
+                    condition_key=cond_key,
+                    trigger_kind=trig_kind,
+                    has_formula=has_form,
+                    raw_prop=prop,
                 )
             )
 
@@ -460,8 +555,15 @@ class MechanismKnowledgeGraph:
             )
         return out
 
-    def _merge_node(self, dedup_map: dict[tuple[str, str, str, str], MechanismNode], node: MechanismNode) -> None:
-        key = (node.form_id, node.skill_id, node.effect_kind, node.subtype)
+    def _merge_node(self, dedup_map: dict[tuple[str, str, str, str, str, str], MechanismNode], node: MechanismNode) -> None:
+        key = (
+            node.form_id,
+            node.skill_id,
+            node.effect_kind,
+            node.subtype,
+            node.condition_key or "base",
+            _scope_bucket_mg(node.target_scope),
+        )
         if key not in dedup_map:
             dedup_map[key] = node
             return
@@ -469,12 +571,12 @@ class MechanismKnowledgeGraph:
         if _layer_rank(node.evidence_layer) > _layer_rank(cur.evidence_layer):
             dedup_map[key] = node
         elif _layer_rank(node.evidence_layer) == _layer_rank(cur.evidence_layer):
-            # Upgrade unknown basis if incoming resolves it cleanly
-            if cur.damage_basis == "unknown" and node.damage_basis != "unknown":
+            # Upgrade unknown basis or missing formula if incoming resolves it cleanly
+            if (cur.damage_basis == "unknown" and node.damage_basis != "unknown") or (not cur.has_formula and node.has_formula):
                 dedup_map[key] = node
 
     def _ingest_v3_corpus_nodes(
-        self, hero_id: str, dedup_map: dict[tuple[str, str, str, str], MechanismNode]
+        self, hero_id: str, dedup_map: dict[tuple[str, str, str, str, str, str], MechanismNode]
     ) -> bool:
         v3_hero = self._v3_heroes.get(hero_id)
         if not v3_hero:
@@ -515,10 +617,14 @@ class MechanismKnowledgeGraph:
                     interval_s=float(t_raw["interval_s"]) if isinstance(t_raw.get("interval_s"), (int, float)) else None,
                 )
                 srcs = list(eff.get("sources", []))
+                c_key = str(eff.get("condition_key") or "base")
+                t_kind = str(eff.get("trigger_kind") or "base")
+                has_f = isinstance(eff.get("formula"), dict)
+                raw_p = str(eff.get("raw_prop") or "")
                 node = MechanismNode(
                     hero_id=hero_id,
                     skill_id=s_id,
-                    mechanism_id=str(eff.get("effect_id") or f"{hero_id}:{f_id}:{s_id}:{e_kind}:{sub}"),
+                    mechanism_id=str(eff.get("effect_id") or f"{hero_id}:{f_id}:{s_id}:{e_kind}:{sub}:{c_key}"),
                     damage_type=dtype,  # type: ignore[arg-type]
                     damage_basis=basis,  # type: ignore[arg-type]
                     trigger=str(eff.get("trigger") or "unknown"),
@@ -538,6 +644,10 @@ class MechanismKnowledgeGraph:
                     form_id=f_id,
                     effect_kind=e_kind,
                     subtype=sub,
+                    condition_key=c_key,
+                    trigger_kind=t_kind,
+                    has_formula=has_f,
+                    raw_prop=raw_p,
                 )
                 self._merge_node(dedup_map, node)
         return True
@@ -550,7 +660,7 @@ class MechanismKnowledgeGraph:
         prior = self._priors.get(hero_id, {})
         escalated_layers: list[str] = ["L1"]
 
-        dedup_nodes: dict[tuple[str, str, str, str], MechanismNode] = {}
+        dedup_nodes: dict[tuple[str, str, str, str, str, str], MechanismNode] = {}
         counterplay_hint = ""
 
         def _ingest_pack(pack: dict[str, Any], tier_label: str) -> None:
@@ -711,48 +821,86 @@ class MechanismKnowledgeGraph:
         heal_mechanisms = tuple(sorted({n.subtype if n.effect_kind == "heal" else n.sustain_type for n in heal_nodes}))
         shield_mechanisms = tuple(sorted({n.subtype if n.effect_kind == "shield" else n.sustain_type for n in shield_nodes}))
 
-        # Compute real active heal intensity directly from skill nodes (separating heavy/team/shield_to_heal vs passive out-of-combat/ult-only minor sustain)
+        # Compute real active heal intensity strictly from skill/mechanism nodes (prior NEVER overrides nodes)
         heal_intensity = 0.0
+        extra_unknowns: list[str] = list(l1.get("unknown", []))
         if heal_nodes:
             heal_skills = {(n.form_id, n.skill_id) for n in heal_nodes}
+            # Group distinct trigger semantics per skill so cast+on_hit (Lu Bu S3) and base+empowered (Biron S1) add independently without counting L1/L3 aliases twice
+            heal_triggers = {(n.form_id, n.skill_id, n.trigger_kind) for n in heal_nodes}
             all_lifesteal_only = all(n.subtype == "lifesteal" for n in heal_nodes)
-            out_of_combat_only = all(_RX_OUT_OF_COMBAT_REGEN.search(n.detail) for n in heal_nodes)
+            out_of_combat_only = all(_RX_OUT_OF_COMBAT_REGEN.search(n.detail) or n.trigger_kind == "out_of_combat" for n in heal_nodes)
+            stealth_window_only = (
+                len(heal_skills) == 1
+                and not any(m in {"team_heal", "ally_heal", "shield_to_heal"} for m in heal_mechanisms)
+                and any(re.search(r"tàng hình[^.;]{0,65}hồi\s*máu|trong\s*trạng\s*thái\s*tàng\s*hình", n.detail, re.I) for n in heal_nodes)
+            )
+            on_kill_only = all(n.trigger_kind == "on_kill_assist" for n in heal_nodes)
             has_team_heal = any(m in {"team_heal", "ally_heal"} for m in heal_mechanisms)
             has_shield_conv = "shield_to_heal" in heal_mechanisms
             has_non_ult_active = any(n.skill_id in {"passive", "skill-1", "skill-2"} for n in heal_nodes)
+            has_multi_target_cap = any(_RX_NON_STACKING_HEAL_CAP.search(n.detail) for n in heal_nodes)
+            has_sustained_trigger = (not has_multi_target_cap) and any(
+                n.trigger_kind in {"on_hit", "periodic"} or _RX_SUSTAINED_COMBAT_HEAL.search(n.detail)
+                for n in heal_nodes
+            )
+            has_quant_evidence = any(
+                n.has_formula or n.timing.interval_s is not None or n.timing.duration_s is not None
+                or bool(re.search(r"%\s*máu", n.detail, re.I))
+                for n in heal_nodes
+            )
+            if not any(n.has_formula and n.evidence_layer == "LIVE_VN" for n in heal_nodes):
+                if "heal_quantitative_unverified" not in extra_unknowns:
+                    extra_unknowns.append("heal_quantitative_unverified")
 
             if all_lifesteal_only:
-                raw_hi = 0.18 if len(heal_skills) == 1 else 0.34
+                raw_hi = 0.18 if len(heal_skills) == 1 else 0.32
             elif out_of_combat_only:
                 raw_hi = 0.14
+            elif stealth_window_only:
+                raw_hi = 0.28
+            elif on_kill_only:
+                raw_hi = 0.24
             else:
-                raw_hi = 0.22 + 0.14 * min(len(heal_skills), 3)
+                # Active combat heal intensity weighted by distinct skill/trigger mechanisms, team scope, repeatability, and quantitative basis
+                effective_mechs = sum(0.5 if n_tk == "on_kill_assist" else 1.0 for (_, _, n_tk) in heal_triggers)
+                raw_hi = 0.18 + 0.14 * min(effective_mechs, 3.0)
                 if has_team_heal:
-                    raw_hi += 0.24
+                    raw_hi += 0.26
                 if has_shield_conv:
                     raw_hi += 0.14
-                # Single skill-3 self_heal (e.g., Ryoma ult, Zephys S2, Ormarr ult) is lighter unless prior marks heavy sustain (Lu Bu, Taara, Yan, Dextra)
-                if len(heal_skills) == 1 and not has_team_heal and not has_non_ult_active:
-                    raw_hi = min(raw_hi, 0.30)
-                # Respect prior quantitative magnitude ONLY when hero actually has heal nodes and prior confirms heavy/minor heal tier
-                if prior.get("sustain_type") in {"self_heal", "ally_heal", "team_heal"}:
-                    if prior.get("sustain_tier") == "heavy":
-                        raw_hi = max(raw_hi, 0.78)
-                    elif prior.get("sustain_tier") == "moderate":
-                        raw_hi = max(raw_hi, 0.50)
-                elif prior.get("sustain_type") == "minor_heal" and prior.get("sustain_tier") in {"minor", "none"} and len(heal_skills) == 1:
-                    raw_hi = min(raw_hi, 0.22)
+                if has_sustained_trigger:
+                    raw_hi += 0.22
+                if has_quant_evidence:
+                    raw_hi += 0.08
+                # Single skill-3 ult heal without separate cast+on_hit loop, or explicitly capped multi-target ult heal (e.g. Ryoma S3, Ormarr S3) stays <= 0.34
+                non_base_triggers = {tk for _, _, tk in heal_triggers if tk != "base"}
+                if len(heal_skills) == 1 and not has_team_heal and not has_non_ult_active and (has_multi_target_cap or len(non_base_triggers) < 2):
+                    raw_hi = min(raw_hi, 0.34)
             heal_intensity = round(_clamp01(raw_hi), 4)
+        elif prior.get("sustain_type") in {"self_heal", "ally_heal", "team_heal", "minor_heal"}:
+            # Explicit heuristic fallback ONLY when zero heal skill nodes exist
+            tier_map = {"none": 0.0, "minor": 0.20, "moderate": 0.45, "heavy": 0.72}
+            heal_intensity = tier_map.get(str(prior.get("sustain_tier", "minor")), 0.20)
+            prior_fallbacks.append("heal_intensity_prior_heuristic")
 
         shield_intensity = 0.0
         if shield_nodes:
-            sh_skills = {(n.form_id, n.skill_id) for n in shield_nodes}
+            sh_mechs = {
+                (n.form_id, n.skill_id, "base" if n.raw_prop.endswith(".shield") else n.condition_key)
+                for n in shield_nodes
+            }
             has_team_sh = any(m in {"team_shield", "ally_shield"} for m in shield_mechanisms)
-            raw_si = 0.34 + 0.14 * min(len(sh_skills), 2) + (0.24 if has_team_sh else 0.0)
-            if prior.get("sustain_type") in {"self_shield", "ally_shield", "team_shield", "mana_shield"}:
-                sh_map = {"none": 0.0, "minor": 0.26, "moderate": 0.52, "heavy": 0.80}
-                raw_si = max(raw_si, sh_map.get(str(prior.get("sustain_tier", "moderate")), 0.45))
+            has_sh_quant = any(
+                n.has_formula or n.timing.duration_s is not None or bool(re.search(r"%\s*máu", n.detail, re.I))
+                for n in shield_nodes
+            )
+            raw_si = 0.28 + 0.14 * min(len(sh_mechs), 3) + (0.24 if has_team_sh else 0.0) + (0.08 if has_sh_quant else 0.0)
             shield_intensity = round(_clamp01(raw_si), 4)
+        elif prior.get("sustain_type") in {"self_shield", "ally_shield", "team_shield", "mana_shield"}:
+            sh_map = {"none": 0.0, "minor": 0.26, "moderate": 0.50, "heavy": 0.76}
+            shield_intensity = sh_map.get(str(prior.get("sustain_tier", "moderate")), 0.45)
+            prior_fallbacks.append("shield_intensity_prior_heuristic")
 
         # Backwards-compatible scalar sustain_type / sustain_tier (NEVER drops heal when shield is present!)
         if heal_mechanisms and shield_mechanisms:
@@ -833,7 +981,7 @@ class MechanismKnowledgeGraph:
             power_phase=power_phase,
             counterplay_hint=counterplay_hint,
             escalated_layers=tuple(escalated_layers),
-            unknown_fields=tuple(l1.get("unknown", [])),
+            unknown_fields=tuple(extra_unknowns),
             evidence_layer=top_layer,
             confidence=avg_conf,
             is_magic_carry=is_magic_carry,

@@ -8,7 +8,11 @@ import time
 from pathlib import Path
 
 from item_build.engine.knowledge import KnowledgeAdapter
-from item_build.engine.mechanism_graph import MechanismKnowledgeGraph
+from item_build.engine.mechanism_graph import (
+    MechanismKnowledgeGraph,
+    MechanismNode,
+    _scope_bucket_mg,
+)
 from item_build.engine.service import AdviceRequest, ThaneEngine
 from item_build.engine.threat import encode_hero_threat
 
@@ -196,7 +200,10 @@ def test_zero_double_counting_across_layers():
     mg = MechanismKnowledgeGraph(KnowledgeAdapter(ROOT))
     for hid in sorted(mg._v3_heroes):
         prof = mg.get_hero_profile(hid)
-        keys = [(n.form_id, n.skill_id, n.effect_kind, n.subtype) for n in prof.nodes]
+        keys = [
+            (n.form_id, n.skill_id, n.effect_kind, n.subtype, n.condition_key or "base", _scope_bucket_mg(n.target_scope))
+            for n in prof.nodes
+        ]
         assert len(keys) == len(set(keys)), f"Duplicate mechanism nodes detected on {hid}"
 
 
@@ -247,3 +254,102 @@ def test_failing_lineup_trace_ra_comparison_and_latency():
     sorted_ms = sorted(lat_ms)
     p95 = sorted_ms[min(len(sorted_ms) - 1, int(0.95 * (len(sorted_ms) - 1)))]
     assert p95 < 500.0, f"Warm p95 too high: median={statistics.median(lat_ms):.1f}ms, p95={p95:.1f}ms"
+
+
+def test_distinct_condition_effects_not_collapsed():
+    mg = MechanismKnowledgeGraph(KnowledgeAdapter(ROOT))
+
+    # 1. Synthetic two-condition same-skill test: cast heal + on-hit heal must BOTH survive _merge_node
+    dedup: dict[tuple[str, str, str, str, str, str], MechanismNode] = {}
+    n_cast = MechanismNode(
+        hero_id="synthetic-lubo",
+        skill_id="skill-3",
+        mechanism_id="synthetic-lubo:base:skill-3:heal:self_heal:on_cast",
+        target_scope="self",
+        effect_kind="heal",
+        subtype="self_heal",
+        condition_key="on_cast",
+        trigger_kind="on_cast",
+        evidence_layer="official_undated_or_unresolved",
+        confidence=0.85,
+        detail="Khi kích hoạt hồi phần máu đã mất",
+    )
+    n_hit = MechanismNode(
+        hero_id="synthetic-lubo",
+        skill_id="skill-3",
+        mechanism_id="synthetic-lubo:base:skill-3:heal:self_heal:on_hit",
+        target_scope="self",
+        effect_kind="heal",
+        subtype="self_heal",
+        condition_key="on_hit",
+        trigger_kind="on_hit",
+        evidence_layer="official_undated_or_unresolved",
+        confidence=0.85,
+        detail="Mỗi lần đánh trúng giúp hồi máu",
+    )
+    mg._merge_node(dedup, n_cast)
+    mg._merge_node(dedup, n_hit)
+    assert len(dedup) == 2
+
+    # 2. Real heroes: Lu Bo S3 keeps cast + on-hit heals; Biron S1 keeps base + empowered heals
+    lubo_s3_heals = [n for n in mg.get_hero_profile("lu-bo").nodes if n.skill_id == "skill-3" and n.effect_kind == "heal"]
+    lubo_trig = {n.trigger_kind for n in lubo_s3_heals}
+    assert {"on_cast", "on_hit"}.issubset(lubo_trig), f"Lu Bo S3 lost condition-distinct heals: {lubo_trig}"
+
+    biron_s1_heals = [n for n in mg.get_hero_profile("biron").nodes if n.skill_id == "skill-1" and n.effect_kind == "heal"]
+    assert any(n.condition_key == "empowered" for n in biron_s1_heals) and len(biron_s1_heals) >= 2
+
+
+def test_sustain_intensity_zero_prior_override():
+    mg_clean = MechanismKnowledgeGraph(KnowledgeAdapter(ROOT))
+    mg_poison = MechanismKnowledgeGraph(KnowledgeAdapter(ROOT))
+    mg_poison._priors = copy.deepcopy(mg_poison._priors)
+    for hid in ("maloch", "lu-bo", "florentino", "lauriel", "allain", "alice"):
+        mg_poison._priors[hid]["sustain_type"] = "none"
+        mg_poison._priors[hid]["sustain_tier"] = "none"
+    mg_poison._profile_cache.clear()
+
+    for hid in ("maloch", "lu-bo", "florentino", "lauriel", "allain", "alice"):
+        pc = mg_clean.get_hero_profile(hid)
+        pp = mg_poison.get_hero_profile(hid)
+        assert pc.heal_intensity == pp.heal_intensity, f"{hid} heal_intensity shifted by prior!"
+        assert pc.shield_intensity == pp.shield_intensity, f"{hid} shield_intensity shifted by prior!"
+        assert "heal_intensity_prior_heuristic" not in pc.prior_fallback_fields
+        assert "shield_intensity_prior_heuristic" not in pc.prior_fallback_fields
+
+
+def test_anti_heal_balanced_ra_and_no_ra_lineups():
+    eng = ThaneEngine(ROOT)
+    # Teams with heavy melee/combat healing must take Ao choang than Ra
+    for heal_team in (
+        ["erin", "maloch", "hayate", "ryoma", "lu-bo"],
+        ["dyadia", "iggy", "kilgroth", "slimz", "veres"],
+        ["maloch", "zill", "aleister", "laville", "arum"],
+    ):
+        resp = eng.advise(AdviceRequest(enemies=heal_team, fast_draft=True))
+        assert "ao-choang-than-ra" in [it.id for it in resp.items], f"Missing Ra on heavy heal team {heal_team}: {[it.id for it in resp.items]}"
+
+    # Shield-only or low-sustain burst teams must NOT over-buy Ao choang than Ra
+    for no_heal_team in (
+        ["alice", "zip", "ryoma", "quillen", "violet"],
+        ["krixi", "raz", "violet", "nakroth", "lumburr"],
+        ["elsu", "yue", "nakroth", "arthur", "lumburr"],
+        ["tulen", "hayate", "violet", "alice", "zip"],
+    ):
+        resp = eng.advise(AdviceRequest(enemies=no_heal_team, fast_draft=True))
+        assert "ao-choang-than-ra" not in [it.id for it in resp.items], f"False Ra anti-heal bias on {no_heal_team}: {[it.id for it in resp.items]}"
+
+
+def test_audit_l1_258_accounting_and_zero_unused_l3_live():
+    audit_path = ROOT / "reports" / "knowledge-audit-130-heroes.json"
+    audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    acc = audit["l1_live_fact_accounting"]
+    assert acc["total_l1_live_keys"] == 258
+    assert acc["sum_check"] == 258
+    assert acc["truly_missed"] == 0
+    assert acc["excluded_non_mechanism_text_or_scalar"] == 5
+
+    sec5 = audit["quantitative_coverage"]["six_status_breakdown_summary"]["5_verified_unused_by_engine"]
+    assert sec5["l1_live_mechanism_dicts_truly_missed"] == 0
+    assert sec5["l3_live_vn_claims_checked"] > 200
+    assert sec5["l3_live_vn_claims_unused"] == 0

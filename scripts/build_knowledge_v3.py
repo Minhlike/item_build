@@ -14,8 +14,10 @@ and preserves full original Vietnamese skill descriptions alongside multi-effect
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -26,11 +28,14 @@ from item_build.engine.knowledge import LAYER_CONFIDENCE_WEIGHT, KnowledgeAdapte
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM_HEROES_PATH = ROOT / ".local" / "upstream" / "data" / "heroes.json"
 GARENA_EDRAS_CACHE_PATH = ROOT / ".local" / "upstream" / "data" / "garena_edras_raw.json"
+GARENA_ROSTER_CACHE_PATH = ROOT / ".local" / "upstream" / "data" / "garena_vn_live_cache.json"
+PATCHES_DIR = ROOT / "patches"
 DATASET_D_PATH = ROOT / "evaluations" / "dataset_d" / "vn_client_observations_m4_2.jsonl"
 EVIDENCE_PATH = ROOT / "sources" / "evidence.json"
 MG_V2_PATH = ROOT / "src" / "item_build" / "engine" / "data" / "hero_mechanisms_v2.json"
 OUT_V3_PATH = ROOT / "src" / "item_build" / "engine" / "data" / "hero_knowledge_v3.json"
 
+GARENA_ROSTER_INDEX_URL = "https://lienquan.garena.vn/hoc-vien/tuong-skin/"
 EDRAS_GARENA_URL = "https://lienquan.garena.vn/hoc-vien/tuong-skin/d/11596/"
 
 # Negative guards prevent false positives like "giảm hồi máu" -> heal or "áp chế sức mạnh" -> suppression
@@ -40,7 +45,8 @@ RX_ANTI_HEAL = re.compile(
     re.I,
 )
 RX_HEAL_PURE = re.compile(
-    r"hồi\s+(?:lại\s+)?(?:[\d.,/%+()\s]{1,35})?máu|hồi máu|hồi phục|hồi lượng máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b",
+    r"(?<!thu\s)\bhồi\s+(?:lại\s+)?(?:[\d.,/%+()\s]{1,30}|(?:1|một)\s+ph[ầấ]n\s+(?:sát\s*thương\s*gây\s*ra\s*thành\s*)?|lượng\s+)?máu\b|"
+    r"hồi máu|hồi phục|hồi lượng máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b",
     re.I,
 )
 RX_LIFESTEAL = re.compile(r"hút máu|lifesteal", re.I)
@@ -156,6 +162,134 @@ FORM_DEFINITIONS: dict[str, list[dict[str, str]]] = {
 EMPOWERED_STANCE_HEROES = ("charlotte", "darcy", "bolt-baron", "omen", "preyta", "stuart", "yan", "yue", "zill", "aoi", "tachi")
 
 
+def _parse_garena_skill_blocks(raw_html: str) -> list[dict[str, str]]:
+    blocks = re.split(r'(?=<div[^>]*id="heroSkill-\d+")', raw_html)
+    skills: list[dict[str, str]] = []
+    for b in blocks[1:6]:
+        end = b.find('<div class="st-hero-skin')
+        sub = b[:end] if end != -1 else b[:6000]
+        legal_idx = sub.find("CÔNG TY CỔ PHẦN")
+        if legal_idx != -1:
+            sub = sub[:legal_idx]
+        name_m = re.search(r"<h3[^>]*>(.*?)</h3>", sub, re.S)
+        name = html.unescape(re.sub(r"<[^>]+>", " ", name_m.group(1))).strip() if name_m else "Kỹ năng"
+        clean = html.unescape(re.sub(r"<[^>]+>", " ", sub))
+        clean = re.sub(r"\s+", " ", clean).strip()
+        if clean:
+            skills.append({"name": re.sub(r"\s+", " ", name), "description": clean})
+    return skills[:4]
+
+
+def _fetch_one_garena_hero(client: httpx.Client, hid: str, url: str) -> tuple[str, dict[str, Any]]:
+    try:
+        r = client.get(url, timeout=12.0, follow_redirects=True)
+        r.raise_for_status()
+        skills = _parse_garena_skill_blocks(r.text)
+        return hid, {
+            "hero_id": hid,
+            "url": url,
+            "http_status": r.status_code,
+            "skills": skills,
+        }
+    except Exception as exc:
+        return hid, {
+            "hero_id": hid,
+            "url": url,
+            "http_status": 0,
+            "error": str(exc)[:120],
+            "skills": [],
+        }
+
+
+def _fetch_or_load_garena_roster(hero_ids: list[str], *, refresh: bool = False) -> dict[str, Any]:
+    """Fetch or load all 130 official Garena VN hero pages (undated -> official_undated_or_unresolved)."""
+    if GARENA_ROSTER_CACHE_PATH.exists() and not refresh:
+        try:
+            cached = json.loads(GARENA_ROSTER_CACHE_PATH.read_text(encoding="utf-8"))
+            if isinstance(cached.get("heroes"), dict) and len(cached["heroes"]) >= 120:
+                return cached
+        except Exception:
+            pass
+
+    heroes_out: dict[str, Any] = {}
+    url_by_hid: dict[str, str] = {}
+    index_status = 0
+    try:
+        with httpx.Client(headers={"User-Agent": "item-build-v3-auditor/1.0"}) as client:
+            idx_resp = client.get(GARENA_ROSTER_INDEX_URL, timeout=15.0, follow_redirects=True)
+            index_status = idx_resp.status_code
+            idx_resp.raise_for_status()
+            slugs = set(re.findall(r"/hoc-vien/tuong-skin/d/([a-zA-Z0-9_-]+)/?", idx_resp.text))
+            for hid in hero_ids:
+                g_slug = "11596" if hid == "edras" else hid
+                if g_slug in slugs or hid == "edras":
+                    url_by_hid[hid] = f"https://lienquan.garena.vn/hoc-vien/tuong-skin/d/{g_slug}/"
+                else:
+                    url_by_hid[hid] = f"https://lienquan.garena.vn/hoc-vien/tuong-skin/d/{hid}/"
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                futures = [pool.submit(_fetch_one_garena_hero, client, hid, url) for hid, url in url_by_hid.items()]
+                for fut in as_completed(futures):
+                    hid, rec = fut.result()
+                    heroes_out[hid] = rec
+    except Exception as exc:
+        # Preserve any cached data cleanly if blocked/offline
+        if GARENA_ROSTER_CACHE_PATH.exists():
+            try:
+                return json.loads(GARENA_ROSTER_CACHE_PATH.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+        return {"index_status": index_status, "error": str(exc)[:160], "heroes": {}}
+
+    # Keep dedicated edras cache synchronized
+    if heroes_out.get("edras", {}).get("skills"):
+        GARENA_EDRAS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        GARENA_EDRAS_CACHE_PATH.write_text(
+            json.dumps({"url": EDRAS_GARENA_URL, "skills": heroes_out["edras"]["skills"]}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    payload = {
+        "index_url": GARENA_ROSTER_INDEX_URL,
+        "index_status": index_status,
+        "heroes_fetched_ok": sum(1 for v in heroes_out.values() if v.get("skills")),
+        "heroes": dict(sorted(heroes_out.items())),
+    }
+    GARENA_ROSTER_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    GARENA_ROSTER_CACHE_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return payload
+
+
+def _load_vn_patch_history() -> dict[str, list[dict[str, Any]]]:
+    """Index all dated VN official patch notes from patches/*.json per hero."""
+    by_hero: dict[str, list[dict[str, Any]]] = {}
+    if not PATCHES_DIR.exists():
+        return by_hero
+    for pfile in sorted(PATCHES_DIR.glob("*.json")):
+        try:
+            pdata = json.loads(pfile.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        pid = str(pdata.get("id") or pfile.stem)
+        eff_from = str(pdata.get("effective_from") or "")
+        p_status = str(pdata.get("status") or "UNKNOWN")
+        for ch in pdata.get("changes", []):
+            ent = str(ch.get("entity") or "")
+            if not ent.startswith("heroes/"):
+                continue
+            hid = ent.split("/", 1)[1]
+            by_hero.setdefault(hid, []).append(
+                {
+                    "patch_id": pid,
+                    "effective_from": eff_from,
+                    "property": str(ch.get("property") or ""),
+                    "classification": str(ch.get("classification") or ""),
+                    "status": p_status,
+                }
+            )
+    return by_hero
+
+
 def _fetch_or_load_edras_garena(refresh: bool = False) -> dict[str, Any] | None:
     if GARENA_EDRAS_CACHE_PATH.exists() and not refresh:
         try:
@@ -165,20 +299,7 @@ def _fetch_or_load_edras_garena(refresh: bool = False) -> dict[str, Any] | None:
     try:
         r = httpx.get(EDRAS_GARENA_URL, timeout=12.0, follow_redirects=True)
         r.raise_for_status()
-        blocks = re.split(r'(?=<div[^>]*id="heroSkill-\d+")', r.text)
-        skills: list[dict[str, str]] = []
-        for b in blocks[1:5]:
-            end = b.find('<div class="st-hero-skin')
-            sub = b[:end] if end != -1 else b[:6000]
-            # Strip trailing cookie/legal/script boilerplate if present
-            legal_idx = sub.find("CÔNG TY CỔ PHẦN")
-            if legal_idx != -1:
-                sub = sub[:legal_idx]
-            name_m = re.search(r"<h3[^>]*>(.*?)</h3>", sub, re.S)
-            name = re.sub(r"<[^>]+>", " ", name_m.group(1)).strip() if name_m else "Kỹ năng"
-            clean = re.sub(r"<[^>]+>", " ", sub)
-            clean = re.sub(r"\s+", " ", clean).strip()
-            skills.append({"name": name, "description": clean})
+        skills = _parse_garena_skill_blocks(r.text)
         payload = {"url": EDRAS_GARENA_URL, "skills": skills}
         GARENA_EDRAS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         GARENA_EDRAS_CACHE_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -211,6 +332,73 @@ def _form_for_repo_prop(hero_id: str, prop: str) -> tuple[str, str]:
     return "base", parts[0]
 
 
+def _scope_bucket(target_scope: str) -> str:
+    t = (target_scope or "unknown").lower()
+    if "allies" in t or "team" in t:
+        return "team_allies"
+    if "ally" in t:
+        return "ally"
+    if "self" in t:
+        return "self"
+    if "objective" in t:
+        return "objectives"
+    return "enemies"
+
+
+def _infer_trigger_kind(text: str, raw_prop: str = "") -> str:
+    raw_low = (raw_prop or "").lower()
+    t_low = (text or "").lower()
+    if "empowered" in raw_low or "cường hóa:" in t_low or "cường hóa đòn" in t_low:
+        return "empowered"
+    if re.search(
+        r"(?:ngoài giao tranh|rời\s+(?:khỏi\s+)?giao tranh)[^.;]{0,35}(?:hồi|tự hồi)|"
+        r"(?:hồi\s*(?:phục|máu)|tự hồi)[^.;]{0,35}(?:ngoài giao tranh|rời\s+(?:khỏi\s+)?giao tranh)",
+        t_low,
+    ):
+        return "out_of_combat"
+    if re.search(r"mỗi\s*(?:\d+(?:[.,]\d+)?\s*)?giây|trong\s+\d+(?:[.,]\d+)?\s*giây.*hồi", t_low):
+        return "periodic"
+    if re.search(r"hạ\s*gục|hạ\s*tướng|tham\s*gia\s*hạ", t_low):
+        return "on_kill_assist"
+    if re.search(
+        r"mỗi\s*lần[^.;]{0,50}trúng|mỗi\s*đòn\s*đánh[^.;]{0,50}(?:hồi|tạo)|"
+        r"đòn\s*đánh[^.;]{0,35}trúng[^.;]{0,35}(?:hồi|tạo)|nhặt\s*hoa|"
+        r"mỗi\s*(?:tướng|mục\s*tiêu|kẻ\s*địch)\s*trúng|cú\s*đâm\s*trúng|"
+        r"trúng\s*tướng\s*địch.*hồi|chém\s*trúng.*hồi",
+        t_low,
+    ):
+        return "on_hit"
+    if re.search(
+        r"kích\s*hoạt|bật\s*chiêu|khi\s*sử\s*dụng|khi\s*tung|"
+        r"cường\s*hóa\s*bản\s*thân[^.;]{0,70}hồi",
+        t_low,
+    ):
+        return "on_cast"
+    return "base"
+
+
+def _compute_condition_key(
+    raw_prop: str,
+    trigger_kind: str,
+    timing: dict[str, Any] | None = None,
+    formula: dict[str, Any] | None = None,
+) -> str:
+    if raw_prop:
+        parts = raw_prop.split(".")
+        tail = re.sub(r"[^a-z0-9_-]", "", parts[-1].lower()) if len(parts) >= 2 else ""
+        if tail and tail not in {"heal", "shield", "damage", "physical", "magic", "true", "stun", "slow", "hard_cc", "soft_cc", "passive", "skill-1", "skill-2", "skill-3"}:
+            return tail
+    if trigger_kind != "base":
+        return trigger_kind
+    if timing and timing.get("interval_s") is not None:
+        return f"periodic_{timing['interval_s']}s"
+    if formula and isinstance(formula, dict) and formula.get("terms"):
+        bases = "_".join(sorted({str(t.get("basis", "")) for t in formula["terms"] if isinstance(t, dict)}))
+        if bases:
+            return f"formula_{bases}"[:40]
+    return "base"
+
+
 def _extract_effects_from_prose(
     hero_id: str,
     form_id: str,
@@ -220,10 +408,12 @@ def _extract_effects_from_prose(
     sources: list[str],
     effective_from: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Losslessly extract all concurrent effects mentioned in a Vietnamese skill description."""
+    """Losslessly extract all concurrent and multi-condition effects in Vietnamese prose."""
     effects: list[dict[str, Any]] = []
     if not text.strip():
         return effects
+
+    seen_keys: set[tuple[str, str, str, str]] = set()
 
     def _add(
         kind: str,
@@ -232,127 +422,146 @@ def _extract_effects_from_prose(
         damage_type: str = "none",
         damage_basis: str = "none",
         target_scope: str = "unknown",
+        trigger_kind: str = "base",
+        condition_key: str = "base",
         trigger: str = "",
         detail: str = "",
     ) -> None:
+        sb = _scope_bucket(target_scope)
+        dedup_k = (kind, subtype, condition_key, sb)
+        if dedup_k in seen_keys:
+            return
+        seen_keys.add(dedup_k)
         effects.append(
             {
-                "effect_id": f"{hero_id}:{form_id}:{skill_id}:{kind}:{subtype}",
+                "effect_id": f"{hero_id}:{form_id}:{skill_id}:{kind}:{subtype}:{condition_key}",
                 "effect_kind": kind,
                 "subtype": subtype,
                 "damage_type": damage_type,
                 "damage_basis": damage_basis,
                 "target_scope": target_scope,
-                "trigger": trigger or f"Kích hoạt {skill_id}",
-                "detail": detail or text[:240],
+                "trigger_kind": trigger_kind,
+                "condition_key": condition_key,
+                "trigger": trigger or f"Kích hoạt {skill_id} ({trigger_kind})",
+                "detail": (detail or text)[:240],
                 "status": "LIVE_VN" if evidence_layer == "LIVE_VN" else "UNVERIFIED",
                 "evidence_layer": evidence_layer,
                 "effective_from": effective_from,
-                "sources": sources,
+                "sources": list(sources),
                 "confidence": LAYER_CONFIDENCE_WEIGHT.get(evidence_layer, 0.70),
             }
         )
 
-    # Basis detection (exact %HP / fixed / attack-scaled)
-    if RX_PCT_MAX_HP.search(text):
-        inferred_basis = "target_max_hp"
-    elif RX_PCT_MISS_HP.search(text):
-        inferred_basis = "target_missing_hp"
-    elif RX_PCT_CUR_HP.search(text):
-        inferred_basis = "target_current_hp"
-    elif RX_FIXED_DMG.search(text):
-        inferred_basis = "fixed"
-    else:
-        inferred_basis = "attack_scaled"
+    # Split "Cường hóa:" sections so empowered variants keep separate condition keys
+    sections = re.split(r"(?=Cường\s*hóa\s*:)", text)
+    for sec in sections:
+        sec_clean = sec.strip()
+        if not sec_clean:
+            continue
+        is_emp_sec = bool(re.match(r"^Cường\s*hóa\s*:", sec_clean, re.I))
+        # Also evaluate sentence-by-sentence for multi-trigger sustain/shield/damage
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", sec_clean) if s.strip()]
+        if not sentences:
+            sentences = [sec_clean]
 
-    # 1. Damage types (non-exclusive!)
-    if RX_PHYS_DMG.search(text):
-        _add("damage", "physical", damage_type="physical", damage_basis=inferred_basis, target_scope="enemies")
-    if RX_MAGIC_DMG.search(text):
-        _add("damage", "magic", damage_type="magic", damage_basis=inferred_basis, target_scope="enemies")
-    if RX_TRUE_DMG.search(text):
-        _add("damage", "true", damage_type="true", damage_basis=inferred_basis, target_scope="enemies")
+        for sent in sentences:
+            tk = "empowered" if is_emp_sec else _infer_trigger_kind(sent)
+            ck = _compute_condition_key("", tk)
+            # Basis detection per clause
+            if RX_PCT_MAX_HP.search(sent):
+                inferred_basis = "target_max_hp"
+            elif RX_PCT_MISS_HP.search(sent):
+                inferred_basis = "target_missing_hp"
+            elif RX_PCT_CUR_HP.search(sent):
+                inferred_basis = "target_current_hp"
+            elif RX_FIXED_DMG.search(sent):
+                inferred_basis = "fixed"
+            else:
+                inferred_basis = "attack_scaled"
 
-    # 2. Sustain: Heal vs Shield vs Shield-to-Heal vs Anti-Heal (strictly independent!)
-    cleaned_for_heal = RX_ANTI_HEAL.sub(" ", text)
-    cleaned_for_heal = re.sub(
-        r"hồi\s*(?:phục\s*|lại\s*)?(?:[\d.,/%+\s]{0,20})?(?:năng lượng|ma lực|nội năng|nộ|chiêu|phút|giây|tầng|thời gian|khí lực|điểm|linh lực)",
-        " ",
-        cleaned_for_heal,
-        flags=re.I,
-    )
-    if RX_SHIELD_TO_HEAL.search(text):
-        _add("heal", "shield_to_heal", target_scope="self")
-    if RX_LIFESTEAL.search(cleaned_for_heal):
-        _add("heal", "lifesteal", target_scope="self")
-    if RX_HEAL_PURE.search(cleaned_for_heal):
-        scope = "team_allies" if RX_ALLY_INTER.search(cleaned_for_heal) else "self"
-        subtype = "team_heal" if scope == "team_allies" else "self_heal"
-        _add("heal", subtype, target_scope=scope)
-    if RX_SHIELD.search(text):
-        scope = "team_allies" if RX_ALLY_INTER.search(text) else "self"
-        subtype = "mana_shield" if "năng lượng" in text.lower() and "chặn" in text.lower() else ("team_shield" if scope == "team_allies" else "self_shield")
-        _add("shield", subtype, target_scope=scope)
-    if RX_ANTI_HEAL.search(text):
-        _add("modifier", "heal_reduction", target_scope="enemies")
+            if RX_PHYS_DMG.search(sent):
+                _add("damage", "physical", damage_type="physical", damage_basis=inferred_basis, target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_MAGIC_DMG.search(sent):
+                _add("damage", "magic", damage_type="magic", damage_basis=inferred_basis, target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_TRUE_DMG.search(sent):
+                _add("damage", "true", damage_type="true", damage_basis=inferred_basis, target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
 
-    # 3. CC (can coexist cleanly within same skill)
-    if RX_SUPPRESSION.search(text) and hero_id in {"aleister", "arum"}:
-        _add("cc", "suppression", target_scope="single_enemy")
-    if RX_DISPLACE.search(text):
-        _add("cc", "displacement_knockup", target_scope="enemies")
-    if RX_STUN.search(text):
-        _add("cc", "stun", target_scope="enemies")
-    if RX_FREEZE.search(text):
-        _add("cc", "freeze", target_scope="enemies")
-    if RX_TAUNT.search(text):
-        _add("cc", "taunt", target_scope="enemies")
-    if RX_AS_SLOW.search(text):
-        _add("modifier", "attack_speed_slow", target_scope="enemies")
-    if RX_SOFT_CC.search(re.sub(r"xóa làm chậm|giải.*làm chậm|miễn.*làm chậm", " ", text, flags=re.I)):
-        _add("cc", "soft_cc", target_scope="enemies")
+            cleaned_for_heal = RX_ANTI_HEAL.sub(" ", sent)
+            cleaned_for_heal = re.sub(
+                r"\bthu\s+hồi\b|hồi\s*(?:phục\s*|lại\s*)?(?:[\d.,/%+\s]{0,20})?(?:năng lượng|ma lực|nội năng|nộ|chiêu|phút|giây|tầng|thời gian|khí lực|điểm|linh lực)",
+                " ",
+                cleaned_for_heal,
+                flags=re.I,
+            )
+            if RX_SHIELD_TO_HEAL.search(sent):
+                _add("heal", "shield_to_heal", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_LIFESTEAL.search(cleaned_for_heal):
+                _add("heal", "lifesteal", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_HEAL_PURE.search(cleaned_for_heal):
+                scope = "team_allies" if RX_ALLY_INTER.search(cleaned_for_heal) else "self"
+                subtype = "team_heal" if scope == "team_allies" else "self_heal"
+                _add("heal", subtype, target_scope=scope, trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_SHIELD.search(sent):
+                scope = "team_allies" if RX_ALLY_INTER.search(sent) else "self"
+                subtype = "mana_shield" if "năng lượng" in sent.lower() and "chặn" in sent.lower() else ("team_shield" if scope == "team_allies" else "self_shield")
+                _add("shield", subtype, target_scope=scope, trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_ANTI_HEAL.search(sent):
+                _add("modifier", "heal_reduction", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
 
-    # 4. Defenses, Immunity, Cleanse, Concealment
-    if RX_DMG_IMMUNE.search(text):
-        _add("defense", "damage_immunity", target_scope="self")
-    if RX_DMG_REDUCT.search(text):
-        _add("defense", "damage_reduction", target_scope="self")
-    if RX_CC_IMMUNE.search(text):
-        _add("defense", "cc_immunity", target_scope="self")
-    if RX_CLEANSE.search(text):
-        _add("defense", "cleanse", target_scope="team_allies" if RX_ALLY_INTER.search(text) else "self")
-    cleaned_for_stealth = RX_STEALTH_NOISE.sub(" ", text)
-    if RX_CAMOUFLAGE.search(cleaned_for_stealth):
-        _add("concealment", "camouflage", target_scope="self")
-    elif RX_STEALTH.search(cleaned_for_stealth) or (hero_id == "sinestrea" and "chìm vào giấc ngủ" in text.lower()):
-        c_sub = "camouflage" if hero_id in {"elsu", "krizzix", "moren"} else "true_stealth"
-        _add("concealment", c_sub, target_scope="self")
-    if RX_UNTARGET.search(text):
-        _add("concealment", "untargetable", target_scope="self")
+            if RX_SUPPRESSION.search(sent) and hero_id in {"aleister", "arum"}:
+                _add("cc", "suppression", target_scope="single_enemy", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_DISPLACE.search(sent):
+                _add("cc", "displacement_knockup", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_STUN.search(sent):
+                _add("cc", "stun", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_FREEZE.search(sent):
+                _add("cc", "freeze", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_TAUNT.search(sent):
+                _add("cc", "taunt", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_AS_SLOW.search(sent):
+                _add("modifier", "attack_speed_slow", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_SOFT_CC.search(re.sub(r"xóa làm chậm|giải.*làm chậm|miễn.*làm chậm", " ", sent, flags=re.I)):
+                _add("cc", "soft_cc", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
 
-    # 5. Armor/Magic Pen, Stack, Transform, Empower, Recast, Reset/Reduce CD, Interactions
-    if RX_ARMOR_PEN.search(text):
-        _add("modifier", "armor_pen", target_scope="self")
-    if RX_ARMOR_REDUCT.search(text):
-        _add("modifier", "armor_reduction", target_scope="enemies")
-    if RX_MAGIC_PEN.search(text):
-        _add("modifier", "magic_pen", target_scope="self")
-    if RX_TRANSFORM.search(text):
-        _add("mechanic", "transform", target_scope="self")
-    if RX_STACK.search(text):
-        _add("mechanic", "accrue_stack", target_scope="self")
-    if RX_EMPOWER.search(text):
-        _add("mechanic", "empowered_attack", target_scope="self")
-    if RX_RECAST.search(text):
-        _add("mechanic", "recast", target_scope="self")
-    if RX_RESET_CD.search(text):
-        _add("mechanic", "reset_cooldown", target_scope="self")
-    if RX_REDUCE_CD.search(text):
-        _add("mechanic", "reduce_cooldown", target_scope="self")
-    if RX_ALLY_INTER.search(text) and "team_heal" not in {e["subtype"] for e in effects} and "team_shield" not in {e["subtype"] for e in effects}:
-        _add("interaction", "ally_interaction", target_scope="team_allies")
-    if RX_OBJ_INTER.search(text):
-        _add("interaction", "objective_interaction", target_scope="objectives")
+            if RX_DMG_IMMUNE.search(sent):
+                _add("defense", "damage_immunity", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_DMG_REDUCT.search(sent):
+                _add("defense", "damage_reduction", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_CC_IMMUNE.search(sent):
+                _add("defense", "cc_immunity", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_CLEANSE.search(sent):
+                _add("defense", "cleanse", target_scope="team_allies" if RX_ALLY_INTER.search(sent) else "self", trigger_kind=tk, condition_key=ck, detail=sent)
+            cleaned_for_stealth = RX_STEALTH_NOISE.sub(" ", sent)
+            if RX_CAMOUFLAGE.search(cleaned_for_stealth):
+                _add("concealment", "camouflage", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            elif RX_STEALTH.search(cleaned_for_stealth) or (hero_id == "sinestrea" and "chìm vào giấc ngủ" in sent.lower()):
+                c_sub = "camouflage" if hero_id in {"elsu", "krizzix", "moren"} else "true_stealth"
+                _add("concealment", c_sub, target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_UNTARGET.search(sent):
+                _add("concealment", "untargetable", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+
+            if RX_ARMOR_PEN.search(sent):
+                _add("modifier", "armor_pen", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_ARMOR_REDUCT.search(sent):
+                _add("modifier", "armor_reduction", target_scope="enemies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_MAGIC_PEN.search(sent):
+                _add("modifier", "magic_pen", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_TRANSFORM.search(sent):
+                _add("mechanic", "transform", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_STACK.search(sent):
+                _add("mechanic", "accrue_stack", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_EMPOWER.search(sent):
+                _add("mechanic", "empowered_attack", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_RECAST.search(sent):
+                _add("mechanic", "recast", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_RESET_CD.search(sent):
+                _add("mechanic", "reset_cooldown", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_REDUCE_CD.search(sent):
+                _add("mechanic", "reduce_cooldown", target_scope="self", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_ALLY_INTER.search(sent) and "team_heal" not in {e["subtype"] for e in effects} and "team_shield" not in {e["subtype"] for e in effects}:
+                _add("interaction", "ally_interaction", target_scope="team_allies", trigger_kind=tk, condition_key=ck, detail=sent)
+            if RX_OBJ_INTER.search(sent):
+                _add("interaction", "objective_interaction", target_scope="objectives", trigger_kind=tk, condition_key=ck, detail=sent)
 
     return effects
 
@@ -401,13 +610,17 @@ def _effects_from_repo_claim(
 
     timing = val.get("timing") if isinstance(val.get("timing"), dict) else {}
     target_scope = str(val.get("target") or "unknown")
+    tk = _infer_trigger_kind(detail, prop)
+    ck = _compute_condition_key(prop, tk, timing, formula)
     base_record = {
         "status": "LIVE_VN" if evidence_layer == "LIVE_VN" else "UNVERIFIED",
         "evidence_layer": evidence_layer,
         "effective_from": effective_from,
-        "sources": sources,
+        "sources": list(sources),
         "confidence": LAYER_CONFIDENCE_WEIGHT.get(evidence_layer, 0.70),
         "trigger": str(val.get("trigger") or f"Thuộc tính {prop}"),
+        "trigger_kind": tk,
+        "condition_key": ck,
         "detail": detail,
         "timing": timing,
         "formula": formula,
@@ -419,7 +632,7 @@ def _effects_from_repo_claim(
         effects.append(
             {
                 **base_record,
-                "effect_id": f"{hero_id}:{form_id}:{skill_id}:damage:{dtype}",
+                "effect_id": f"{hero_id}:{form_id}:{skill_id}:damage:{dtype}:{ck}",
                 "effect_kind": "damage",
                 "subtype": dtype,
                 "damage_type": dtype,
@@ -433,12 +646,12 @@ def _effects_from_repo_claim(
         sub = "team_heal" if ("ally" in target_scope or "đồng minh" in detail.lower()) else "self_heal"
         if RX_SHIELD_TO_HEAL.search(detail):
             sub = "shield_to_heal"
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:heal:{sub}", "effect_kind": "heal", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:heal:{sub}:{ck}", "effect_kind": "heal", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
     elif eff == "lifesteal":
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:heal:lifesteal", "effect_kind": "heal", "subtype": "lifesteal", "damage_type": "none", "damage_basis": "none", "target_scope": "self"})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:heal:lifesteal:{ck}", "effect_kind": "heal", "subtype": "lifesteal", "damage_type": "none", "damage_basis": "none", "target_scope": "self"})
     elif eff == "shield":
         sub = "team_shield" if "allies" in target_scope else ("ally_shield" if "ally" in target_scope else "self_shield")
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:shield:{sub}", "effect_kind": "shield", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:shield:{sub}:{ck}", "effect_kind": "shield", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
     elif eff == "hard_cc":
         if hero_id in {"aleister", "arum"} and skill_id == "skill-3":
             sub = "suppression"
@@ -452,26 +665,26 @@ def _effects_from_repo_claim(
             sub = "soft_cc"
         else:
             sub = "stun"
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:cc:{sub}", "effect_kind": "cc", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:cc:{sub}:{ck}", "effect_kind": "cc", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
     elif eff == "soft_cc":
         sub = "attack_speed_slow" if RX_AS_SLOW.search(detail) else "soft_cc"
         kind = "modifier" if sub == "attack_speed_slow" else "cc"
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:{kind}:{sub}", "effect_kind": kind, "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:{kind}:{sub}:{ck}", "effect_kind": kind, "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
     elif eff in {"stealth", "camouflage", "untargetable"}:
         sub = "camouflage" if (eff == "camouflage" or hero_id in {"elsu", "krizzix"}) else ("true_stealth" if eff == "stealth" else "untargetable")
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:concealment:{sub}", "effect_kind": "concealment", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": "self"})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:concealment:{sub}:{ck}", "effect_kind": "concealment", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": "self"})
     elif eff in {"cc_immunity", "cleanse", "damage_reduction", "damage_immunity"}:
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:defense:{eff}", "effect_kind": "defense", "subtype": eff, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:defense:{eff}:{ck}", "effect_kind": "defense", "subtype": eff, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
     elif eff in {"heal_reduction", "armor_pen", "armor_reduction", "magic_pen", "critical"}:
         sub = "crit_modifier" if eff == "critical" else eff
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:modifier:{sub}", "effect_kind": "modifier", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:modifier:{sub}:{ck}", "effect_kind": "modifier", "subtype": sub, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
     elif eff in {"transform", "accrue_stack", "empowered_attack", "reset_cooldown", "reduce_cooldown", "dash"}:
-        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:mechanic:{eff}", "effect_kind": "mechanic", "subtype": eff, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
+        effects.append({**base_record, "effect_id": f"{hero_id}:{form_id}:{skill_id}:mechanic:{eff}:{ck}", "effect_kind": "mechanic", "subtype": eff, "damage_type": "none", "damage_basis": "none", "target_scope": target_scope})
 
     # Also merge concurrent secondary effects mentioned in the same claim's trigger/detail
-    existing_keys = {(e["effect_kind"], e["subtype"]) for e in effects}
+    existing_keys = {(e["effect_kind"], e["subtype"], e.get("condition_key", "base"), _scope_bucket(e.get("target_scope", "unknown"))) for e in effects}
     for extra in _extract_effects_from_prose(hero_id, form_id, skill_id, detail, evidence_layer, sources, effective_from):
-        k = (extra["effect_kind"], extra["subtype"])
+        k = (extra["effect_kind"], extra["subtype"], extra.get("condition_key", "base"), _scope_bucket(extra.get("target_scope", "unknown")))
         if k not in existing_keys:
             extra["raw_prop"] = prop
             effects.append(extra)
@@ -490,12 +703,22 @@ def _layer_rank(layer: str) -> int:
     }.get(layer, 1)
 
 
+def _eff_merge_key(e: dict[str, Any]) -> tuple[str, str, str, str]:
+    return (
+        str(e["effect_kind"]),
+        str(e["subtype"]),
+        str(e.get("condition_key") or "base"),
+        _scope_bucket(str(e.get("target_scope") or "unknown")),
+    )
+
+
 def _merge_effects(existing: list[dict[str, Any]], incoming: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    by_key: dict[tuple[str, str], dict[str, Any]] = {
-        (e["effect_kind"], e["subtype"]): dict(e) for e in existing
+    """Condition-aware lossless effect merger: keeps distinct conditions/triggers/scopes separate."""
+    by_key: dict[tuple[str, str, str, str], dict[str, Any]] = {
+        _eff_merge_key(e): dict(e) for e in existing
     }
     for inc in incoming:
-        key = (inc["effect_kind"], inc["subtype"])
+        key = _eff_merge_key(inc)
         if key not in by_key:
             by_key[key] = dict(inc)
             continue
@@ -520,6 +743,50 @@ def _merge_effects(existing: list[dict[str, Any]], incoming: list[dict[str, Any]
     return sorted(by_key.values(), key=lambda x: x["effect_id"])
 
 
+def _norm_skills_prose(skills: list[dict[str, Any]]) -> str:
+    parts: list[str] = []
+    for sk in skills:
+        nm = _norm_vn(str(sk.get("name") or ""))
+        desc = _norm_vn(str(sk.get("description") or ""))
+        if nm and desc.startswith(nm):
+            desc = desc[len(nm) :].strip()
+        desc = re.sub(r"^(?:nội tại|chiêu\s*[1234]|passive)\s*:\s*", "", desc).strip()
+        parts.append(desc)
+    return " ".join(parts).strip()
+
+
+def _norm_vn(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "").replace("\xa0", " ")).strip().lower()
+
+
+def _extract_crit_mech_tags(text: str) -> set[str]:
+    tags: set[str] = set()
+    cleaned_h = RX_ANTI_HEAL.sub(" ", text)
+    cleaned_h = re.sub(
+        r"hồi\s*(?:phục\s*|lại\s*)?(?:[\d.,/%+\s]{0,20})?(?:năng lượng|ma lực|nội năng|nộ|chiêu|phút|giây|tầng|thời gian|khí lực|điểm|linh lực)",
+        " ",
+        cleaned_h,
+        flags=re.I,
+    )
+    if RX_HEAL_PURE.search(cleaned_h) or RX_LIFESTEAL.search(cleaned_h):
+        tags.add("heal")
+    if RX_SHIELD.search(text):
+        tags.add("shield")
+    if RX_TRUE_DMG.search(text):
+        tags.add("true_dmg")
+    if RX_PCT_MAX_HP.search(text) or RX_PCT_MISS_HP.search(text) or RX_PCT_CUR_HP.search(text):
+        tags.add("pct_hp")
+    if RX_DISPLACE.search(text) or RX_STUN.search(text) or RX_FREEZE.search(text) or RX_TAUNT.search(text):
+        tags.add("hard_cc")
+    if RX_DMG_REDUCT.search(text) or RX_DMG_IMMUNE.search(text) or RX_CC_IMMUNE.search(text):
+        tags.add("defense_immune")
+    if RX_ARMOR_PEN.search(text) or RX_ARMOR_REDUCT.search(text):
+        tags.add("armor_pen")
+    if RX_ANTI_HEAL.search(text):
+        tags.add("anti_heal")
+    return tags
+
+
 def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
     knowledge = KnowledgeAdapter(ROOT)
     evidence_index = json.loads(EVIDENCE_PATH.read_text(encoding="utf-8"))
@@ -528,7 +795,11 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
     if UPSTREAM_HEROES_PATH.exists():
         for h in json.loads(UPSTREAM_HEROES_PATH.read_text(encoding="utf-8")):
             upstream_by_slug[h["slug"]] = h
+    all_hero_ids = sorted(knowledge.repo.groups["heroes"])
+    garena_roster = _fetch_or_load_garena_roster(all_hero_ids, refresh=refresh_garena)
+    garena_heroes = garena_roster.get("heroes", {})
     edras_garena = _fetch_or_load_edras_garena(refresh=refresh_garena)
+    vn_patches_by_hero = _load_vn_patch_history()
 
     # User client evidence in Dataset D (Thane observations)
     thane_client_obs = []
@@ -540,20 +811,35 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
                     thane_client_obs.append(obj.get("trial_id"))
 
     heroes_out: dict[str, Any] = {}
-    totals = {
+    totals: dict[str, Any] = {
         "heroes": 0,
         "heroes_with_4plus_skills": 0,
         "skills": 0,
         "effects": 0,
         "live_vn_effects": 0,
+        "official_undated_effects": 0,
         "historical_superseded_claims": 0,
         "heroes_with_stats": 0,
+        "garena_live_fetched_ok": garena_roster.get("heroes_fetched_ok", 0),
+        "vn_patch_changes_indexed": sum(len(v) for v in vn_patches_by_hero.values()),
     }
+    recon_counts = {
+        "new_from_garena": 0,
+        "updated_vs_upstream": 0,
+        "matched_upstream": 0,
+        "upstream_fallback_only": 0,
+        "conflict_with_l3": 0,
+        "unverified_quant_only": 0,
+    }
+    updated_heroes_list: list[dict[str, Any]] = []
+    conflict_heroes_list: list[dict[str, Any]] = []
 
-    for hid in sorted(knowledge.repo.groups["heroes"]):
+    for hid in all_hero_ids:
         l3 = knowledge.get_hero_canonical(hid) or {}
         uh = upstream_by_slug.get(hid)
+        gh = garena_heroes.get(hid) or {}
         prior = mg_v2.get(hid, {})
+        patch_hist = vn_patches_by_hero.get(hid, [])
 
         # 1. Base stats
         base_stats: dict[str, Any] = {"status": "UNKNOWN", "evidence_layer": "unknown", "sources": [], "values": {}}
@@ -605,16 +891,49 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
                 }
             return target_map[(f_id, s_id)]
 
-        # 3a. Ingest narrative official/upstream Vietnamese descriptions first
-        if hid == "edras" and edras_garena and edras_garena.get("skills"):
-            edras_src = [edras_garena["url"]]
-            for idx, sk in enumerate(edras_garena["skills"]):
-                desc = sk["description"]
+        # 3a. Ingest live official Garena VN pages (all 130) & reconcile with upstream snapshot
+        gh_skills = gh.get("skills") or (edras_garena.get("skills") if hid == "edras" and edras_garena else [])
+        uh_skills = (uh or {}).get("skills") or []
+        g_url = gh.get("url") or (EDRAS_GARENA_URL if hid == "edras" else f"https://lienquan.garena.vn/hoc-vien/tuong-skin/d/{hid}/")
+
+        garena_prose_all = " ".join(str(s.get("description") or "") for s in gh_skills)
+        upstream_prose_all = " ".join(str(s.get("description") or "") for s in uh_skills)
+        g_tags = _extract_crit_mech_tags(garena_prose_all)
+        u_tags = _extract_crit_mech_tags(upstream_prose_all)
+        changed_mech_tags = sorted(g_tags ^ u_tags) if (gh_skills and uh_skills) else []
+
+        if not uh_skills and gh_skills:
+            recon_status = "new_from_garena"
+            recon_counts["new_from_garena"] += 1
+        elif gh_skills and uh_skills:
+            if _norm_skills_prose(gh_skills) != _norm_skills_prose(uh_skills) or changed_mech_tags:
+                recon_status = "updated_vs_upstream"
+                recon_counts["updated_vs_upstream"] += 1
+                updated_heroes_list.append(
+                    {
+                        "hero_id": hid,
+                        "url": g_url,
+                        "changed_critical_mechanisms": changed_mech_tags,
+                        "garena_tags": sorted(g_tags),
+                        "upstream_tags": sorted(u_tags),
+                    }
+                )
+            else:
+                recon_status = "matched_upstream"
+                recon_counts["matched_upstream"] += 1
+        else:
+            recon_status = "upstream_fallback_only"
+            recon_counts["upstream_fallback_only"] += 1
+
+        if hid == "edras" and gh_skills:
+            edras_src = [g_url]
+            for idx, sk in enumerate(gh_skills):
+                desc = str(sk.get("description") or "")
                 if idx == 0:
                     rec = _ensure_skill("base", "passive")
                     rec["skill_name"] = sk["name"]
                     rec["original_description"] = desc
-                    rec["sources"] = edras_src
+                    rec["sources"] = list(edras_src)
                     rec["effects"] = _merge_effects(
                         rec["effects"],
                         _extract_effects_from_prose(hid, "base", "passive", desc, "official_undated_or_unresolved", edras_src),
@@ -623,14 +942,13 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
                     rec = _ensure_skill("base", "skill-1")
                     rec["skill_name"] = sk["name"]
                     rec["original_description"] = desc
-                    rec["sources"] = edras_src
+                    rec["sources"] = list(edras_src)
                     rec["effects"] = _merge_effects(
                         rec["effects"],
                         _extract_effects_from_prose(hid, "base", "skill-1", desc, "official_undated_or_unresolved", edras_src),
                     )
                 elif idx in {2, 3}:
                     f_id = "light" if idx == 2 else "dark"
-                    # Split sub-sections (Nội tại, Chiêu 1, Chiêu 2, Chiêu 3, Chiêu 4) cleanly
                     seg_pat = re.compile(r"(Nội tại\s*[–-]|Chiêu\s*[1234]\s*[–-])")
                     parts = seg_pat.split(desc)
                     sub_chunks: list[tuple[str, str]] = []
@@ -654,14 +972,32 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
                         title_m = re.match(r"[^:]+", ctext)
                         rec["skill_name"] = title_m.group(0).strip() if title_m else f"{sk['name']} ({s_id})"
                         rec["original_description"] = ctext.strip()
-                        rec["sources"] = edras_src
+                        rec["sources"] = list(edras_src)
                         rec["effects"] = _merge_effects(
                             rec["effects"],
                             _extract_effects_from_prose(hid, f_id, s_id, ctext, "official_undated_or_unresolved", edras_src),
                         )
-        elif uh and uh.get("skills"):
+        elif gh_skills:
+            g_src = [g_url]
+            for idx, sk in enumerate(gh_skills):
+                s_id = {0: "passive", 1: "skill-1", 2: "skill-2", 3: "skill-3"}.get(idx, f"skill-{idx}")
+                desc = str(sk.get("description") or "").strip()
+                rec = _ensure_skill("base", s_id)
+                rec["skill_name"] = str(sk.get("name") or s_id).strip()
+                rec["original_description"] = desc
+                rec["sources"] = list(g_src)
+                if uh and uh_skills:
+                    u_src = str(uh.get("sources", {}).get("fandomVi") or "upstream/heroes.json")
+                    if u_src not in rec["sources"]:
+                        rec["sources"].append(u_src)
+                # Official Garena VN hero page is undated -> strict official_undated_or_unresolved (never fake LIVE_VN)
+                rec["effects"] = _merge_effects(
+                    rec["effects"],
+                    _extract_effects_from_prose(hid, "base", s_id, desc, "official_undated_or_unresolved", g_src),
+                )
+        elif uh_skills:
             g_src = [uh.get("sources", {}).get("garena") or "upstream/heroes.json"]
-            for idx, sk in enumerate(uh["skills"]):
+            for idx, sk in enumerate(uh_skills):
                 s_id = _slot_from_upstream(sk, idx)
                 desc = str(sk.get("description") or "").strip()
                 rec = _ensure_skill("base", s_id)
@@ -676,6 +1012,7 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
         # 3b. Merge all canonical L3 skill claims (preserving SUPERSEDED separately!)
         historical_effects: list[dict[str, Any]] = []
         facts = l3.get("facts", {})
+        l3_active_tags: set[str] = set()
         for prop, claims in facts.items():
             if prop == "identity.roster" or prop.startswith(("tactics.", "stat.", "base.")) or not isinstance(claims, list):
                 continue
@@ -717,16 +1054,33 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
                     rec["cooldown_status"] = "KNOWN"
                     rec["cooldown_s"] = cd.get("base") if isinstance(cd, dict) else cd
                 extracted = _effects_from_repo_claim(hid, form_id, skill_id, prop, val, ev_layer, eff_from, ev_keys)
+                for ex in extracted:
+                    if ex["effect_kind"] == "heal":
+                        l3_active_tags.add("heal")
+                    elif ex["effect_kind"] == "shield":
+                        l3_active_tags.add("shield")
+                    elif ex["effect_kind"] == "damage" and ex["subtype"] == "true":
+                        l3_active_tags.add("true_dmg")
                 rec["effects"] = _merge_effects(rec["effects"], extracted)
                 for s in ev_keys:
                     if s not in rec["sources"]:
                         rec["sources"].append(s)
 
+        # Check conflict between Garena official narrative and explicit L3 active claims on Thane-critical mechanisms
+        l3_conflicts: list[str] = []
+        if "true_dmg" in g_tags and "true_dmg" not in l3_active_tags and any("damage" in str(p) for p in facts):
+            l3_conflicts.append("garena_has_true_dmg_missing_in_l3_active")
+        if "heal" in g_tags and "heal" not in l3_active_tags and any("heal" in str(p) for p in facts) is False:
+            # Garena describes heal not yet structured in L3 (recovered via V3 prose)
+            pass
+        if l3_conflicts:
+            recon_counts["conflict_with_l3"] += 1
+            conflict_heroes_list.append({"hero_id": hid, "conflicts": l3_conflicts, "url": g_url})
+
         # Distinguish NOT_APPLICABLE vs UNKNOWN cleanly on skills without damage/cooldown
         for rec in skills_map.values():
             dmg_effs = [e for e in rec["effects"] if e["effect_kind"] == "damage"]
             if rec["formula_status"] == "UNKNOWN" and not dmg_effs and rec["skill_id"] == "passive":
-                # Pure utility passive without damage/heal numbers
                 heal_or_sh = [e for e in rec["effects"] if e["effect_kind"] in {"heal", "shield"}]
                 if not heal_or_sh:
                     rec["formula_status"] = "NOT_APPLICABLE"
@@ -734,12 +1088,17 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
         skills_list = sorted(skills_map.values(), key=lambda x: (x["form_id"], x["skill_id"]))
         all_hero_effects = [e for sk in skills_list for e in sk["effects"]]
         live_vn_effects = sum(1 for e in all_hero_effects if e["evidence_layer"] == "LIVE_VN")
+        official_undated_effects = sum(1 for e in all_hero_effects if e["evidence_layer"] == "official_undated_or_unresolved")
+        if live_vn_effects == 0:
+            recon_counts["unverified_quant_only"] += 1
+
         totals["heroes"] += 1
         if len({sk["skill_id"] for sk in skills_list}) >= 4:
             totals["heroes_with_4plus_skills"] += 1
         totals["skills"] += len(skills_list)
         totals["effects"] += len(all_hero_effects)
         totals["live_vn_effects"] += live_vn_effects
+        totals["official_undated_effects"] += official_undated_effects
 
         heroes_out[hid] = {
             "hero_id": hid,
@@ -749,17 +1108,32 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
             "forms": forms,
             "skills": skills_list,
             "historical_effects": historical_effects,
+            "vn_patch_history": patch_hist,
+            "reconciliation": {
+                "status_vs_upstream": recon_status,
+                "garena_url": g_url,
+                "garena_skills_fetched": len(gh_skills),
+                "changed_critical_mechanisms": changed_mech_tags,
+                "l3_conflicts": l3_conflicts,
+            },
             "unknowns": list(l3.get("unknown", [])),
             "effect_counts": {
                 "total": len(all_hero_effects),
                 "live_vn": live_vn_effects,
+                "official_undated": official_undated_effects,
                 "unverified": len(all_hero_effects) - live_vn_effects,
                 "superseded_historical": len(historical_effects),
             },
         }
 
+    totals["reconciliation"] = {
+        **recon_counts,
+        "updated_vs_upstream_heroes": updated_heroes_list,
+        "conflict_with_l3_heroes": conflict_heroes_list,
+    }
+
     payload = {
-        "schema_version": "knowledge_v3_lossless_2026_11_30",
+        "schema_version": "knowledge_v3_1_lossless_2026_11_30",
         "patch_id": knowledge.patch_id,
         "summary": totals,
         "heroes": heroes_out,
@@ -769,8 +1143,14 @@ def build_knowledge_v3(*, refresh_garena: bool = False) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build lossless Hero Knowledge V3 corpus")
-    parser.add_argument("--refresh-garena", action="store_true", help="Refresh live Garena VN Edras page")
+    parser = argparse.ArgumentParser(description="Build lossless Hero Knowledge V3.1 corpus")
+    parser.add_argument("--refresh-garena", action="store_true", help="Refresh all 130 live Garena VN hero pages")
     args = parser.parse_args()
     out = build_knowledge_v3(refresh_garena=args.refresh_garena)
-    print("KNOWLEDGE V3 BUILT:", json.dumps(out["summary"], indent=2, ensure_ascii=False))
+    s = dict(out["summary"])
+    recon = dict(s.get("reconciliation", {}))
+    print("KNOWLEDGE V3.1 BUILT:", json.dumps({k: v for k, v in s.items() if k != "reconciliation"}, indent=2, ensure_ascii=False))
+    print("RECONCILIATION:", json.dumps({k: v for k, v in recon.items() if k != "updated_vs_upstream_heroes"}, indent=2, ensure_ascii=False))
+    print("UPDATED VS UPSTREAM COUNT:", len(recon.get("updated_vs_upstream_heroes", [])))
+    for row in recon.get("updated_vs_upstream_heroes", [])[:15]:
+        print("  updated:", row)
