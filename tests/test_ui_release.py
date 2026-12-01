@@ -157,11 +157,13 @@ def test_structured_view_localization_5_plus_5_runes_and_checkpoint_tag():
     assert "stat." not in view["rune_totals_text"]
 
     # User-confirmed VN prices for Khiên Thánh Quang (2040g) and Khiên huyền thoại (2180g)
-    ctrl_ktq = GuiController(ROOT)
-    ctrl_ktq.add_heroes_from_text("Erin, Maloch, Hayate, Ryoma, Lữ Bố")
-    r_ktq, err_ktq = ctrl_ktq.submit_selected(fast_draft=True, explain=False)
-    assert err_ktq is None and r_ktq is not None
-    v_ktq = ctrl_ktq.build_structured_view(r_ktq, fast_draft=True, explain=False)
+    r_ktq = ctrl.engine.advise(AdviceRequest(
+        enemies=["erin", "maloch", "hayate", "ryoma", "lu-bo"],
+        bought_items=["dai-dia-mo-troi", "giay-kien-cuong", "khien-thanh-quang", "khien-huyen-thoai"],
+        fast_draft=True,
+    ))
+    assert not r_ktq.constraint_violations
+    v_ktq = ctrl.build_structured_view(r_ktq, fast_draft=True, explain=False)
     by_id = {it["id"]: it for it in v_ktq["items"]}
     assert by_id["khien-thanh-quang"]["price_verified"] is True
     assert by_id["khien-thanh-quang"]["price_display"] == "2.040g"

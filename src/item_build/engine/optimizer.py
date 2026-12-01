@@ -358,6 +358,8 @@ class ThaneBuildOptimizer:
         rstats = rune_stats or {}
         pair_scores: list[tuple[float, str, str]] = []
         for d3, d4 in permutations(core_pool, 2):
+            if (d3, d4)[: len(bought_items[2:4])] != tuple(bought_items[2:4]):
+                continue
             if "giap-gaia" in (d3, d4) and "huan-chuong-troy" in (d3, d4):
                 continue
             rem_valid = [
@@ -403,7 +405,11 @@ class ThaneBuildOptimizer:
                         continue
                     rem_pool = [d for d in core_pool if d not in pref]
                     for a, b in combinations(rem_pool, 2):
-                        if late_priority.get(a, 0) > late_priority.get(b, 0):
+                        if len(bought_items) >= 5:
+                            if bought_items[4] not in (a, b):
+                                continue
+                            d5, d6 = (a, b) if a == bought_items[4] else (b, a)
+                        elif late_priority.get(a, 0) > late_priority.get(b, 0):
                             d5, d6 = b, a
                         else:
                             d5, d6 = a, b

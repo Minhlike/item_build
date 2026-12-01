@@ -535,17 +535,14 @@ def analyze_team_synergies(
         ep = base_by_id.get(prof.hero_id)
         sc = ep.scores if ep is not None else {}
         mob = sc.get("mobility", 0.0)
-        is_channel_or_supp = ("suppression" in prof.cc_types) or any(
-            "duy trì" in n.detail.lower() or "phi tiêu" in n.detail.lower() or "kênh" in n.detail.lower()
-            for n in prof.nodes
-        )
+        interruptible_channel = prof.hero_id == "hayate" and "cc_immunity" not in prof.defense_states
         is_dash_diver = _has_dash_or_engage(prof)
         has_cc_imm = "cc_immunity" in prof.defense_states
         has_untarg = "untargetable" in prof.defense_states
 
         s1_val = _clamp01(
             0.30
-            + (0.35 if is_channel_or_supp else 0.0)
+            + (0.35 if interruptible_channel else 0.0)
             + (0.25 if is_dash_diver else 0.0)
             + (0.15 if prof.hero_id in set(summary.heavy_healer_ids) else 0.0)
             - (0.20 if has_cc_imm or has_untarg else 0.0)

@@ -5,7 +5,116 @@ from typing import Any
 
 from .constraints import validate_items
 from .knowledge import KnowledgeAdapter
-from .mechanism_graph import TeamMechanismSummary
+from .mechanism_graph import HeroMechanismProfile, MechanismNode, TeamMechanismSummary
+
+RA_ITEM = "ao-choang-than-ra"
+RA_REDUCTION = 0.40
+# Explicit planning scenario, in HP. These are neither client measurements nor
+# values assigned to a hero skill. The actual missing HP limits every heal.
+HEAL_WINDOW_S = 6
+MISSING_HP = 2500
+RA_CONTACT = {"high": 0.80, "medium": 0.40, "low": 0.15}
+
+
+@dataclass(frozen=True)
+class PreventableHeal:
+    node: MechanismNode
+    recipient_id: str
+    effective_heal_hp: float
+    contact_share: float
+    prevented_hp: float
+    used_candidate_amount: bool
+
+
+def _heal_amount(node: MechanismNode) -> float | None:
+    formula = node.formula
+    if not formula or formula.get("unit") != "hp":
+        return None
+    inputs = {
+        "hero_level": 10, "skill_rank": 2, "caster_max_hp": 6500,
+        "caster_missing_hp": MISSING_HP, "caster_bonus_hp": 1500,
+        "unspecified_ad": 350, "caster_total_ad": 350, "caster_bonus_ad": 100,
+        "total_ad": 350, "bonus_ad": 100,
+        "target_max_hp": 6500, "target_missing_hp": MISSING_HP,
+    }
+    amount = float(formula.get("base") or 0)
+    for term in formula.get("terms", ()):
+        basis = term.get("basis")
+        if basis not in inputs:
+            return None
+        amount += (inputs[basis] - term.get("origin", int(basis == "skill_rank"))) * term["coefficient"]
+    return max(0.0, amount)
+
+
+def estimate_preventable_heal(heroes: tuple[HeroMechanismProfile, ...]) -> tuple[PreventableHeal, ...]:
+    # One event sequence per skill and recipient. Form, L1/L3 and trigger
+    # variants often describe the same heal, so pick one mechanism per skill.
+    sources: dict[tuple[str, str], list[MechanismNode]] = {}
+    for hero in heroes:
+        for node in hero.nodes:
+            if node.effect_kind != "heal" or node.skill_id == "stat":
+                continue
+            if node.trigger_kind == "out_of_combat" or node.raw_prop.endswith("nonhero-heal-factor"):
+                continue
+            sources.setdefault((hero.hero_id, node.skill_id), []).append(node)
+    by_id = {hero.hero_id: hero for hero in heroes}
+    results = []
+    healed_by_recipient: dict[str, float] = {}
+    for (hero_id, _), nodes in sources.items():
+        caster = by_id[hero_id]
+        # A team heal matters on the ally it reaches. Allocate a single
+        # stressed recipient in this scenario, rather than assume five overlaps.
+        team_heal = any(n.subtype in {"team_heal", "ally_heal"} for n in nodes)
+        relevant = [n for n in nodes if n.subtype in {"team_heal", "ally_heal"}] if team_heal else nodes
+        recipient = max(
+            (h for h in heroes if h.hero_id != hero_id),
+            key=lambda h: RA_CONTACT.get(h.ra_reachable, 0.15),
+            default=caster,
+        ) if team_heal else caster
+        # Shield conversion can count as healing only when there is a
+        # supported conversion amount. An alias from shield prose is insufficient.
+        is_conversion = any(n.subtype == "shield_to_heal" for n in relevant)
+        if is_conversion:
+            relevant = [n for n in relevant if n.subtype == "shield_to_heal" and _heal_amount(n) is not None]
+            if not relevant:
+                continue
+        node = max(relevant, key=lambda n: (n.evidence_layer == "LIVE_VN", _heal_amount(n) is not None, n.confidence, n.trigger not in {"unknown", "none"} and not n.trigger.startswith("Kích hoạt "), len(n.detail)))
+        amount = _heal_amount(node)
+        amount_is_estimated = amount is None
+        triggers = {n.trigger_kind for n in relevant}
+        if "periodic" in triggers:
+            interval = node.timing.interval_s or 1.5
+            window = min(HEAL_WINDOW_S, node.timing.duration_s or HEAL_WINDOW_S)
+            times = max(1, min(HEAL_WINDOW_S, int(window / interval)))
+        elif any(n.repeats_heal_on_hit for n in relevant):
+            times = 3
+        else:
+            times = 1
+        # Use an explicit conservative scenario when no comparable HP formula
+        # exists. Keep this assumption distinct from the source's trigger.
+        if amount is None:
+            amount = 150.0 if node.subtype == "lifesteal" or (node.skill_id == "passive" and "periodic" in triggers) else 350.0
+        if "on_kill_assist" in triggers:
+            reliability = 0.35
+        elif node.raw_prop.endswith(".magic-damage-heal"):
+            # Only the team's magic damage can activate this heal.
+            reliability = 0.40
+        elif any("mang dấu" in n.trigger or "đánh dấu" in n.trigger for n in relevant):
+            reliability = 0.45
+        else:
+            reliability = 0.75
+        contact = RA_CONTACT.get(recipient.ra_reachable, 0.15)
+        if any(n.heal_requires_stealth for n in relevant):
+            contact = min(contact, RA_CONTACT["low"])
+        remaining = MISSING_HP - healed_by_recipient.get(recipient.hero_id, 0.0)
+        effective = min(remaining, amount * times * reliability)
+        healed_by_recipient[recipient.hero_id] = healed_by_recipient.get(recipient.hero_id, 0.0) + effective
+        if effective > 0:
+            results.append(PreventableHeal(
+                node, recipient.hero_id, effective, contact, effective * contact * RA_REDUCTION,
+                node.evidence_layer != "LIVE_VN" or amount_is_estimated,
+            ))
+    return tuple(sorted(results, key=lambda h: (-h.prevented_hp, h.node.hero_id, h.node.skill_id)))
 
 
 @dataclass(frozen=True)
@@ -42,6 +151,8 @@ class SymbolicReport:
     prefer_as_slow: bool
     preferred_as_item: str  # "khien-huyen-thoai" | "khien-that-truyen"
     partial_lineup_warning: str | None
+    preventable_heals: tuple[PreventableHeal, ...] = ()
+    prevented_heal_hp: float = 0.0
 
 
 def _evidence_from_heroes(heroes: tuple[str, ...], by_id: dict[str, Any], cap: float = 0.85) -> tuple[float, str]:
@@ -56,6 +167,8 @@ def _evidence_from_heroes(heroes: tuple[str, ...], by_id: dict[str, Any], cap: f
     elif "community_or_unverified" in layers:
         layer = "community_or_unverified"
         conf = round(min(conf, 0.60), 3)
+    elif layers and all(layer == "LIVE_VN" for layer in layers):
+        layer = "LIVE_VN"
     else:
         layer = "official_undated_or_unresolved"
     return conf, layer
@@ -75,7 +188,7 @@ class SymbolicReasoner:
             h.hero_id
             for h in summary.heroes
             if "true" in h.damage_types
-            and any(b in {"fixed", "attack_scaled", "unknown"} for b in h.damage_bases)
+            and any(b in {"fixed", "attack_scaled"} for b in h.damage_bases)
             and not any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in h.damage_bases)
         )
         hp_true_heroes = tuple(
@@ -85,16 +198,12 @@ class SymbolicReasoner:
             and any(b in {"target_max_hp", "target_current_hp", "target_missing_hp"} for b in h.damage_bases)
         )
 
-        # Evaluate anti-heal using heal intensity, frequency/uptime, activation conditions & Thane reachability
-        need_anti_heal = (
-            len(summary.heavy_healer_ids) >= 2
-            or (summary.ra_reachable_heal >= 0.70 and summary.ra_applicability >= 0.55)
-            or (summary.real_heal_pressure >= 0.72 and summary.ra_applicability >= 0.55)
-        )
-        need_anti_heal_early = (
-            (len(summary.heavy_healer_ids) >= 2 and summary.ra_applicability >= 0.55)
-            or (summary.ra_reachable_heal >= 1.10 and summary.ra_applicability >= 0.65)
-        )
+        preventable_heals = estimate_preventable_heal(summary.heroes)
+        prevented_heal_hp = sum(h.prevented_hp for h in preventable_heals)
+        heal_heroes = tuple(dict.fromkeys(h.node.hero_id for h in preventable_heals))
+        # Candidate inclusion thresholds, not mandatory purchases.
+        need_anti_heal = prevented_heal_hp >= 90
+        need_anti_heal_early = prevented_heal_hp >= 240
 
         # Expected baseline MR from boots (~228.5 base lv12 + ~41 aura + 90 Giay kien cuong if taken)
         expected_kien_cuong = (
@@ -114,9 +223,9 @@ class SymbolicReasoner:
                 len(summary.magic_carry_ids) >= 1
                 and (ap_peak >= 0.50 or summary.magic_pressure >= 0.65)
                 and magic_share >= share_threshold
-                and not slot_opportunity_competing
             )
             or (summary.magic_pressure >= 1.20 and magic_share >= 0.28)
+            or (ap_peak >= 0.60 and magic_share >= 0.145 and bool(set(summary.magic_carry_ids) & set(summary.suppression_heroes)))
         )
         if len(summary.magic_carry_ids) >= 2 or magic_share >= 0.36:
             mr_urgency = "high"
@@ -215,14 +324,14 @@ class SymbolicReasoner:
             )
 
         # Group B: Heavy Real Healing vs Shielding & Ra Applicability
-        if summary.heavy_healer_ids:
-            ra_valid = summary.ra_applicability >= 0.45
-            c_b1, l_b1 = _evidence_from_heroes(summary.heavy_healer_ids, by_id, cap=0.88)
+        if heal_heroes:
+            ra_valid = need_anti_heal
+            c_b1, l_b1 = _evidence_from_heroes(heal_heroes, by_id, cap=0.88)
             heal_src_notes = tuple(
                 sorted(
                     {
                         src
-                        for h_id in summary.heavy_healer_ids
+                        for h_id in heal_heroes
                         for src in getattr(by_id[h_id], "node_sources", ())[:3]
                     }
                     | {"packs/catalogs/defense.json"}
@@ -232,17 +341,17 @@ class SymbolicReasoner:
                 SymbolicInference(
                     rule_id="B1-real-healing-and-ra",
                     group="B",
-                    trigger_heroes=summary.heavy_healer_ids,
+                    trigger_heroes=heal_heroes,
                     mechanism_summary=(
-                        f"Địch có hồi máu thực chất ({', '.join(by_id[h].name for h in summary.heavy_healer_ids)}), "
-                        f"áp lực tiếp cận={summary.ra_reachable_heal:.2f}, khả năng áp dụng Tróc nã={summary.ra_applicability:.2f}."
+                        f"Nguồn hồi phục có thể chặn gồm {', '.join(by_id[h].name for h in heal_heroes)}. "
+                        f"Ước tính chặn {prevented_heal_hp:.0f} HP trong kịch bản {HEAL_WINDOW_S} giây."
                     ),
                     threat_label="Hồi máu diện rộng / tự hồi giao tranh",
-                    severity=min(1.0, summary.real_heal_pressure / 1.6),
+                    severity=min(1.0, prevented_heal_hp / 400),
                     countermeasure=(
-                        "Lên Áo choàng thần Ra ở slot 3–4 để duy trì Tróc nã 40% trong 3 giây khi áp sát."
+                        "So Áo choàng thần Ra với món chống chịu cùng mốc vàng. Ưu tiên Ra nếu chạm được người nhận hồi đúng nhịp."
                         if ra_valid
-                        else "Địch hồi phục chủ yếu tuyến sau khó chạm Hỏa diệm liên tục; cân nhắc nhắc đồng đội lên giảm hồi tầm xa thay vì ép Ra sớm."
+                        else "Lượng hồi có thể chặn bằng Hỏa diệm thấp trong kịch bản giao tranh, ưu tiên món chống chịu."
                     ),
                     recommended_items=("ao-choang-than-ra",) if ra_valid else (),
                     discouraged_items=("ao-choang-than-ra",) if not ra_valid else (),
@@ -270,7 +379,7 @@ class SymbolicReasoner:
                     recommended_items=("khien-thanh-quang", "giap-gaia"),
                     discouraged_items=("ao-choang-than-ra",) if not summary.heavy_healer_ids else (),
                     validity_conditions="Áp dụng khi địch tạo lá chắn thuần (Alice, Zip, Aya, Lumburr, Cresht, Toro) mà thiếu hồi máu mạnh.",
-                    exceptions=("Nếu đội địch đồng thời có >=2 nguồn hồi máu cận chiến thực chất, vẫn xét Ra cho phần hồi máu.",),
+                    exceptions=("Nếu có hồi máu thực, xét riêng lượng hồi có thể chặn.",),
                     confidence=c_b2,
                     evidence_layer=l_b2,
                     sources=("evaluations/dataset_d/vn_client_observations_m4_2.jsonl", "hero_mechanisms_v2"),
@@ -288,7 +397,7 @@ class SymbolicReasoner:
                     mechanism_summary="Chiêu cuối áp chế không bị giải trừ bởi Mở trói và không giảm bởi kháng hiệu ứng.",
                     threat_label="Khống chế Áp chế (không giải được)",
                     severity=0.92,
-                    countermeasure="Không kỳ vọng Đại địa Mở trói hay Giày Kiên Cường giải được Áp chế; giữ Chiêu 1 đẩy ngắt kênh hoặc tách chủ lực trước tầm chiêu cuối.",
+                    countermeasure="Giữ chủ lực ngoài tầm. Dùng Chiêu 1 đẩy đối thủ trước khi họ tung áp chế. Khi áp chế đã khóa, ưu tiên chặn sát thương bồi.",
                     recommended_items=("dai-dia-than-khien", "huan-chuong-troy"),
                     discouraged_items=(),
                     validity_conditions="Chỉ đúng với kỹ năng Áp chế thực thụ (Aleister, Arum); các chiêu làm choáng/trói phụ của chính tướng đó vẫn chịu kháng hiệu ứng.",
@@ -531,6 +640,8 @@ class SymbolicReasoner:
             prefer_as_slow=prefer_as_slow,
             preferred_as_item=preferred_as_item,
             partial_lineup_warning=partial_warning,
+            preventable_heals=preventable_heals,
+            prevented_heal_hp=prevented_heal_hp,
         )
 
     def propose_candidates(

@@ -28,6 +28,8 @@ CCType = Literal[
     "taunt",
     "displacement_knockup",
     "suppression",
+    "zone_lock",
+    "forced_drag",
     "trap_unverified",
     "unknown",
 ]
@@ -63,6 +65,7 @@ SustainType = Literal[
 ]
 
 _SUPPRESSION_HEROES = {"aleister", "arum"}
+_ULT_LOCKS: dict[str, CCType] = {"omen": "zone_lock", "roxie": "forced_drag"}
 _CAMOUFLAGE_HEROES = {"elsu", "krizzix"}
 _TRUE_STEALTH_HEROES = {"kaine", "ngo-khong", "quillen", "sinestrea"}
 
@@ -81,10 +84,18 @@ _RX_LIFESTEAL = re.compile(r"hút máu|lifesteal", re.I)
 _RX_HEAL = re.compile(r"hồi máu|hồi phục|hồi lượng máu|hút máu|trị liệu|tự hồi|chuyển hóa thành máu|chuyển thành máu|\bheal\b|lifesteal", re.I)
 _RX_SHIELD_TO_HEAL = re.compile(r"chuyển hóa thành máu|chuyển thành máu|lá chắn.*thành máu", re.I)
 _RX_SHIELD = re.compile(r"lá chắn|giáp ảo|lớp khiên|tạo khiên|nhận khiên|\bshield\b", re.I)
-_RX_ANTI_HEAL = re.compile(r"giảm hồi|trọng thương|heal_reduction|hồi phục[^.;,]{0,30}(?:bị\s*giảm|giảm\s*đi)", re.I)
+_RX_ANTI_HEAL = re.compile(
+    r"giảm\s+(?:khả năng\s+)?hồi\s*(?:máu|phục)|trọng thương|heal_reduction|"
+    r"hồi phục[^.;,]{0,30}(?:bị\s*giảm|giảm\s*đi)",
+    re.I,
+)
 _RX_CC_IMMUNE = re.compile(r"miễn khống|không thể bị ngăn cản|không thể bị khống chế|không thể bị đánh ngắt|cc_immunity", re.I)
 _RX_CLEANSE = re.compile(r"giải hiệu ứng|giải khống|xóa làm chậm|xóa bỏ hiệu ứng", re.I)
 _RX_DMG_IMMUNE = re.compile(r"bất tử|miễn sát thương|miễn tử", re.I)
+_RX_DMG_IMMUNE_CAVEAT = re.compile(
+    r"(?:tránh giả định|chưa xác minh|không có|không phải|không xác nhận)[^.;]{0,35}(?:miễn sát thương|bất tử|miễn tử)",
+    re.I,
+)
 _RX_DMG_REDUCT = re.compile(r"miễn thương|giảm sát thương nhận vào|giảm sát thương phải chịu", re.I)
 _RX_UNTARGET = re.compile(r"không thể.*chọn|không bị chọn làm mục tiêu|untargetable", re.I)
 _RX_STEALTH_NOISE = re.compile(
@@ -112,6 +123,11 @@ _RX_SUSTAINED_COMBAT_HEAL = re.compile(
 )
 _RX_NON_STACKING_HEAL_CAP = re.compile(
     r"không\s*khiến\s*máu\s*hồi\s*nhiều\s*hơn|không\s*cộng\s*thêm\s*hồi|không\s*cộng\s*dồn\s*hồi",
+    re.I,
+)
+_RX_REPEAT_HEAL = re.compile(
+    r"đòn thường cường hóa và tự hồi|linh thú chạm mục tiêu|"
+    r"bốn dấu từ chiêu|mỗi\s*(?:nhịp|lần|nhát|đòn)\b[^.;]{0,55}(?:hồi|trúng)",
     re.I,
 )
 
@@ -220,6 +236,15 @@ class MechanismNode:
     trigger_kind: str = "base"
     has_formula: bool = False
     raw_prop: str = ""
+    formula: dict[str, Any] | None = field(default=None, compare=False, hash=False)
+
+    @property
+    def repeats_heal_on_hit(self) -> bool:
+        return self.trigger_kind == "on_hit" or bool(_RX_REPEAT_HEAL.search(f"{self.trigger} {self.detail}"))
+
+    @property
+    def heal_requires_stealth(self) -> bool:
+        return "tàng hình" in self.detail.lower() and self.trigger_kind in {"base", "periodic", "out_of_combat"}
 
 
 @dataclass(frozen=True)
@@ -326,7 +351,7 @@ def _infer_damage_basis_from_claim(val: dict[str, Any], detail: str) -> DamageBa
     combined = f"{basis} {' '.join(term_bases)} {detail}".lower()
     if "target_max_hp" in combined or "máu tối đa" in combined:
         return "target_max_hp"
-    if "target_missing_hp" in combined or "máu đã mất" in combined:
+    if "target_missing_hp" in combined or re.search(r"máu (?:mục tiêu )?đã mất|hp đã mất", combined):
         return "target_missing_hp"
     if "target_current_hp" in combined or "máu hiện tại" in combined:
         return "target_current_hp"
@@ -474,6 +499,7 @@ class MechanismKnowledgeGraph:
                     trigger_kind=trig_kind,
                     has_formula=has_form,
                     raw_prop=prop,
+                    formula=formula_obj,
                 )
             )
 
@@ -485,6 +511,8 @@ class MechanismKnowledgeGraph:
         if effect == "hard_cc":
             if hero_id in _SUPPRESSION_HEROES and skill_id == "skill-3":
                 _push("cc", "suppression", n_cc="suppression", n_cleanse="uncleansable_no_tenacity")
+            elif skill_id == "skill-3" and (lock := _ULT_LOCKS.get(hero_id)):
+                _push("cc", lock, n_cc=lock, n_cleanse="uncleansable_no_tenacity")
             elif re.search(r"giam|không thể chọn", low_detail) and hero_id == "baldum":
                 _push("cc", "trap_unverified", n_cc="trap_unverified", n_cleanse="unverified")
             elif re.search(r"hất|đẩy|kéo", low_detail):
@@ -512,7 +540,7 @@ class MechanismKnowledgeGraph:
             _push("defense", "cc_immunity", n_conceal="cc_immunity")
         if effect == "cleanse" or _RX_CLEANSE.search(detail):
             _push("defense", "cleanse")
-        if effect == "damage_immunity" or _RX_DMG_IMMUNE.search(detail):
+        if effect == "damage_immunity" or _RX_DMG_IMMUNE.search(_RX_DMG_IMMUNE_CAVEAT.sub("", detail)):
             _push("defense", "damage_immunity")
         if effect == "damage_reduction" or _RX_DMG_REDUCT.search(detail):
             _push("defense", "damage_reduction")
@@ -597,10 +625,26 @@ class MechanismKnowledgeGraph:
                     "target_missing_hp", "mixed", "none", "unknown"
                 }:
                     basis = "unknown"
+                detail = str(eff.get("detail") or sk.get("original_description", ""))
+                raw_p = str(eff.get("raw_prop") or "")
+                if dtype in {"true", "magic", "physical"} and layer != "LIVE_VN" and not eff.get("formula"):
+                    qualified = _infer_damage_basis_from_claim({}, detail)
+                    if qualified in {"target_max_hp", "target_current_hp", "target_missing_hp"}:
+                        basis = qualified
+                if layer != "LIVE_VN" and sub == "damage_immunity" and not (
+                    raw_p.endswith(".damage-immunity")
+                    or _RX_DMG_IMMUNE.search(_RX_DMG_IMMUNE_CAVEAT.sub("", detail))
+                ):
+                    continue
+                if sub == "heal_reduction" and "giảm hồi chiêu" in detail and not _RX_ANTI_HEAL.search(detail):
+                    continue
                 cc_t: CCType = sub if e_kind == "cc" and sub in {"soft_cc", "stun", "freeze", "taunt", "displacement_knockup", "suppression", "trap_unverified"} else "none"  # type: ignore[assignment]
+                if e_kind == "cc" and s_id == "skill-3" and (lock := _ULT_LOCKS.get(hero_id)):
+                    cc_t = lock
+                    sub = lock
                 cleanse: CleansePolicy = (
                     "uncleansable_no_tenacity"
-                    if cc_t == "suppression"
+                    if cc_t in {"suppression", "zone_lock", "forced_drag"}
                     else ("tenacity_partial" if cc_t == "displacement_knockup" else ("cleansable_and_tenacity" if cc_t != "none" else "not_applicable"))
                 )
                 conceal: ConcealmentType = "none"
@@ -620,7 +664,6 @@ class MechanismKnowledgeGraph:
                 c_key = str(eff.get("condition_key") or "base")
                 t_kind = str(eff.get("trigger_kind") or "base")
                 has_f = isinstance(eff.get("formula"), dict)
-                raw_p = str(eff.get("raw_prop") or "")
                 node = MechanismNode(
                     hero_id=hero_id,
                     skill_id=s_id,
@@ -640,7 +683,7 @@ class MechanismKnowledgeGraph:
                     evidence_layer=layer,
                     confidence=float(eff.get("confidence", LAYER_CONFIDENCE_WEIGHT.get(layer, 0.70))),
                     unknown_fields=tuple(v3_hero.get("unknowns", ())) if layer != "LIVE_VN" else (),
-                    detail=str(eff.get("detail") or sk.get("original_description", ""))[:240],
+                    detail=detail[:240],
                     form_id=f_id,
                     effect_kind=e_kind,
                     subtype=sub,
@@ -648,6 +691,7 @@ class MechanismKnowledgeGraph:
                     trigger_kind=t_kind,
                     has_formula=has_f,
                     raw_prop=raw_p,
+                    formula=eff["formula"] if has_f else None,
                 )
                 self._merge_node(dedup_map, node)
         return True
@@ -754,7 +798,7 @@ class MechanismKnowledgeGraph:
             scalar_basis = "unknown"
 
         # 2. Crowd Control & Cleanse policies
-        cc_order = ("suppression", "displacement_knockup", "stun", "freeze", "taunt", "trap_unverified", "soft_cc")
+        cc_order = ("suppression", "zone_lock", "forced_drag", "displacement_knockup", "stun", "freeze", "taunt", "trap_unverified", "soft_cc")
         node_ccs = [c for c in cc_order if any(n.cc_type == c for n in nodes)]
         if node_ccs:
             cc_types = tuple(node_ccs)

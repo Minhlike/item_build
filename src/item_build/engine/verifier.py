@@ -15,7 +15,7 @@ from .constraints import (
 from .knowledge import CDR_CAP, KnowledgeAdapter
 from .mechanism_graph import TeamMechanismSummary
 from .symbolic import SymbolicReport
-from .tactical_planner import TacticalPlanner
+from .tactical_planner import TacticalAction, TacticalPlanner, tactical_action_issue
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,10 @@ _RX_TRUE_PCT_EQ_FIXED = re.compile(
 )
 _RX_HAYATE_PCT_HP = re.compile(r"hayate[^.;\n]{0,40}%\s*(?:máu|hp)(?:\s+tối đa)?\s+chuẩn", re.I)
 _RX_FAKE_LIVE_VN = re.compile(r"(?:18%|75s|thứ tự xuyên giáp).{0,40}đã xác minh\s+LIVE_VN", re.I)
+_RX_ACTIVE_SUPPRESSION_INTERRUPT = re.compile(
+    r"(?:dùng|giữ|tung)\s+chiêu\s*1[^.!?;]{0,40}(?:ngắt|cắt|phá)[^.!?;]{0,32}áp chế\s+đang",
+    re.I,
+)
 
 
 class SemanticVerifier:
@@ -174,6 +178,8 @@ class SemanticVerifier:
             issues.append(VerifierIssue("FIXED_VS_HP_TRUE_DMG", "error", "Nhầm sát thương chuẩn AD của Hayate thành chuẩn % máu."))
         if _RX_FAKE_LIVE_VN.search(all_prose):
             issues.append(VerifierIssue("UNVERIFIED_AS_LIVE_VN", "error", "Gán nhãn giả thuyết chưa xác minh là LIVE_VN."))
+        if _RX_ACTIVE_SUPPRESSION_INTERRUPT.search(combined_text):
+            issues.append(VerifierIssue("ACTIVE_SUPPRESSION_INTERRUPT", "error", "Chỉ dẫn phá áp chế đang hoạt động chưa có bằng chứng."))
 
         # 7b. Build / Rune / Spell vs Explanation consistency
         p_group = classify_thane_purple_group(runes, self.knowledge)
@@ -202,6 +208,29 @@ class SemanticVerifier:
 
         return issues
 
+    @staticmethod
+    def _inspect_actions(
+        bundle: dict[str, Any],
+        summary: TeamMechanismSummary,
+        report: SymbolicReport,
+        chosen_items: list[str],
+        bought_items: list[str] | tuple[str, ...],
+    ) -> list[VerifierIssue]:
+        actions = bundle.get("actions")
+        plan_actions = bundle.get("structured_plan", {}).get("actions")
+        if not actions or actions != plan_actions:
+            return [VerifierIssue("INVALID_TACTICAL_ACTION", "error", "Thiếu hành động có cấu trúc hoặc kế hoạch không nhất quán.")]
+        issues = []
+        for row in actions:
+            try:
+                action = TacticalAction(**{**row, "target_ids": tuple(row["target_ids"]), "conditions": tuple(row["conditions"])})
+                issue = tactical_action_issue(action, summary, report, chosen_items, bought_items)
+            except (KeyError, TypeError, ValueError):
+                issue = "Hành động có cấu trúc sai định dạng."
+            if issue:
+                issues.append(VerifierIssue("INVALID_TACTICAL_ACTION", "error", issue))
+        return issues
+
     def verify_and_repair(
         self,
         *,
@@ -215,6 +244,7 @@ class SemanticVerifier:
         planner: TacticalPlanner | None = None,
         synergy_report: Any | None = None,
         counterfactuals: list[Any] | None = None,
+        bought_items: list[str] | tuple[str, ...] = (),
     ) -> tuple[dict[str, Any], VerifierReport]:
         """Verify all semantic invariants and automatically repair up to 2 passes if needed."""
         bundle = {
@@ -236,7 +266,7 @@ class SemanticVerifier:
                 explanation_text=bundle["explanation_text"],
                 uncertainty_notes=bundle["uncertainty_notes"],
                 summary=summary,
-            )
+            ) + self._inspect_actions(bundle, summary, report, chosen_items, bought_items)
             if not issues:
                 return bundle, VerifierReport(
                     passed=True,
@@ -257,7 +287,7 @@ class SemanticVerifier:
                         bundle["full"] = rx.sub("địch", bundle["full"])
                         bundle["explanation_text"] = rx.sub("địch", bundle["explanation_text"])
 
-            if "UNOWNED_ITEM_INSTRUCTION" in codes or "TRUNCATED_SENTENCE" in codes or "FAST_DRAFT_WORD_LIMIT" in codes:
+            if codes & {"UNOWNED_ITEM_INSTRUCTION", "TRUNCATED_SENTENCE", "FAST_DRAFT_WORD_LIMIT", "INVALID_TACTICAL_ACTION", "ACTIVE_SUPPRESSION_INTERRUPT"}:
                 if planner is not None:
                     regen = planner.plan(
                         summary,
@@ -268,6 +298,7 @@ class SemanticVerifier:
                         runes=runes,
                         spell=spell,
                         counterfactuals=counterfactuals,
+                        bought_items=bought_items,
                     )
                     bundle.update(regen)
                 if len(bundle["fast_draft"].split()) > 50 or not bundle["fast_draft"].strip().endswith("."):
@@ -300,6 +331,7 @@ class SemanticVerifier:
                         runes=runes,
                         spell=spell,
                         counterfactuals=counterfactuals,
+                        bought_items=bought_items,
                     )
                     bundle.update(regen)
 
@@ -313,7 +345,7 @@ class SemanticVerifier:
             explanation_text=bundle["explanation_text"],
             uncertainty_notes=bundle["uncertainty_notes"],
             summary=summary,
-        )
+        ) + self._inspect_actions(bundle, summary, report, chosen_items, bought_items)
         return bundle, VerifierReport(
             passed=len(final_issues) == 0,
             repaired=repaired,

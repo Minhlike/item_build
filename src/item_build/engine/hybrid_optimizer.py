@@ -23,7 +23,7 @@ from .simulator import (
     evaluate_budget_bridge_survival,
     evaluate_build,
 )
-from .symbolic import SymbolicReport
+from .symbolic import RA_ITEM, SymbolicReport
 
 EXPANDED_DEFENSE_POOL: tuple[str, ...] = (
     "khien-that-truyen",
@@ -270,24 +270,25 @@ def compute_v2_axes(
     checks.append(mr_score)
     trace_parts.append(f"mr_s34={mr_score:.2f}")
 
-    # 4d. Anti-heal (zero credit for Ra when inapplicable or only shields)
-    if report.need_anti_heal:
-        ra_eff = max(0.15, summary.ra_applicability) if summary.heavy_healer_ids else 0.0
-        if "ao-choang-than-ra" in slot34:
-            ra_score = ra_eff
-        elif "ao-choang-than-ra" in item_set:
-            ra_score = 0.55 * ra_eff
-        else:
-            ra_score = 0.0 if report.need_anti_heal_early else 0.35
+    # 4d. Estimated healing actually denied after finishing Ra. Compare at
+    # common gold budgets, before averaging with MR and physical counters.
+    # The survival axes retain the defensive opportunity cost of that slot.
+    ra_slot = items.index(RA_ITEM) + 1 if RA_ITEM in item_set else 0
+    if ra_slot:
+        prices = [knowledge.items[item].price.value for item in items[:ra_slot]]
+        purchase_gold = sum(prices) if all(isinstance(price, (int, float)) and price > 0 for price in prices) else float("inf")
+        access = (
+            0.30 * (purchase_gold <= 4800)
+            + 0.45 * (purchase_gold <= 6900)
+            + 0.25
+        )
+        effective_denial = report.prevented_heal_hp * access
+        # Center on zero so a slot spent on very little anti-heal competes
+        # poorly with a defensive alternative even if it has similar stats.
+        ra_adjustment = _clamp01(effective_denial / 400) - 0.20
     else:
-        if "ao-choang-than-ra" in slot34:
-            ra_score = 0.25 if summary.shield_pressure >= 0.55 else 0.45
-        elif "ao-choang-than-ra" in item_set:
-            ra_score = 0.65
-        else:
-            ra_score = 1.0
-    checks.append(ra_score)
-    trace_parts.append(f"ra={ra_score:.2f}")
+        effective_denial, ra_adjustment = 0.0, 0.0
+    trace_parts.append(f"ra_s{ra_slot}={effective_denial:.0f}hp")
 
     # 4e. AS-slow / Physical / %HP true-damage armor match
     if report.prefer_as_slow:
@@ -311,13 +312,13 @@ def compute_v2_axes(
     checks.append(arm_score)
     trace_parts.append(f"arm={arm_score:.2f}")
 
-    mech_axis = round(_clamp01(sum(checks) / len(checks)), 4)
+    mech_axis = round(_clamp01(0.83 * sum(checks) / len(checks) + 0.17 * (0.20 + ra_adjustment)), 4)
 
     # 5. Combat sustain (penalizes blind slot-3 Phu chu when facing heavy magic/antiheal/%HP true without MR)
     sustain_raw = (
         0.55 * ev.objectives["sustained_survival"]
         + 0.25 * (1.0 if "phu-chu-truong-sinh" in item_set else 0.50)
-        + 0.20 * (1.0 if "giap-gaia" in item_set else (0.75 if "ao-choang-than-ra" in item_set else 0.55))
+        + 0.20 * (1.0 if "giap-gaia" in item_set else 0.55)
     )
     if items[2] == "phu-chu-truong-sinh" and report.require_mr_by_slot4 and mr_item not in slot34:
         sustain_raw -= 0.14
@@ -732,6 +733,8 @@ class HybridThaneOptimizer:
         if not ordered_cands:
             for preset in SAVED_PRESETS.values():
                 _register(list(preset["items"]), "preset_fallback")
+        if not ordered_cands:
+            raise ValueError("Dãy trang bị đã mua không có phương án hoàn thành hợp lệ cho Thane SP.")
 
         raw_evals: list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str]]] = []
 

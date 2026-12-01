@@ -359,6 +359,7 @@ class ThaneEngine:
                     runes=runes,
                     spell=spell,
                     counterfactuals=v4_counterfactuals,
+                    bought_items=request.bought_items,
                 )
                 tactics, v2_verifier_report = self.verifier.verify_and_repair(
                     chosen_items=chosen_items,
@@ -371,6 +372,7 @@ class ThaneEngine:
                     planner=self.planner,
                     synergy_report=v4_synergy,
                     counterfactuals=v4_counterfactuals,
+                    bought_items=request.bought_items,
                 )
                 v2_actions = tactics.get("actions", [])
                 v2_structured_plan = tactics.get("structured_plan")
@@ -477,6 +479,20 @@ class ThaneEngine:
                         "real_heal_pressure": v2_summary.real_heal_pressure,
                         "ra_reachable_heal": v2_summary.ra_reachable_heal,
                         "ra_applicability": v2_summary.ra_applicability,
+                        "ra_prevented_hp_scenario": v2_sym_report.prevented_heal_hp if v2_sym_report else 0.0,
+                        "ra_heal_events": [
+                            {
+                                "hero_id": event.node.hero_id,
+                                "skill_id": event.node.skill_id,
+                                "recipient_id": event.recipient_id,
+                                "evidence_layer": event.node.evidence_layer,
+                                "used_candidate_amount": event.used_candidate_amount,
+                                "effective_heal_hp": round(event.effective_heal_hp, 1),
+                                "contact_share": event.contact_share,
+                                "prevented_hp": round(event.prevented_hp, 1),
+                            }
+                            for event in (v2_sym_report.preventable_heals if v2_sym_report else ())
+                        ],
                         "heavy_healer_ids": list(v2_summary.heavy_healer_ids),
                         "shield_pressure": v2_summary.shield_pressure,
                         "shield_hero_ids": list(v2_summary.shield_hero_ids),

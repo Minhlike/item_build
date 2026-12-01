@@ -312,9 +312,9 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
                 game_phase=c.get("game_phase"),
                 match_state=c.get("match_state"),
                 current_gold=c.get("current_gold"),
-                owned_items=c.get("owned_items", []),
+                bought_items=c.get("bought_items", c.get("owned_items", [])),
                 fast_draft=bool(c.get("fast_draft", True)),
-                explain=False,
+                explain=bool(c.get("explain", False)),
             )
             t0 = time.perf_counter()
             resp = controller.engine.advise(req)
@@ -331,7 +331,10 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
                     "enchantments": resp.enchantments.model_dump(),
                     "runes": resp.runes.model_dump(),
                     "tactic_fast_draft": resp.tactic_fast_draft,
+                    "tactic_full": resp.tactic_full,
                     "tactic_word_count": len(resp.tactic_fast_draft.split()),
+                    "tactical_plan": (resp.explanation or {}).get("structured_tactical_plan"),
+                    "verifier": (resp.explanation or {}).get("verifier"),
                     "constraint_violations": resp.constraint_violations,
                     "latency_ms": round(dur, 2),
                 }
