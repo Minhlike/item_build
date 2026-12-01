@@ -181,7 +181,7 @@ def _countermeasures_for_effect(node: MechanismNode) -> list[tuple[str, str]]:
     elif node.concealment_defense == "true_stealth":
         out.append(("item:dai-dia-ma-nhan", "Soi lộ tàng hình thật bảo kê tuyến sau"))
     elif node.damage_basis in {"target_max_hp", "target_current_hp", "target_missing_hp"}:
-        out.append(("item:khien-huyen-thoai", "Giảm tốc đánh + giáp thay vì chỉ nhồi máu thuần"))
+        out.append(("item:khien-that-truyen", "Giảm tốc đánh trong tầm hào quang, phối hợp giãn góc trước sát thương chuẩn"))
     elif node.effect_kind == "modifier" and node.subtype in {"armor_pen", "armor_reduction"}:
         out.append(("item:khien-thanh-quang", "Bổ sung lá chắn + giảm sát thương khi giáp bị xuyên"))
     return out
@@ -420,7 +420,7 @@ def analyze_team_synergies(
                     skill_evidence=refs,
                     evidence_layer=lay,
                     uncertainty_flags=("pen_order_unverified_live_vn",),
-                    countermeasures=("khien-huyen-thoai", "khien-that-truyen", "giay-ho-ve", "khien-thanh-quang"),
+                    countermeasures=("khien-that-truyen", "giay-ho-ve", "khien-thanh-quang"),
                 )
             )
             combo_scores["armor_pen_physical"] = round(sev, 4)
@@ -435,7 +435,7 @@ def analyze_team_synergies(
         )
         if both or summary.hp_true_pressure >= 0.55 or len(fixed_true_heroes) >= 2:
             parts, refs, lay = _collect_evidence(fixed_true_heroes + hp_pct_heroes)
-            cms = ["khien-huyen-thoai", "khien-thanh-quang", "giap-ho-menh"] if hp_pct_heroes else ["giay-ho-ve", "khien-huyen-thoai"]
+            cms = ["khien-thanh-quang", "giap-ho-menh", "ao-choang-bang-gia"] if hp_pct_heroes else ["giay-ho-ve", "khien-that-truyen"]
             synergies.append(
                 SynergySignal(
                     synergy_id="true_plus_hp_pct",

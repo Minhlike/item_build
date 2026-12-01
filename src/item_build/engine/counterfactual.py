@@ -3,9 +3,16 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .constraints import RuneAllocation, compute_rune_stats, validate_items
+from .constraints import (
+    THANE_RUNE_PAGE_NAMES,
+    RuneAllocation,
+    compute_rune_stats,
+    thane_rune_page,
+    thane_rune_page_name,
+    validate_items,
+)
 from .hybrid_optimizer import V2_AXIS_NAMES, _regime_scores, compute_v2_axes
-from .knowledge import CDR_CAP, KnowledgeAdapter
+from .knowledge import KnowledgeAdapter
 from .mechanism_graph import TeamMechanismSummary
 from .simulator import (
     DEFAULT_ASSUMPTIONS,
@@ -59,36 +66,13 @@ def _legal_swap(
         return None
     cand = list(base_items)
     cand[idx] = new_item
-    if validate_items(cand, knowledge, rune_cdr=0.0):
+    if validate_items(cand, knowledge):
         return None
     return cand
 
 
-def _item_cdr(items: list[str], knowledge: KnowledgeAdapter) -> float:
-    return sum(
-        float(knowledge.items[iid].cdr.value)
-        for iid in items
-        if knowledge.items[iid].cdr.is_known and isinstance(knowledge.items[iid].cdr.value, (int, float))
-    )
-
-
-def _cap_safe_rune_stats(
-    items: list[str],
-    runes: RuneAllocation,
-    knowledge: KnowledgeAdapter,
-) -> tuple[dict[str, float], float]:
-    rstats = compute_rune_stats(runes, knowledge)
-    rcdr = rstats.get("stat.cooldown-reduction", 0.0) + rstats.get("stat.cdr", 0.0)
-    icdr = _item_cdr(items, knowledge)
-    if icdr + rcdr > CDR_CAP + 1e-6:
-        safe = RuneAllocation(red=runes.red, purple=runes.purple, green={"xanh-iii-giap-giap-phep": 10})
-        rstats = compute_rune_stats(safe, knowledge)
-        rcdr = rstats.get("stat.cooldown-reduction", 0.0) + rstats.get("stat.cdr", 0.0)
-    return rstats, rcdr
-
-
 def _collect_live_vn_facts(items: list[str], knowledge: KnowledgeAdapter) -> list[str]:
-    facts = ["Chỉ số gốc Thane thuần (3835 HP / 166 Giáp / 80 GP, k=600) & giá KTQ 2040g / KHT 2180g (đo client VN)."]
+    facts = ["Chỉ số gốc Thane thuần (3835 HP / 166 Giáp / 80 GP, k=600) (đo client VN)."]
     live_prices = [
         f"{knowledge.items[iid].name}: {int(knowledge.items[iid].price.value)}g"
         for iid in items
@@ -119,7 +103,8 @@ def _eval_pair(
     threat = summary.enhanced_threat
 
     def _run_one(itms: list[str], rns: RuneAllocation, sp: str):
-        rstats, rcdr = _cap_safe_rune_stats(itms, rns, knowledge)
+        rstats = compute_rune_stats(rns, knowledge)
+        rcdr = rstats.get("stat.cooldown-reduction", 0.0) + rstats.get("stat.cdr", 0.0)
         ck = tuple(sorted(rstats.items()))
         cache = caches.setdefault(ck, {})
         ev = evaluate_build(
@@ -285,7 +270,7 @@ class CounterfactualAnalyzer:
         if "ao-choang-than-ra" in item_set:
             ra_idx = chosen_items.index("ao-choang-than-ra")
             alt_ra = None
-            for repl in ("khien-thanh-quang", "khien-huyen-thoai", "giap-ho-menh", "ao-choang-bang-gia"):
+            for repl in ("khien-thanh-quang", "khien-that-truyen", "giap-ho-menh", "ao-choang-bang-gia"):
                 alt_ra = _legal_swap(chosen_items, ra_idx, repl, knowledge)
                 if alt_ra is not None:
                     break
@@ -339,7 +324,7 @@ class CounterfactualAnalyzer:
             swap_target = 4 if ra_idx != 4 else 2
             alt_pos = list(chosen_items)
             alt_pos[ra_idx], alt_pos[swap_target] = alt_pos[swap_target], alt_pos[ra_idx]
-            if not validate_items(alt_pos, knowledge, rune_cdr=0.0):
+            if not validate_items(alt_pos, knowledge):
                 out.append(
                     _make_cmp(
                         "ra_slot3_vs_slot5",
@@ -409,63 +394,10 @@ class CounterfactualAnalyzer:
                     )
                 )
 
-        # 4. KHT vs KTT
-        if "khien-huyen-thoai" in item_set:
-            k_idx = chosen_items.index("khien-huyen-thoai")
-            alt_ktt = _legal_swap(chosen_items, k_idx, "khien-that-truyen", knowledge)
-            if alt_ktt is not None:
-                out.append(
-                    _make_cmp(
-                        "kht_vs_ktt",
-                        "Khiên huyền thoại vs Khiên thất truyền",
-                        "Khiên huyền thoại",
-                        "Khiên thất truyền",
-                        chosen_items,
-                        chosen_runes,
-                        chosen_spell,
-                        alt_ktt,
-                        chosen_runes,
-                        chosen_spell,
-                        lambda ax, sc, u, s4, g4, fl, cc: (
-                            f"[Mô phỏng] KHT: mốc 4={s4:+.3f}, sustained={sc.get('sustained_dps', 0.0):+.3f}; "
-                            f"[Heuristic] cuối trận={ax['lategame_survival']:+.3f}, utility={u:+.3f} (360 giáp + 20% CDR, ít bị phạt trước ST %HP)."
-                        ),
-                    )
-                )
-        elif "khien-that-truyen" in item_set:
-            k_idx = chosen_items.index("khien-that-truyen")
-            alt_kht = _legal_swap(chosen_items, k_idx, "khien-huyen-thoai", knowledge)
-            if alt_kht is not None:
-                out.append(
-                    _make_cmp(
-                        "kht_vs_ktt",
-                        "Khiên thất truyền vs Khiên huyền thoại",
-                        "Khiên thất truyền",
-                        "Khiên huyền thoại",
-                        chosen_items,
-                        chosen_runes,
-                        chosen_spell,
-                        alt_kht,
-                        chosen_runes,
-                        chosen_spell,
-                        lambda ax, sc, u, s4, g4, fl, cc: (
-                            f"[Mô phỏng] KTT: mốc 4={s4:+.3f}, burst={sc.get('burst_clean', 0.0):+.3f}; "
-                            f"[Heuristic] cuối trận={ax['lategame_survival']:+.3f}, utility={u:+.3f} (1200 Máu đệm chống phép/hỗn hợp)."
-                        ),
-                    )
-                )
-
-        # 5. 10% MS (Nhóm A) vs 4% MS (Nhóm B) runes on identical items & spell (simultaneous mobility, HP, sustain, peel)
-        cur_ms = compute_rune_stats(chosen_runes, knowledge)
-        cur_ms_val = cur_ms.get("stat.move-speed", 0.0) + cur_ms.get("stat.move", 0.0)
-        alt_purple_a = {"tim-iii-toc-danh-toc-chay": 10}
-        alt_purple_b = {"tim-iii-mau-hoi-mau-toc-chay": 10}
-        is_10ms = abs(cur_ms_val - 0.10) <= 1e-4
-        alt_runes = RuneAllocation(
-            red=chosen_runes.red,
-            purple=alt_purple_b if is_10ms else alt_purple_a,
-            green=chosen_runes.green,
-        )
+        # Compare complete confirmed pages on the same equipment and spell.
+        current_page = thane_rune_page_name(chosen_runes, knowledge)
+        other_page = next(name for name in THANE_RUNE_PAGE_NAMES if name != current_page)
+        alt_runes = thane_rune_page(other_page, knowledge)
 
         def _rune_detail(ax_d, sc_d, rs_a, rs_b) -> dict[str, float]:
             ms_a = rs_a.get("stat.move-speed", 0.0) + rs_a.get("stat.move", 0.0)
@@ -484,9 +416,9 @@ class CounterfactualAnalyzer:
         out.append(
             _make_cmp(
                 "ms10_vs_ms4_runes",
-                "Ngọc tím 10% tốc chạy (Nhóm A) vs 4% tốc chạy + 450 máu (Nhóm B)",
-                "10% tốc chạy (Nhóm A)" if is_10ms else "4% tốc chạy + 450 máu (Nhóm B)",
-                "4% tốc chạy + 450 máu (Nhóm B)" if is_10ms else "10% tốc chạy (Nhóm A)",
+                "Tank và Máu Thane ở cùng trang bị",
+                current_page,
+                other_page,
                 chosen_items,
                 chosen_runes,
                 chosen_spell,
@@ -502,7 +434,7 @@ class CounterfactualAnalyzer:
                 ),
                 extra_detail_fn=_rune_detail,
                 extra_heuristic_notes=[
-                    "Chỉ số ngọc (4%/10% MS, 450 HP, 52 hồi/5s) từ packs/catalogs/runes.json (official_undated_or_unresolved, chưa xác minh LIVE_VN)."
+                    "Hai bảng đủ 30 viên và tổng chỉ số đã được đối chiếu với ảnh client của người chơi."
                 ],
             )
         )

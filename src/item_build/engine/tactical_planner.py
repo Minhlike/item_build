@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
+from .constraints import thane_rune_page_name
 from .knowledge import KnowledgeAdapter
 from .mechanism_graph import MechanismNode, TeamMechanismSummary
 from .symbolic import RA_ITEM, SymbolicReport
@@ -690,13 +691,8 @@ class TacticalPlanner:
             if it.do_not_chase
         ]
 
-        rune_ms_label = "4% tốc chạy + 450 máu (Nhóm B)"
-        if runes is not None:
-            from .constraints import compute_rune_move_speed
-
-            rms = compute_rune_move_speed(runes, knowledge)
-            if abs(rms - 0.10) <= 1e-4:
-                rune_ms_label = "10% tốc chạy (Nhóm A)"
+        rune_page_name = thane_rune_page_name(runes, knowledge) if runes is not None else None
+        rune_ms_label = rune_page_name or "đã chọn"
 
         support_action = next((a for a in actions if a.required_item == sup), None)
         ra_action = next((a for a in actions if a.kind == "reduce_heal"), None)
@@ -777,9 +773,7 @@ class TacticalPlanner:
             dmg_notes.append(f"có hồi phục từ {healers}, bộ đồ ưu tiên chống chịu theo mốc vàng sau khi xét lượng hồi có thể chặn")
         elif summary.shield_hero_ids:
             dmg_notes.append("giảm hồi không tác động lên lá chắn")
-        if "khien-huyen-thoai" in chosen_items:
-            dmg_notes.append("ưu tiên Khiên huyền thoại lấy 360 giáp, giảm tốc đánh và 20% giảm hồi chiêu")
-        elif "khien-that-truyen" in chosen_items:
+        if "khien-that-truyen" in chosen_items:
             dmg_notes.append("dùng Khiên thất truyền tăng máu kết hợp giáp giảm tốc đánh")
         if dmg_notes:
             expl_parts.append(f"Mốc 3–4 ({s3_name} → {s4_name}): " + "; ".join(dmg_notes) + ".")
@@ -812,7 +806,7 @@ class TacticalPlanner:
             uncertainty_notes.append(
                 "Lượng hồi chặn được là giả định cho 6 giây giao tranh. Nếu không chạm người nhận đúng nhịp, giảm lợi ích của Ra."
             )
-        if "hayate" in enemy_set and item_set & {"khien-that-truyen", "khien-huyen-thoai"}:
+        if "hayate" in enemy_set and "khien-that-truyen" in item_set:
             uncertainty_notes.append("Chưa xác minh giảm tốc đánh có đổi số phi tiêu chiêu cuối Hayate ở VN. Chỉ tính khiên cho phần tốc đánh và sát thương vật lý.")
         for row in decision_evidence:
             if row["evidence_layer"] != "LIVE_VN" and row["mechanism"] == "Áp chế một mục tiêu":

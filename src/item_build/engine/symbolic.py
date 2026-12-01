@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .constraints import validate_items
+from .constraints import THANE_RUNE_CDR, validate_items
 from .knowledge import KnowledgeAdapter
 from .mechanism_graph import HeroMechanismProfile, MechanismNode, TeamMechanismSummary
 
@@ -149,7 +149,7 @@ class SymbolicReport:
     need_anti_heal: bool
     need_anti_heal_early: bool
     prefer_as_slow: bool
-    preferred_as_item: str  # "khien-huyen-thoai" | "khien-that-truyen"
+    preferred_as_item: str
     partial_lineup_warning: str | None
     preventable_heals: tuple[PreventableHeal, ...] = ()
     prevented_heal_hp: float = 0.0
@@ -248,8 +248,8 @@ class SymbolicReasoner:
                     mechanism_summary=f"Áp lực vật lý ({len(phys_heroes)} nguồn sát thương vật lý, crits={summary.crit_pressure:.2f}).",
                     threat_label="Sát thương vật lý chủ lực/đấu sĩ",
                     severity=min(1.0, summary.physical_pressure / 2.2),
-                    countermeasure="Ưu tiên Giáp Hộ Vệ khi ít khống chế và ghép Khiên Huyền Thoại hoặc Khiên Thất Truyền đúng mốc.",
-                    recommended_items=("khien-huyen-thoai", "khien-that-truyen", "giay-ho-ve"),
+                    countermeasure="Xét Giày Hộ Vệ khi ít khống chế và Khiên thất truyền khi có nguồn đánh thường trong tầm.",
+                    recommended_items=("khien-that-truyen", "giay-ho-ve"),
                     discouraged_items=(),
                     validity_conditions="Có hiệu lực với sát thương vật lý đánh thường/chí mạng; bị xuyên giáp theo công thức k=600.",
                     exceptions=("Không giảm sát thương chuẩn của Hayate/Maloch/Florentino.",),
@@ -313,7 +313,7 @@ class SymbolicReasoner:
                     threat_label="Sát thương chuẩn theo %HP mục tiêu",
                     severity=min(1.0, 0.45 + 0.22 * len(hp_true_heroes)),
                     countermeasure="Không ỷ nhiều máu đứng solo; giữ Chiêu 1 cắt nhịp combo và ưu tiên đa dụng/hồi sinh thay vì chỉ dồn HP thô.",
-                    recommended_items=("giap-ho-menh", "ao-choang-bang-gia", "khien-huyen-thoai"),
+                    recommended_items=("giap-ho-menh", "ao-choang-bang-gia"),
                     discouraged_items=(),
                     validity_conditions="Chỉ kích hoạt khi tướng địch thực sự có cơ chế chuẩn theo %HP đích (không đánh đồng với chuẩn cố định).",
                     exceptions=("Chuẩn theo %HP bỏ qua giáp vật lý lẫn giáp phép; chỉ giảm được bằng miễn thương % (nội tại Thane) hoặc né/ngắt combo.",),
@@ -548,12 +548,7 @@ class SymbolicReasoner:
 
         # Group F: Attack-Speed Slow Limits
         prefer_as_slow = len(summary.as_dependent_carries) >= 1 and summary.physical_pressure >= 0.70
-        # Choose KHT vs KTT carefully: KHT brings 360 armor + 20% CDR + 5m aura (great vs sustained AS + when Thane wants CDR/no HP feed to %HP true dmg)
-        preferred_as_item = (
-            "khien-huyen-thoai"
-            if (len(summary.as_dependent_carries) >= 1 or hp_true_heroes)
-            else "khien-that-truyen"
-        )
+        preferred_as_item = "khien-that-truyen"
         if summary.as_dependent_carries or summary.ability_caster_carries:
             c_f, l_f = _evidence_from_heroes(summary.as_dependent_carries or summary.ability_caster_carries, by_id, cap=0.80)
             inferences.append(
@@ -567,12 +562,12 @@ class SymbolicReasoner:
                     ),
                     threat_label="Sát thương đánh thường theo tốc đánh vs dồn kỹ năng",
                     severity=0.75 if summary.as_dependent_carries else 0.35,
-                    countermeasure="Dùng Khiên Huyền Thoại (360 giáp, 20% CDR, hào quang -30% tốc đánh) hoặc Khiên Thất Truyền khi đối đầu carry đánh thường.",
+                    countermeasure="Ưu tiên Khiên thất truyền khi giữ được xạ thủ đánh thường trong tầm hiệu ứng.",
                     recommended_items=(preferred_as_item,),
                     discouraged_items=(),
                     validity_conditions="Giảm tốc đánh tác động chủ yếu lên đòn đánh thường; không tự động làm giảm sát thương kỹ năng thuần.",
                     exceptions=(
-                        "Cả hai món cùng nhóm duy nhất 'linh-gac' không cộng dồn khi mua chung; ảnh hưởng tốc đánh lên số phi tiêu ult Hayate chưa được xác minh LIVE_VN.",
+                        "Ảnh hưởng tốc đánh lên số phi tiêu chiêu cuối Hayate chưa được xác minh LIVE_VN.",
                     ),
                     confidence=c_f,
                     evidence_layer=l_f,
@@ -596,7 +591,7 @@ class SymbolicReasoner:
                     threat_label="Bất định đội hình do thiếu dữ liệu",
                     severity=min(1.0, 0.35 + 0.15 * summary.missing_enemy_slots),
                     countermeasure="Ưu tiên bộ khung cân bằng (Thần khiên/Mở trói + Kiên cường/Hộ vệ + Giáp đa dụng và Gaia/Troy dự phòng cho các slot chưa lộ).",
-                    recommended_items=("giap-gaia", "phu-chu-truong-sinh", "khien-huyen-thoai"),
+                    recommended_items=("giap-gaia", "phu-chu-truong-sinh", "khien-thanh-quang"),
                     discouraged_items=(),
                     validity_conditions=f"Áp dụng bất cứ khi nào thiếu từ 1 đến 4 tướng địch (hiện thiếu {summary.missing_enemy_slots}).",
                     exceptions=("Khi đội hình địch lộ đủ 5 tướng, có thể xoay slot 4–5 chuyên biệt hơn.",),
@@ -651,7 +646,7 @@ class SymbolicReasoner:
         knowledge: KnowledgeAdapter,
         *,
         bought_items: list[str] = (),
-        rune_cdr: float = 0.0,
+        rune_cdr: float = THANE_RUNE_CDR,
     ) -> list[list[str]]:
         """Synthesize diverse, valid 6-item build templates grounded in SymbolicReport."""
         sup_list = [bought_items[0]] if bought_items and bought_items[0].startswith(("dai-dia-", "liet-hoa-")) else list(report.preferred_supports[:2])
@@ -662,17 +657,18 @@ class SymbolicReasoner:
             if report.prefer_troy_over_gaia is True
             else ["giap-gaia", "huan-chuong-troy"]
         )
-        armor_opts = [report.preferred_as_item, "khien-that-truyen" if report.preferred_as_item == "khien-huyen-thoai" else "khien-huyen-thoai", "khien-thanh-quang"]
         templates: list[tuple[str, str, str, str]] = []
 
         primary_mr = mr_opts[0]
         alt_mr = mr_opts[1]
-        primary_arm = armor_opts[0]
-        alt_arm = "khien-thanh-quang"
+        primary_arm = report.preferred_as_item if report.prefer_as_slow or summary.hp_true_pressure >= 0.65 else "khien-thanh-quang"
+        alt_arm = "khien-thanh-quang" if primary_arm == "khien-that-truyen" else "khien-that-truyen"
 
         if report.need_anti_heal_early:
             templates.append(("ao-choang-than-ra", primary_mr, primary_arm, "phu-chu-truong-sinh"))
             templates.append((primary_mr, "ao-choang-than-ra", primary_arm, "giap-ho-menh"))
+            templates.append((primary_arm, primary_mr, alt_arm, "phu-chu-truong-sinh"))
+            templates.append((primary_mr, primary_arm, alt_arm, "phu-chu-truong-sinh"))
             templates.append(("ao-choang-than-ra", primary_arm, primary_mr, "phu-chu-truong-sinh"))
             templates.append(("ao-choang-than-ra", alt_mr, alt_arm, "phu-chu-truong-sinh"))
         elif report.require_mr_by_slot4:
@@ -684,7 +680,7 @@ class SymbolicReasoner:
                 templates.append((primary_mr, "ao-choang-than-ra", primary_arm, "phu-chu-truong-sinh"))
         else:
             templates.append((primary_arm, primary_mr, "ao-choang-bang-gia", "phu-chu-truong-sinh"))
-            templates.append((primary_arm, "khien-thanh-quang", primary_mr, "phu-chu-truong-sinh"))
+            templates.append((primary_arm, alt_arm, primary_mr, "phu-chu-truong-sinh"))
             templates.append(("ao-choang-bang-gia", primary_arm, primary_mr, "giap-ho-menh"))
             templates.append((primary_arm, "phu-chu-truong-sinh", alt_arm, "giap-ho-menh"))
             if report.need_anti_heal:
@@ -707,7 +703,7 @@ class SymbolicReasoner:
                     cand = [sup, boot, d3, d4, d5, d6]
                     if bought_items and any(cand[i] != bt for i, bt in enumerate(bought_items[:6])):
                         continue
-                    if validate_items(cand, knowledge, rune_cdr=rune_cdr):
+                    if validate_items(cand, knowledge, rune_cdr=max(THANE_RUNE_CDR, rune_cdr)):
                         continue
                     tc = tuple(cand)
                     if tc not in seen:

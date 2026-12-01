@@ -36,7 +36,7 @@ RUNE_RED = "#F87171"
 RUNE_PURPLE = "#C084FC"
 RUNE_GREEN = "#4ADE80"
 FONT_FAMILY = "Segoe UI"
-AI_CHECKPOINT_TAG = "Beta v1.0 · 5ccf526"
+AI_CHECKPOINT_TAG = "V4.1"
 
 PARITY_TEST_LINEUPS: tuple[tuple[str, list[str]], ...] = (
     ("mixed_meta", ["tulen", "hayate", "florentino", "nakroth", "helen"]),
@@ -320,6 +320,7 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
             resp = controller.engine.advise(req)
             dur = (time.perf_counter() - t0) * 1000.0
             lat_ms.append(dur)
+            view = controller.build_structured_view(resp, fast_draft=req.fast_draft, explain=False)
             results.append(
                 {
                     "case_id": cid,
@@ -328,8 +329,11 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
                     "enemies": [e["id"] for e in resp.enemies],
                     "items": [{"slot": it.slot, "id": it.id, "dot": it.dot, "name": it.name} for it in resp.items],
                     "spell": resp.spell,
+                    "alt_spell": resp.alt_spell,
                     "enchantments": resp.enchantments.model_dump(),
                     "runes": resp.runes.model_dump(),
+                    "rune_page": view["rune_page"],
+                    "rune_totals": view["rune_totals"],
                     "tactic_fast_draft": resp.tactic_fast_draft,
                     "tactic_full": resp.tactic_full,
                     "tactic_word_count": len(resp.tactic_fast_draft.split()),
@@ -1535,10 +1539,11 @@ def launch_beta_desktop(
             for tw in (srow, sw, stxt):
                 DarkTooltip(tw, snode["tooltip"])
 
-        # 4. Runes card (Red / Purple / Green exact counts including 5+5)
+        # 4. Runes card and totals for the selected client page.
         for ch in rune_card.winfo_children():
             ch.destroy()
-        tk.Label(rune_card, text="BẢNG NGỌC", bg=BG_SURFACE, fg=ACCENT_GOLD, font=(FONT_FAMILY, 9, "bold")).pack(
+        rune_title = f"BẢNG NGỌC · {view['rune_page']}" if view["rune_page"] else "BẢNG NGỌC"
+        tk.Label(rune_card, text=rune_title, bg=BG_SURFACE, fg=ACCENT_GOLD, font=(FONT_FAMILY, 9, "bold")).pack(
             anchor=tk.W, pady=(0, 4)
         )
         color_accent = {"red": RUNE_RED, "purple": RUNE_PURPLE, "green": RUNE_GREEN}

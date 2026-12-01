@@ -1,6 +1,7 @@
 from collections import defaultdict
 from itertools import combinations
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
@@ -15,6 +16,7 @@ class Preference(Model):
     role: Id
     excluded_items: list[Id]
     manual_activation: dict[Id, bool]
+    rune_pages: dict[Nonempty, dict[Literal["red", "purple", "green"], dict[Id, int]]] = Field(default_factory=dict)
     checkpoints: list[int]
     review_items: list[Id]
     priorities: list[Nonempty]
@@ -40,6 +42,13 @@ def load_preferences(root: Path, entities: dict) -> dict:
             raise ValueError(f"Hồ sơ sở thích có trang bị không tồn tại: {key}.")
         if not preference.manual_activation.keys() <= set(ITEM_GROUPS):
             raise ValueError(f"Hồ sơ sở thích có nhóm trang bị không tồn tại: {key}.")
+        for name, page in preference.rune_pages.items():
+            if set(page) != {"red", "purple", "green"} or any(
+                sum(alloc.values()) != 10
+                or any(count <= 0 or f"runes/{rid}" not in entities for rid, count in alloc.items())
+                for alloc in page.values()
+            ):
+                raise ValueError(f"Bảng ngọc {name} phải đủ 10 viên hợp lệ mỗi màu: {key}.")
         preferences[key] = preference.model_dump(mode="json")
     return preferences
 

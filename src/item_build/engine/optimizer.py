@@ -6,9 +6,11 @@ from typing import Any
 
 from ..catalog import DEFENSE_CHECKPOINT_ITEMS, pareto_front
 from .constraints import (
+    THANE_RUNE_CDR,
     EnchantmentConfig,
     RuneAllocation,
     compute_rune_stats,
+    thane_rune_page,
     validate_build,
     validate_items,
 )
@@ -30,7 +32,7 @@ SAVED_PRESETS: dict[str, dict[str, Any]] = {
             "phu-chu-truong-sinh",
         ],
         "spell": "toc-bien",
-        "rune_profile": "balanced_tank",
+        "rune_profile": "Máu Thane",
         "enchantment_profile": "forest_ward_cdr",
     },
     "anti-magic-peel": {
@@ -45,7 +47,7 @@ SAVED_PRESETS: dict[str, dict[str, Any]] = {
             "phu-chu-truong-sinh",
         ],
         "spell": "toc-bien",
-        "rune_profile": "anti_magic_tank",
+        "rune_profile": "Máu Thane",
         "enchantment_profile": "forest_ward_cdr",
     },
     "anti-dps-sustain": {
@@ -60,42 +62,10 @@ SAVED_PRESETS: dict[str, dict[str, Any]] = {
             "phu-chu-truong-sinh",
         ],
         "spell": "toc-bien",
-        "rune_profile": "anti_phys_tank",
+        "rune_profile": "Tank",
         "enchantment_profile": "forest_bind_river",
     },
 }
-
-
-def build_rune_page(profile: str) -> RuneAllocation:
-    if profile == "roam_10ms_tank":
-        return RuneAllocation(
-            red={"do-iii-toc-danh-mau-giap": 10},
-            purple={"tim-iii-toc-danh-toc-chay": 10},
-            green={"xanh-iii-giap-giap-phep-hoi-chieu": 10},
-        )
-    if profile == "roam_10ms_ad":
-        return RuneAllocation(
-            red={"do-iii-toc-danh-mau-giap": 10},
-            purple={"tim-iii-cong-vat-ly-toc-chay": 10},
-            green={"xanh-iii-giap-giap-phep-hoi-chieu": 10},
-        )
-    if profile == "anti_magic_tank":
-        return RuneAllocation(
-            red={"do-iii-toc-danh-mau-giap": 10},
-            purple={"tim-iii-mau-hoi-mau-toc-chay": 10},
-            green={"xanh-iii-giap-phep": 5, "xanh-iii-mau-toi-da-giam-hoi-chieu": 5},
-        )
-    if profile == "anti_phys_tank":
-        return RuneAllocation(
-            red={"do-iii-toc-danh-mau-giap": 10},
-            purple={"tim-iii-mau-hoi-mau-toc-chay": 10},
-            green={"xanh-iii-giap": 5, "xanh-iii-mau-toi-da-giam-hoi-chieu": 5},
-        )
-    return RuneAllocation(
-        red={"do-iii-toc-danh-mau-giap": 10},
-        purple={"tim-iii-mau-hoi-mau-toc-chay": 10},
-        green={"xanh-iii-giap-giap-phep-hoi-chieu": 10},
-    )
 
 
 def build_enchantment_page(profile: str) -> EnchantmentConfig:
@@ -127,14 +97,8 @@ def select_support_config(
     knowledge: KnowledgeAdapter,
 ) -> tuple[RuneAllocation, EnchantmentConfig, str, str | None]:
     """Select legal Runes, Enchantment, primary Spell, and optional conditional Spell alternative."""
-    phys = threat.axis_sum["physical"]
-    magic = threat.axis_sum["magic"]
-    if magic > phys * 1.15:
-        runes = build_rune_page("anti_magic_tank")
-    elif phys > magic * 1.25:
-        runes = build_rune_page("anti_phys_tank")
-    else:
-        runes = build_rune_page("balanced_tank")
+    need_roam = threat.axis_max["poke"] >= 0.60 or threat.axis_max["mobility"] >= 0.80
+    runes = thane_rune_page("Tank" if need_roam else "Máu Thane", knowledge)
 
     if threat.axis_sum["healing"] >= 0.9 or threat.axis_max["sustained"] >= 0.7:
         ench = build_enchantment_page("forest_bind_river")
@@ -330,7 +294,7 @@ class ThaneBuildOptimizer:
         knowledge: KnowledgeAdapter,
         *,
         bought_items: list[str] = (),
-        rune_cdr: float = 0.0,
+        rune_cdr: float = THANE_RUNE_CDR,
         beam_width: int = 8,
         include_extended_pool: bool = True,
         fixed_support_boots: tuple[str, str] | None = None,
@@ -339,6 +303,7 @@ class ThaneBuildOptimizer:
         rune_stats: dict[str, float] | None = None,
         _cache: dict[tuple[str, frozenset[str]], Any] | None = None,
     ) -> list[list[str]]:
+        rune_cdr = max(THANE_RUNE_CDR, rune_cdr)
         if fixed_support_boots is not None:
             supports = [fixed_support_boots[0]]
             boots = [fixed_support_boots[1]]
@@ -352,6 +317,8 @@ class ThaneBuildOptimizer:
             core_pool = list(DEFENSE_CHECKPOINT_ITEMS)
             if include_extended_pool and "giap-ho-menh" not in core_pool:
                 core_pool.append("giap-ho-menh")
+        legal_defense_ids = {item.id for item in knowledge.legal_defense_items()}
+        core_pool = [item for item in core_pool if item in legal_defense_ids]
 
         # Stage 1: Evaluate Slot 3 & Slot 4 defense pairs ONCE on representative (sup, boot) using aligned regimes
         rep_sup, rep_boot = supports[0], boots[0]
@@ -378,8 +345,24 @@ class ThaneBuildOptimizer:
             ][:2]
             if len(filler) < 2:
                 filler = rem_valid[:2]
+            screen_items = [rep_sup, rep_boot, d3, d4, *filler]
+            if validate_items(screen_items, knowledge, rune_cdr=rune_cdr):
+                screen_items = next(
+                    (
+                        candidate
+                        for a, b in combinations(rem_valid, 2)
+                        if not validate_items(
+                            candidate := [rep_sup, rep_boot, d3, d4, a, b],
+                            knowledge,
+                            rune_cdr=rune_cdr,
+                        )
+                    ),
+                    [],
+                )
+            if not screen_items:
+                continue
             ev4 = evaluate_build(
-                [rep_sup, rep_boot, d3, d4, *filler],
+                screen_items,
                 threat,
                 knowledge,
                 rune_stats=rstats,
@@ -448,10 +431,12 @@ class ThaneBuildOptimizer:
             rune_stats=rune_stats,
             _cache=cache,
         )
-        if not candidates:
+        if not candidates and not bought_items:
             for preset in SAVED_PRESETS.values():
                 if not validate_items(preset["items"], knowledge, rune_cdr=rune_cdr):
                     candidates.append(list(preset["items"]))
+        if not candidates:
+            raise ValueError("Dãy trang bị đã mua không có phương án hoàn thành hợp lệ cho Thane SP.")
 
         evals = [
             evaluate_build(c, threat, knowledge, rune_stats=rune_stats, assumptions=assumptions, _cache=cache)
@@ -628,7 +613,7 @@ def get_validated_preset(
     if preset_id not in SAVED_PRESETS:
         raise ValueError(f"Cấu hình lưu sẵn không tồn tại: {preset_id}. Chọn trong {list(SAVED_PRESETS)}.")
     cfg = SAVED_PRESETS[preset_id]
-    runes = build_rune_page(cfg["rune_profile"])
+    runes = thane_rune_page(cfg["rune_profile"], knowledge)
     ench = build_enchantment_page(cfg["enchantment_profile"])
     violations = validate_build(cfg["items"], runes, ench, cfg["spell"], knowledge)
     if violations:

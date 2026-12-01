@@ -9,6 +9,7 @@ import pytest
 from item_build.engine.constraints import (
     EnchantmentConfig,
     RuneAllocation,
+    thane_rune_page,
     validate_build,
     validate_items,
 )
@@ -18,7 +19,6 @@ from item_build.engine.ml_pipeline import GOLDEN_CASES, HELDOUT_HEROES
 from item_build.engine.optimizer import (
     SAVED_PRESETS,
     build_enchantment_page,
-    build_rune_page,
     get_validated_preset,
 )
 from item_build.engine.service import AdviceRequest, ThaneEngine
@@ -40,7 +40,7 @@ def engine() -> ThaneEngine:
 
 
 def test_hard_constraints_reject_all_forbidden_patterns(knowledge: KnowledgeAdapter):
-    runes = build_rune_page("balanced_tank")
+    runes = thane_rune_page("Máu Thane", knowledge)
     ench = build_enchantment_page("forest_ward_cdr")
 
     # Valid baseline
@@ -57,6 +57,10 @@ def test_hard_constraints_reject_all_forbidden_patterns(knowledge: KnowledgeAdap
     # 1. Forbid Giap thong kho
     bad_tk = [*valid[:5], "giap-thong-kho"]
     assert any("Giáp thống khổ" in v for v in validate_items(bad_tk, knowledge))
+    assert any(
+        "khien-huyen-thoai" in knowledge.preference["excluded_items"] and "huyền thoại" in v.lower()
+        for v in validate_items([*valid[:5], "khien-huyen-thoai"], knowledge)
+    )
 
     # 2. Forbid manual item outside support (Nham thuan)
     bad_manual = [*valid[:5], "nham-thuan"]
@@ -66,15 +70,16 @@ def test_hard_constraints_reject_all_forbidden_patterns(knowledge: KnowledgeAdap
     bad_gt = [*valid[:4], "huan-chuong-troy", "phu-chu-truong-sinh"]
     assert any("Gaia và Huân chương Troy" in v for v in validate_items(bad_gt, knowledge))
 
-    # 4. Forbid CDR > 40% (e.g., Giay thuat si 15% + KHT 20% + KTQ 10% = 45%)
+    # 4. Equipment at 35% is legal on its own and exceeds the cap with the fixed rune page.
     bad_cdr = [
         "dai-dia-mo-troi",
         "giay-thuat-si",
-        "khien-huyen-thoai",
+        "huan-chuong-troy",
         "khien-thanh-quang",
-        "ao-choang-bang-gia",
+        "khien-that-truyen",
         "phu-chu-truong-sinh",
     ]
+    assert not validate_items(bad_cdr, knowledge, rune_cdr=0)
     assert any("trần giảm hồi chiêu" in v for v in validate_items(bad_cdr, knowledge))
 
     # 5. Forbid duplicate unique_group (Khien that truyen + Giap hiep si share 'linh-gac') and component in final slot

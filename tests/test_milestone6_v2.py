@@ -10,8 +10,8 @@ from pathlib import Path
 from item_build.engine.cbr import CaseBasedReasoner, extract_mechanism_signature
 from item_build.engine.constraints import (
     EnchantmentConfig,
-    RuneAllocation,
     compute_rune_stats,
+    thane_rune_page,
     validate_build,
 )
 from item_build.engine.knowledge import KnowledgeAdapter
@@ -99,7 +99,7 @@ def test_cbr_leave_one_out_revise_and_retain(tmp_path: Path):
     adapted = cbr.reuse_and_revise(ret, s17, rep17, k)
     assert adapted
     for b in adapted:
-        assert not validate_build(b, RuneAllocation(red={"do-iii-toc-danh-mau-giap": 10}, purple={"tim-iii-mau-hoi-mau-toc-chay": 10}, green={"xanh-iii-giap-giap-phep": 10}), EnchantmentConfig(main_branch="rung-nguyen-sinh", main_tier1="canh-gac", main_tier2="cuu-vien", main_tier3="moc-giap", sub_branch_1="thanh-khoi-nguyen", sub_node_1="mat-ngu", sub_branch_2="vuc-hon-mang", sub_node_2="hap-huyet"), "toc-bien", k)
+        assert not validate_build(b, thane_rune_page("Máu Thane", k), EnchantmentConfig(main_branch="rung-nguyen-sinh", main_tier1="canh-gac", main_tier2="cuu-vien", main_tier3="moc-giap", sub_branch_1="thanh-khoi-nguyen", sub_node_1="mat-ngu", sub_branch_2="vuc-hon-mang", sub_node_2="hap-huyet"), "toc-bien", k)
 
     # Retain persistence roundtrip
     out_p = cbr.retain(["hayate", "tulen", "violet", "maloch", "zip"], adapted[0], s17, k)
@@ -164,8 +164,8 @@ def test_semantic_verifier_catches_and_repairs_faults():
     summary = eng.mgraph.summarize_team(team)
     sym_rep = eng.symbolic.infer(summary, eng.knowledge)
     # Deliberately choose a build WITHOUT ao-choang-than-ra
-    items = ["dai-dia-mo-troi", "giay-kien-cuong", "khien-huyen-thoai", "giap-gaia", "khien-thanh-quang", "phu-chu-truong-sinh"]
-    runes = RuneAllocation(red={"do-iii-toc-danh-mau-giap": 10}, purple={"tim-iii-mau-hoi-mau-toc-chay": 10}, green={"xanh-iii-giap-giap-phep": 10})
+    items = ["dai-dia-mo-troi", "giay-kien-cuong", "khien-that-truyen", "giap-gaia", "khien-thanh-quang", "phu-chu-truong-sinh"]
+    runes = thane_rune_page("Máu Thane", eng.knowledge)
     ench = EnchantmentConfig(main_branch="rung-nguyen-sinh", main_tier1="canh-gac", main_tier2="cuu-vien", main_tier3="moc-giap", sub_branch_1="thanh-khoi-nguyen", sub_node_1="mat-ngu", sub_branch_2="vuc-hon-mang", sub_node_2="hap-huyet")
 
     poisoned = {

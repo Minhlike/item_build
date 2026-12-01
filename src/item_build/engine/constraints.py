@@ -40,7 +40,8 @@ THANE_PURPLE_GROUP_A_10MS: tuple[str, ...] = (
     "tim-iii-cong-vat-ly-toc-chay",
 )
 THANE_PURPLE_GROUP_B_4MS: tuple[str, ...] = ("tim-iii-mau-hoi-mau-toc-chay",)
-ALLOWED_THANE_MS_RATIOS: tuple[float, ...] = (0.04, 0.10)
+THANE_RUNE_CDR = 0.06
+THANE_RUNE_PAGE_NAMES = ("Tank", "Máu Thane")
 
 
 def compute_rune_stats(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> dict[str, float]:
@@ -77,19 +78,21 @@ def classify_thane_purple_group(runes: RuneAllocation, knowledge: KnowledgeAdapt
 
 
 def validate_thane_rune_policy(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> list[str]:
-    """Enforce Thane SP V4 mandatory purple rune policy: strictly 4% MS or 10% MS (never 0% MS)."""
-    violations: list[str] = []
-    ms = compute_rune_move_speed(runes, knowledge)
-    group = classify_thane_purple_group(runes, knowledge)
-    if ms <= 1e-4:
-        violations.append(
-            "Vi phạm chính sách ngọc Thane SP: cấm bảng ngọc 0% tốc chạy (bắt buộc nhóm 4% hoặc 10% tốc chạy)."
-        )
-    elif group == "invalid" or all(abs(ms - ok) > 1e-4 for ok in ALLOWED_THANE_MS_RATIOS):
-        violations.append(
-            f"Vi phạm chính sách ngọc Thane SP: tốc chạy từ ngọc phải đúng 4% hoặc 10% (hiện có {ms:.1%})."
-        )
-    return violations
+    if thane_rune_page_name(runes, knowledge) is None:
+        return ["Thane SP chỉ dùng nguyên bảng ngọc Tank hoặc Máu Thane đã xác nhận trên client."]
+    return []
+
+
+def thane_rune_page(name: str, knowledge: KnowledgeAdapter) -> RuneAllocation:
+    if name not in THANE_RUNE_PAGE_NAMES:
+        raise ValueError(f"Bảng ngọc Thane SP không hợp lệ: {name}.")
+    return RuneAllocation(**knowledge.preference["rune_pages"][name], evidence_status="CLIENT_CONFIRMED")
+
+
+def thane_rune_page_name(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> str | None:
+    allocations = runes.model_dump(include={"red", "purple", "green"})
+    pages = knowledge.preference.get("rune_pages", {})
+    return next((name for name in THANE_RUNE_PAGE_NAMES if pages.get(name) == allocations), None)
 
 
 def validate_runes(runes: RuneAllocation, knowledge: KnowledgeAdapter) -> list[str]:
@@ -140,7 +143,7 @@ def validate_enchantments(ench: EnchantmentConfig, knowledge: KnowledgeAdapter) 
 def validate_items(
     items: list[str],
     knowledge: KnowledgeAdapter,
-    rune_cdr: float = 0.0,
+    rune_cdr: float = THANE_RUNE_CDR,
 ) -> list[str]:
     violations: list[str] = []
     if len(items) != 6:
@@ -160,10 +163,9 @@ def validate_items(
     if len(records) != 6:
         return violations
 
-    if "giap-thong-kho" in items:
-        violations.append("Vi phạm ràng buộc: cấm Giáp thống khổ.")
-
     for rec in records:
+        if rec.id in knowledge.preference["excluded_items"]:
+            violations.append(f"Vi phạm ràng buộc: cấm {rec.name}.")
         if rec.is_component:
             violations.append(f"Slot cuối không nhận đồ thành phần: {rec.id}.")
         if rec.activation in {"manual", "mixed"} and rec.shop_group != "support":

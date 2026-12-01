@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .constraints import validate_items
+from .constraints import THANE_RUNE_CDR, validate_items
 from .knowledge import KnowledgeAdapter, resolve_engine_data_path
 from .mechanism_graph import TeamMechanismSummary
 from .symbolic import SymbolicReport
@@ -101,7 +101,7 @@ class CaseBasedReasoner:
         scored: list[RetrievedCase] = []
         for rec in self.cases:
             e_set = frozenset(rec["enemies"])
-            if e_set in excluded:
+            if e_set in excluded or validate_items(rec["items"], self.knowledge):
                 continue
             r_sig = tuple(float(x) for x in rec["signature"])
             sim = _mechanism_similarity(q_sig, r_sig)
@@ -137,7 +137,7 @@ class CaseBasedReasoner:
         knowledge: KnowledgeAdapter,
         *,
         bought_items: list[str] = (),
-        rune_cdr: float = 0.0,
+        rune_cdr: float = THANE_RUNE_CDR,
     ) -> list[list[str]]:
         """Adapt top retrieved mechanism-neighbor builds to the target team's symbolic conditions."""
         candidates: list[list[str]] = []
@@ -146,7 +146,7 @@ class CaseBasedReasoner:
         def _try_add(build: list[str]) -> None:
             if bought_items and any(build[i] != bt for i, bt in enumerate(bought_items[:6])):
                 return
-            if validate_items(build, knowledge, rune_cdr=rune_cdr):
+            if validate_items(build, knowledge, rune_cdr=max(THANE_RUNE_CDR, rune_cdr)):
                 return
             t = tuple(build)
             if t not in seen:
@@ -158,6 +158,8 @@ class CaseBasedReasoner:
 
         for rc in retrieved[:4]:
             base = list(rc.items)
+            if validate_items(base, knowledge):
+                continue
             _try_add(base)
 
             sup = base[0]
@@ -206,13 +208,6 @@ class CaseBasedReasoner:
                     repl = "khien-thanh-quang" if "khien-thanh-quang" not in core else "phu-chu-truong-sinh"
                 if repl not in core:
                     core[idx] = repl
-
-            # Ensure KHT vs KTT doesn't violate unique group 'linh-gac'
-            if "khien-huyen-thoai" in core and "khien-that-truyen" in core:
-                keep = report.preferred_as_item
-                drop = "khien-that-truyen" if keep == "khien-huyen-thoai" else "khien-huyen-thoai"
-                idx = core.index(drop)
-                core[idx] = "giap-ho-menh" if "giap-ho-menh" not in core else "phu-chu-truong-sinh"
 
             _try_add([sup_ad, boot_ad, *core[:4]])
             if len(report.preferred_boots) > 1:

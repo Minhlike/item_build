@@ -61,7 +61,7 @@ def test_item_ownership_and_invalid_action_variants(engine):
         "dai-dia-mo-troi",
         "giay-kien-cuong",
         "huan-chuong-troy",
-        "khien-huyen-thoai",
+        "khien-that-truyen",
         RA_ITEM,
         "phu-chu-truong-sinh",
     ]
@@ -181,3 +181,14 @@ def test_damage_bases_and_immunity_need_positive_skill_evidence(engine):
     assert graph.get_hero_profile("kriknak").damage_basis != "attack_scaled"
     assert "damage_immunity" not in graph.get_hero_profile("ngo-khong").defense_states
     assert "damage_immunity" in graph.get_hero_profile("richter").defense_states
+
+
+@pytest.mark.parametrize("item", ["khien-huyen-thoai", "giap-thong-kho"])
+def test_personal_item_ban_rejects_purchased_prefix(engine, item):
+    with pytest.raises(ValueError, match="danh sách cấm"):
+        engine.advise(
+            AdviceRequest(
+                enemies=["hayate"],
+                bought_items=["dai-dia-mo-troi", "giay-kien-cuong", item],
+            )
+        )

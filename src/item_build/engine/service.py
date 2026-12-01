@@ -13,7 +13,9 @@ from .constraints import (
     EnchantmentConfig,
     RuneAllocation,
     compute_rune_stats,
+    thane_rune_page_name,
     validate_build,
+    validate_items,
 )
 from .counterfactual import CounterfactualAnalyzer
 from .hybrid_optimizer import HybridThaneOptimizer
@@ -145,6 +147,8 @@ class ThaneEngine:
             rune_cdr=rune_cdr,
             beam_width=8,
         )
+        if not candidates:
+            raise ValueError("Dãy trang bị đã mua không có phương án hoàn thành hợp lệ cho Thane SP.")
         feats = [extract_pair_features(threat, c, self.knowledge) for c in candidates]
         if backend == "hybrid":
             avail = self.ml_ranker.available()
@@ -192,6 +196,10 @@ class ThaneEngine:
             raise ValueError(
                 f"Phiên bản yêu cầu '{request.patch}' khác tri thức hiện có '{self.knowledge.patch_id}'."
             )
+        excluded = set(request.bought_items) & set(self.knowledge.preference["excluded_items"])
+        if excluded:
+            names = ", ".join(self.knowledge.items[item].name for item in sorted(excluded))
+            raise ValueError(f"Trang bị đã mua thuộc danh sách cấm của Thane SP: {names}.")
 
         enemy_ids = self.knowledge.parse_hero_list(request.enemies)
         ally_ids = self._parse_optional_heroes(request.allies)
@@ -243,6 +251,10 @@ class ThaneEngine:
             chosen_items = self.baseline.recommend(
                 threat, self.knowledge, bought_items=request.bought_items
             )
+            if validate_items(chosen_items, self.knowledge):
+                chosen_items = list(self.optimizer.optimize(
+                    threat, self.knowledge, bought_items=request.bought_items
+                )["best"].items)
             rune_stats = compute_rune_stats(runes, self.knowledge)
             best_eval = evaluate_build(
                 chosen_items, threat, self.knowledge, rune_stats=rune_stats, record_trace=request.explain
@@ -382,6 +394,8 @@ class ThaneEngine:
 
         violations = validate_build(chosen_items, runes, ench, spell, self.knowledge)
         spell_name = self.knowledge.spells[spell]["name"]
+        if alt_spell and alt_spell.partition(" (")[0] == spell:
+            alt_spell = None
 
         explanation = None
         if request.explain or not request.fast_draft:
@@ -605,7 +619,7 @@ class ThaneEngine:
             f"Đội địch: {enemies_str}",
             f"Trang bị: {build_str}",
             f"Phù hiệu: {ench_main} ({resp.enchantments.main_tier1} / {resp.enchantments.main_tier2} / {resp.enchantments.main_tier3}) + {ench_s1} ({resp.enchantments.sub_node_1}) + {ench_s2} ({resp.enchantments.sub_node_2})",
-            f"Ngọc: Đỏ [{_fmt_rune_dict(resp.runes.red)}] | Tím [{_fmt_rune_dict(resp.runes.purple)}] | Xanh [{_fmt_rune_dict(resp.runes.green)}]",
+            f"Ngọc {thane_rune_page_name(resp.runes, self.knowledge)}: Đỏ [{_fmt_rune_dict(resp.runes.red)}] | Tím [{_fmt_rune_dict(resp.runes.purple)}] | Xanh [{_fmt_rune_dict(resp.runes.green)}]",
             f"Phép bổ trợ: {resp.spell_name}" + (f" (Thay thế: {resp.alt_spell})" if resp.alt_spell else ""),
         ]
         if fast_draft:

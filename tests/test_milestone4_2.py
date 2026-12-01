@@ -5,10 +5,9 @@ from pathlib import Path
 import pytest
 
 from item_build.engine.calibration import calibrate_simulator
-from item_build.engine.constraints import compute_rune_stats
+from item_build.engine.constraints import RuneAllocation, compute_rune_stats
 from item_build.engine.dataset_d import validate_dataset_d
 from item_build.engine.knowledge import KnowledgeAdapter
-from item_build.engine.optimizer import build_rune_page
 from item_build.engine.sensitivity import run_sensitivity_analysis
 from item_build.engine.service import AdviceRequest, ThaneEngine
 from item_build.engine.simulator import (
@@ -70,7 +69,14 @@ def test_calibrated_thane_stats_and_no_rune_double_count():
         assert _def_mitigation(stats["mr"], DEFAULT_ASSUMPTIONS.armor_k) == pytest.approx(hud_mr_pct, abs=0.002)
 
     # Balanced tank runes add cleanly on top of raw D-01 base stats without double-counting
-    bal_runes = compute_rune_stats(build_rune_page("balanced_tank"), k)
+    bal_runes = compute_rune_stats(
+        RuneAllocation(
+            red={"do-iii-toc-danh-mau-giap": 10},
+            purple={"tim-iii-mau-hoi-mau-toc-chay": 10},
+            green={"xanh-iii-giap-giap-phep-hoi-chieu": 10},
+        ),
+        k,
+    )
     with_runes, _, _, _ = _sum_item_stats([], k, hero_level=1, rune_stats=bal_runes, assumptions=DEFAULT_ASSUMPTIONS)
     assert with_runes["hp"] == pytest.approx(3835.0 + 787.0, abs=1.0)
     assert with_runes["armor"] == pytest.approx(166.0 + 50.0, abs=1.0)

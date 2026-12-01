@@ -257,7 +257,7 @@ def test_blind_eval_strict_checks_and_audit_trail(tmp_path: Path):
                     "giay-kien-cuong",
                     "khien-that-truyen",
                     "giap-gaia",
-                    "khien-huyen-thoai",
+                    "khien-thanh-quang",
                     "ao-choang-bang-gia",
                 ],
                 "enchantments": "Rừng nguyên sinh",
@@ -338,12 +338,12 @@ def test_blind_eval_strict_checks_and_audit_trail(tmp_path: Path):
 
     # 6. Full build legality (runes + items CDR > 40% caught by validate_build)
     cdr_gpt = json.loads(json.dumps(base_gpt))
-    # 20% + 10% + 10% = 40% items, plus structured green CDR runes (e.g. 10x Luc bao 0.6% = 6% -> total 46% > 40%)
+    # Legal items supply 35% CDR. The approved page adds 6% and pushes the build over the cap.
     cdr_gpt["cases"][0]["items"] = [
         "dai-dia-mo-troi",
-        "giay-kien-cuong",
-        "khien-huyen-thoai",
-        "ao-choang-bang-gia",
+        "giay-thuat-si",
+        "khien-thanh-quang",
+        "khien-that-truyen",
         "huan-chuong-troy",
         "giap-ho-menh",
     ]

@@ -1,13 +1,26 @@
 {
   "hero": "thane",
   "role": "support",
-  "excluded_items": ["giap-thong-kho"],
+  "excluded_items": ["giap-thong-kho", "khien-huyen-thoai"],
   "manual_activation": {"support": true},
+  "rune_pages": {
+    "Tank": {
+      "red": {"do-iii-toc-danh-mau-giap": 10},
+      "purple": {"tim-iii-cong-vat-ly-toc-chay": 10},
+      "green": {"xanh-iii-mau-toi-da-giam-hoi-chieu": 10}
+    },
+    "Máu Thane": {
+      "red": {"do-iii-toc-danh-mau-giap": 10},
+      "purple": {"tim-iii-mau-hoi-mau-toc-chay": 10},
+      "green": {"xanh-iii-mau-toi-da-giam-hoi-chieu": 10}
+    }
+  },
   "checkpoints": [3, 4],
   "review_items": ["phu-chu-truong-sinh"],
   "priorities": [
     "Ưu tiên độ lì đòn và khả năng chống chịu ổn định ở từng mốc vàng.",
     "Cân đối giáp và kháng phép theo nguồn sát thương địch và khả năng áp sát.",
+    "Ưu tiên Khiên thất truyền khi cần giảm tốc đánh. Giới hạn giảm hồi chiêu của trang bị là 34% vì cả hai bảng ngọc đã có 6%.",
     "Đánh giá Phù chú trường sinh khi có sát thương chuẩn, xuyên giáp hoặc cần hồi phục. Việc chọn món phụ thuộc điều kiện và các lựa chọn cạnh tranh."
   ],
   "rotation": "Ưu tiên xuất phát Mid, giành quyền di chuyển rồi đảo qua sông khi chủ lực và vòng rừng an toàn.",

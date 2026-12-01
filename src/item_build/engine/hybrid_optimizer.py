@@ -5,13 +5,14 @@ from typing import Any
 
 from ..catalog import pareto_front
 from .constraints import (
+    THANE_RUNE_CDR,
+    THANE_RUNE_PAGE_NAMES,
     EnchantmentConfig,
     RuneAllocation,
     compute_rune_stats,
+    thane_rune_page,
     validate_enchantments,
     validate_items,
-    validate_runes,
-    validate_thane_rune_policy,
 )
 from .knowledge import CDR_CAP, KnowledgeAdapter
 from .mechanism_graph import TeamMechanismSummary
@@ -27,7 +28,6 @@ from .symbolic import RA_ITEM, SymbolicReport
 
 EXPANDED_DEFENSE_POOL: tuple[str, ...] = (
     "khien-that-truyen",
-    "khien-huyen-thoai",
     "ao-choang-than-ra",
     "khien-thanh-quang",
     "giap-gaia",
@@ -285,34 +285,29 @@ def compute_v2_axes(
         effective_denial = report.prevented_heal_hp * access
         # Center on zero so a slot spent on very little anti-heal competes
         # poorly with a defensive alternative even if it has similar stats.
-        ra_adjustment = _clamp01(effective_denial / 400) - 0.20
+        # Small estimated heals compete with the defensive slot on their
+        # own. Leave room to distinguish sustained high-HP denial.
+        ra_adjustment = _clamp01((effective_denial - 140) / 410) - 0.18
     else:
         effective_denial, ra_adjustment = 0.0, 0.0
     trace_parts.append(f"ra_s{ra_slot}={effective_denial:.0f}hp")
 
     # 4e. AS-slow / Physical / %HP true-damage armor match
     if report.prefer_as_slow:
-        if "khien-huyen-thoai" in item_set:
-            arm_score = 1.0 if report.preferred_as_item == "khien-huyen-thoai" else 0.88
-        elif "khien-that-truyen" in item_set:
-            arm_score = 0.85 if summary.hp_true_pressure >= 0.65 else 0.96
-        else:
-            arm_score = 0.45
+        arm_score = 1.0 if "khien-that-truyen" in item_set else 0.45
     elif summary.hp_true_pressure >= 0.65:
         bonus = 0.0
-        if "khien-huyen-thoai" in item_set:
-            bonus += 0.45
         if "giap-ho-menh" in item_set:
             bonus += 0.30
         if "ao-choang-bang-gia" in item_set:
             bonus += 0.25
         arm_score = max(0.50, min(1.0, bonus + (0.35 if "khien-that-truyen" in item_set else 0.0)))
     else:
-        arm_score = 0.95 if ({"khien-huyen-thoai", "khien-that-truyen", "khien-thanh-quang"} & item_set) else 0.55
+        arm_score = 0.95 if ({"khien-that-truyen", "khien-thanh-quang"} & item_set) else 0.55
     checks.append(arm_score)
     trace_parts.append(f"arm={arm_score:.2f}")
 
-    mech_axis = round(_clamp01(0.83 * sum(checks) / len(checks) + 0.17 * (0.20 + ra_adjustment)), 4)
+    mech_axis = round(_clamp01(0.73 * sum(checks) / len(checks) + 0.27 * (0.18 + ra_adjustment)), 4)
 
     # 5. Combat sustain (penalizes blind slot-3 Phu chu when facing heavy magic/antiheal/%HP true without MR)
     sustain_raw = (
@@ -330,8 +325,9 @@ def compute_v2_axes(
     # 6. Uncertainty robustness (high-pen worst case + partial-lineup dual resistance balance)
     unc_base = ev.objectives["worst_case_survival"]
     if summary.missing_enemy_slots > 0:
-        has_arm_s3 = items[2] in {"khien-that-truyen", "khien-huyen-thoai", "khien-thanh-quang", "ao-choang-bang-gia", "ao-choang-than-ra"}
-        has_arm_early = bool({"khien-that-truyen", "khien-huyen-thoai", "khien-thanh-quang", "ao-choang-bang-gia", "ao-choang-than-ra"} & slot34)
+        armor_items = {"khien-that-truyen", "khien-thanh-quang", "ao-choang-bang-gia", "ao-choang-than-ra"}
+        has_arm_s3 = items[2] in armor_items
+        has_arm_early = bool(armor_items & slot34)
         has_mr_early = bool(mr_item in slot34)
         balance_bonus = (0.08 if has_arm_early else -0.06) + (0.08 if has_mr_early else -0.06)
         if summary.magic_pressure < 0.35 and summary.physical_pressure > 0.35 and has_arm_s3:
@@ -402,65 +398,13 @@ def _build_joint_support_candidates(
     *,
     synergy_report: Any | None = None,
 ) -> tuple[list[tuple[RuneAllocation, EnchantmentConfig, str, float]], str | None]:
-    """Generate legal (Rune [strictly 4% vs 10% MS], Enchantment, Spell) candidates with priority scores."""
-    item_cdr = sum(
-        float(knowledge.items[iid].cdr.value)
-        for iid in chosen_items
-        if knowledge.items[iid].cdr.is_known and isinstance(knowledge.items[iid].cdr.value, (int, float))
-    )
-    headroom = max(0.0, CDR_CAP - item_cdr)
+    """Pair the two full client pages with a contextual enchantment and each viable spell."""
+    if validate_items(chosen_items, knowledge):
+        return [], None
 
-    # 1. Green runes: match CDR headroom cleanly, zero wasted CDR runes when item_cdr >= 0.36
-    if headroom >= 0.06 - 1e-6:
-        if summary.magic_pressure > summary.physical_pressure * 1.15:
-            green_choices = [
-                {"xanh-iii-giap-giap-phep-hoi-chieu": 5, "xanh-iii-giap-phep": 5},
-                {"xanh-iii-giap-giap-phep-hoi-chieu": 10},
-                {"xanh-iii-mau-toi-da-giam-hoi-chieu": 5, "xanh-iii-giap-phep": 5},
-            ]
-        elif summary.physical_pressure > summary.magic_pressure * 1.25:
-            green_choices = [
-                {"xanh-iii-giap-giap-phep-hoi-chieu": 5, "xanh-iii-giap": 5},
-                {"xanh-iii-giap-giap-phep-hoi-chieu": 10},
-                {"xanh-iii-mau-toi-da-giam-hoi-chieu": 5, "xanh-iii-giap": 5},
-            ]
-        else:
-            green_choices = [
-                {"xanh-iii-giap-giap-phep-hoi-chieu": 10},
-                {"xanh-iii-giap-giap-phep": 5, "xanh-iii-giap-giap-phep-hoi-chieu": 5},
-                {"xanh-iii-mau-toi-da-giam-hoi-chieu": 5, "xanh-iii-giap-giap-phep": 5},
-            ]
-    elif headroom >= 0.03 - 1e-6:
-        green_choices = [
-            {"xanh-iii-giap-giap-phep-hoi-chieu": 5, "xanh-iii-giap-giap-phep": 5},
-            {"xanh-iii-giap-giap-phep": 10},
-        ]
-    else:
-        if summary.magic_pressure > summary.physical_pressure * 1.15:
-            green_choices = [{"xanh-iii-giap-phep": 5, "xanh-iii-giap-giap-phep": 5}, {"xanh-iii-giap-giap-phep": 10}]
-        elif summary.physical_pressure > summary.magic_pressure * 1.25:
-            green_choices = [{"xanh-iii-giap": 5, "xanh-iii-giap-giap-phep": 5}, {"xanh-iii-giap-giap-phep": 10}]
-        else:
-            green_choices = [{"xanh-iii-giap-giap-phep": 10}]
-
-    # 2. Purple runes: STRICTLY Group A (10% MS) and Group B (4% MS); NEVER 0% MS!
-    purple_choices = [
-        {"tim-iii-mau-hoi-mau-toc-chay": 10},  # Nhóm B: +450 HP, +52 regen/5s, +4% MS
-        {"tim-iii-toc-danh-toc-chay": 10},     # Nhóm A1: +10% AS, +10% MS
-        {"tim-iii-cong-vat-ly-toc-chay": 10},  # Nhóm A2: +16 AD, +10% MS
-    ]
-
-    # 3. Red runes: flexible Tier-III tank vs skirmish AD+pen
-    red_choices = [
-        {"do-iii-toc-danh-mau-giap": 10},
-        {"do-iii-toc-danh-mau-giap": 5, "do-iii-cong-vat-ly-xuyen-giap": 5},
-    ]
-
-    # 4. Enchantments
     mob_demand = float(getattr(synergy_report, "mobility_demand", 0.45)) if synergy_report is not None else 0.45
     combo_scores = getattr(synergy_report, "combo_scores", {}) if synergy_report is not None else {}
-    want_troi_buoc = report.need_anti_heal or summary.magic_poke_pressure >= 0.70 or len(summary.as_dependent_carries) >= 2
-    tier3_pref = "troi-buoc" if want_troi_buoc else "moc-giap"
+    want_troi_buoc = (report.need_anti_heal and RA_ITEM in chosen_items) or summary.magic_poke_pressure >= 0.70 or len(summary.as_dependent_carries) >= 2
     tier1_pref = "nhay-ben" if mob_demand >= 0.55 else "canh-gac"
     sub1_pref = "qua-cau-bang-suong" if summary.magic_burst_pressure >= 0.85 else "mat-ngu"
     ench_choices = [
@@ -468,7 +412,7 @@ def _build_joint_support_candidates(
             main_branch="rung-nguyen-sinh",
             main_tier1=tier1_pref,
             main_tier2="cuu-vien",
-            main_tier3=tier3_pref,
+            main_tier3="troi-buoc",
             sub_branch_1="thanh-khoi-nguyen",
             sub_node_1=sub1_pref,
             sub_branch_2="vuc-hon-mang",
@@ -476,11 +420,11 @@ def _build_joint_support_candidates(
         ),
         EnchantmentConfig(
             main_branch="rung-nguyen-sinh",
-            main_tier1="canh-gac",
+            main_tier1=tier1_pref,
             main_tier2="cuu-vien",
             main_tier3="moc-giap",
             sub_branch_1="thanh-khoi-nguyen",
-            sub_node_1="mat-ngu",
+            sub_node_1=sub1_pref,
             sub_branch_2="vuc-hon-mang",
             sub_node_2="hap-huyet",
         ),
@@ -496,95 +440,42 @@ def _build_joint_support_candidates(
     flash_value = 0.28 + 0.16 * mob_demand + (0.14 if need_flash_s1 else 0.0)
 
     spell_choices = [("toc-bien", flash_value)]
-    alt_spell = None
     if weaken_value >= 0.22:
         spell_choices.append(("suy-nhuoc", weaken_value))
-        alt_spell = (
-            "toc-bien (Nếu ưu tiên mở đột biến / Tốc biến Chiêu 1)"
-            if weaken_value > flash_value
-            else "suy-nhuoc (Cân nhắc nếu địch lao dồn chủ lực và đội thiếu giảm sát thương)"
-        )
-    elif report.need_anti_heal_early:
-        alt_spell = "cap-cuu (Phương án phụ giữ chủ lực trong giao tranh kéo dài nếu không cần Tốc biến mở)"
+    fallback_alt = (
+        "cap-cuu (Giữ chủ lực trong giao tranh kéo dài)"
+        if len(spell_choices) == 1 and report.need_anti_heal_early
+        else None
+    )
 
     valid_enchs = [e for e in ench_choices if not validate_enchantments(e, knowledge)]
     if not valid_enchs:
-        valid_enchs = ench_choices
+        return [], None
 
-    if validate_items(chosen_items, knowledge, rune_cdr=0.0):
-        return [], alt_spell
-
-    best_a: tuple[float, RuneAllocation, EnchantmentConfig, str] | None = None
-    best_b: tuple[float, RuneAllocation, EnchantmentConfig, str] | None = None
-    best_weaken: tuple[float, RuneAllocation, EnchantmentConfig, str] | None = None
-
-    for r_alloc in red_choices:
-        is_skirmish_red = "do-iii-cong-vat-ly-xuyen-giap" in r_alloc
-        for g_alloc in green_choices:
-            for p_alloc in purple_choices:
-                r = RuneAllocation(red=r_alloc, purple=p_alloc, green=g_alloc)
-                if validate_runes(r, knowledge) or validate_thane_rune_policy(r, knowledge):
-                    continue
-                rstats = compute_rune_stats(r, knowledge)
-                rcdr = rstats.get("stat.cooldown-reduction", 0.0) + rstats.get("stat.cdr", 0.0)
-                if item_cdr + rcdr > CDR_CAP + 1e-6:
-                    continue
-                rms = rstats.get("stat.move-speed", 0.0) + rstats.get("stat.move", 0.0)
-                is_group_a = abs(rms - 0.10) <= 1e-4
-
-                mr_bonus = rstats.get("stat.magic-defense", 0.0) / 90.0 * min(1.0, summary.magic_pressure / 1.5)
-                ar_bonus = rstats.get("stat.armor", 0.0) / 90.0 * min(1.0, summary.physical_pressure / 1.5)
-                hp_bonus = rstats.get("stat.hp", 0.0) / 750.0 * (0.35 if summary.hp_true_pressure >= 0.85 else 0.78)
-                wasted_cdr_penalty = 0.25 if (rcdr > 0 and item_cdr >= CDR_CAP - 0.02) else 0.0
-                cdr_util = 0.22 * min(1.0, (item_cdr + rcdr) / 0.35) + (0.10 if (rcdr > 0 and item_cdr <= 0.30) else 0.0) - wasted_cdr_penalty
-                red_fit = (0.04 if (is_skirmish_red and mob_demand >= 0.56 and summary.hp_true_pressure < 0.75) else (0.06 if not is_skirmish_red else 0.0))
-                ms_fit = (0.24 * mob_demand + (0.06 if "ao-choang-than-ra" in chosen_items and summary.heavy_healer_ids else 0.0)) if is_group_a else (0.18 * (1.0 - 0.5 * mob_demand) + 0.06 * burst_chain)
-                base_r_sc = mr_bonus + ar_bonus + hp_bonus + cdr_util + red_fit + ms_fit
-
-                for ench in valid_enchs:
-                    ench_bonus = 0.18 if (ench.main_tier3 == tier3_pref and ench.main_tier1 == tier1_pref) else 0.10
-                    for sp, sp_val in spell_choices:
-                        sc = base_r_sc + ench_bonus + sp_val
-                        cand = (sc, r, ench, sp)
-                        if sp == "suy-nhuoc":
-                            if best_weaken is None or sc > best_weaken[0]:
-                                best_weaken = cand
-                        if is_group_a:
-                            if best_a is None or sc > best_a[0]:
-                                best_a = cand
-                        else:
-                            if best_b is None or sc > best_b[0]:
-                                best_b = cand
-
-    selected: list[tuple[RuneAllocation, EnchantmentConfig, str, float]] = []
-    if best_a is not None:
-        selected.append((best_a[1], best_a[2], best_a[3], best_a[0]))
-    if best_b is not None:
-        selected.append((best_b[1], best_b[2], best_b[3], best_b[0]))
-    if best_weaken is not None:
-        w_key = (best_weaken[1].model_dump_json(), best_weaken[2].model_dump_json(), best_weaken[3])
-        if all((c[0].model_dump_json(), c[1].model_dump_json(), c[2]) != w_key for c in selected):
-            selected.append((best_weaken[1], best_weaken[2], best_weaken[3], best_weaken[0]))
-    selected.sort(key=lambda x: -x[3])
-    return selected, alt_spell
+    # The simulator has no separate enchantment event model. Choose the
+    # enchantment within each build/page/spell pair using the matchup fit.
+    candidates = []
+    for name in THANE_RUNE_PAGE_NAMES:
+        runes = thane_rune_page(name, knowledge)
+        for spell, spell_fit in spell_choices:
+            prefer_sustain = (
+                name == "Tank" and summary.magic_burst_pressure >= 0.85
+            ) or (spell == "suy-nhuoc" and burst_chain >= 0.60 and "than-khien" not in chosen_items[0])
+            preferred = "troi-buoc" if want_troi_buoc and not prefer_sustain else "moc-giap"
+            ench = next((option for option in valid_enchs if option.main_tier3 == preferred), valid_enchs[0])
+            candidates.append((runes, ench, spell, spell_fit))
+    return candidates, fallback_alt
 
 
-def _optimize_joint_support_config(
-    chosen_items: list[str],
-    summary: TeamMechanismSummary,
-    report: SymbolicReport,
-    knowledge: KnowledgeAdapter,
-    *,
-    synergy_report: Any | None = None,
-) -> tuple[RuneAllocation, EnchantmentConfig, str, str | None]:
-    """Bounded coordinate search over legal Runes (4% vs 10% MS), Enchantments, and Spell."""
-    cands, alt_spell = _build_joint_support_candidates(
-        chosen_items, summary, report, knowledge, synergy_report=synergy_report
-    )
-    if not cands:
-        return select_support_config(summary.enhanced_threat, knowledge)
-    r, ench, sp, _ = cands[0]
-    return r, ench, sp, alt_spell
+def _joint_alt_spell(
+    chosen_spell: str, candidates: list[tuple[RuneAllocation, EnchantmentConfig, str, float]], fallback: str | None
+) -> str | None:
+    other_spells = {spell for _, _, spell, _ in candidates if spell != chosen_spell}
+    if "suy-nhuoc" in other_spells:
+        return "suy-nhuoc (Cân nhắc nếu địch lao dồn chủ lực và đội thiếu giảm sát thương)"
+    if "toc-bien" in other_spells:
+        return "toc-bien (Cân nhắc nếu cần góc Tốc biến + Chiêu 1)"
+    return fallback
 
 
 class HybridThaneOptimizer:
@@ -645,7 +536,6 @@ class HybridThaneOptimizer:
         threat = summary.enhanced_threat
         runes_init, ench_init, spell_init, alt_spell_init = select_support_config(threat, knowledge)
         init_rstats = compute_rune_stats(runes_init, knowledge)
-        init_rcdr = init_rstats.get("stat.cooldown-reduction", 0.0) + init_rstats.get("stat.cdr", 0.0)
 
         cache: dict[Any, Any] = {}
         sources_by_build: dict[tuple[str, ...], set[str]] = {}
@@ -654,7 +544,7 @@ class HybridThaneOptimizer:
         def _register(cand: list[str], tag: str) -> None:
             if bought_items and any(cand[i] != bt for i, bt in enumerate(bought_items[:6])):
                 return
-            if validate_items(cand, knowledge, rune_cdr=0.0):
+            if validate_items(cand, knowledge, rune_cdr=THANE_RUNE_CDR):
                 return
             t = tuple(cand)
             if t not in sources_by_build:
@@ -668,7 +558,7 @@ class HybridThaneOptimizer:
             from .symbolic import SymbolicReasoner
 
             sym_cands = SymbolicReasoner().propose_candidates(
-                report, summary, knowledge, bought_items=list(bought_items), rune_cdr=0.0
+                report, summary, knowledge, bought_items=list(bought_items), rune_cdr=THANE_RUNE_CDR
             )
             for c in sym_cands:
                 _register(c, "symbolic")
@@ -700,7 +590,7 @@ class HybridThaneOptimizer:
                 threat,
                 knowledge,
                 bought_items=list(bought_items),
-                rune_cdr=0.0,
+                rune_cdr=THANE_RUNE_CDR,
                 beam_width=pure_beam_width,
                 fixed_support_boots=sup_b,
                 defense_pool=EXPANDED_DEFENSE_POOL,
@@ -740,25 +630,11 @@ class HybridThaneOptimizer:
 
         def _append_stage1_evals(cands_slice: list[list[str]]) -> None:
             for cand in cands_slice:
-                cand_item_cdr = sum(
-                    float(knowledge.items[iid].cdr.value)
-                    for iid in cand
-                    if knowledge.items[iid].cdr.is_known and isinstance(knowledge.items[iid].cdr.value, (int, float))
-                )
-                rstats_use = init_rstats if cand_item_cdr + init_rcdr <= CDR_CAP + 1e-6 else compute_rune_stats(
-                    RuneAllocation(
-                        red=runes_init.red,
-                        purple=runes_init.purple,
-                        green={"xanh-iii-giap-giap-phep": 10},
-                    ),
-                    knowledge,
-                )
-                eff_rcdr = rstats_use.get("stat.cooldown-reduction", 0.0) + rstats_use.get("stat.cdr", 0.0)
                 ev = evaluate_build(
                     cand,
                     threat,
                     knowledge,
-                    rune_stats=rstats_use,
+                    rune_stats=init_rstats,
                     assumptions=eff_assumptions,
                     _cache=cache,
                     ra_applicability=summary.ra_applicability,
@@ -769,7 +645,7 @@ class HybridThaneOptimizer:
                     cand,
                     threat,
                     knowledge,
-                    rune_stats=rstats_use,
+                    rune_stats=init_rstats,
                     assumptions=eff_assumptions,
                     _cache=cache,
                 )
@@ -779,8 +655,8 @@ class HybridThaneOptimizer:
                     summary,
                     report,
                     knowledge,
-                    rune_cdr=eff_rcdr,
-                    rune_stats=rstats_use,
+                    rune_cdr=THANE_RUNE_CDR,
+                    rune_stats=init_rstats,
                     synergy_report=synergy_report,
                     enable_mobility_utility=enable_mobility_utility,
                     spell=spell_init,
@@ -841,7 +717,7 @@ class HybridThaneOptimizer:
                     _append_stage1_evals(extra_pool)
                     ranked, pareto_keys, regime_names = _rank_raw(raw_evals)
 
-        # Joint multi-objective search over Top-K builds x (Nhóm A 10% MS vs Nhóm B 4% MS x Enchantments x Spell)
+        # Joint ranking across shortlisted builds, both client rune pages and viable spells.
         joint_configs: dict[tuple[str, ...], tuple[RuneAllocation, EnchantmentConfig, str, str | None]] = {}
         joint_evals_count = 0
         eff_joint_k = max(joint_top_k, adaptive_joint_top_k) if adaptive_reasons else joint_top_k
@@ -850,6 +726,7 @@ class HybridThaneOptimizer:
             j_caches: dict[tuple[tuple[str, float], ...], dict[Any, Any]] = {}
             per_item_joint: dict[tuple[str, ...], list[tuple[list[str], BuildEvaluation, dict[str, float], dict[str, str], RuneAllocation, EnchantmentConfig, str, str | None]]] = {}
             all_joint_tuples: list[tuple[tuple[str, ...], int, dict[str, float]]] = []
+            spell_fits: dict[tuple[tuple[str, ...], int], float] = {}
 
             for rb in ranked[:k_top]:
                 cand_list = list(rb.items)
@@ -857,9 +734,9 @@ class HybridThaneOptimizer:
                     cand_list, summary, report, knowledge, synergy_report=synergy_report
                 )
                 if not cfg_cands:
-                    cfg_cands = [(runes_init, ench_init, spell_init, 0.0)]
+                    raise ValueError("Không có cấu hình ngọc, phù hiệu và phép hợp lệ cho build đã lọc.")
                 item_entries = []
-                for idx_c, (j_runes, j_ench, j_spell, _sc) in enumerate(cfg_cands[:3]):
+                for idx_c, (j_runes, j_ench, j_spell, spell_fit) in enumerate(cfg_cands):
                     joint_evals_count += 1
                     j_rstats = compute_rune_stats(j_runes, knowledge)
                     j_rcdr = j_rstats.get("stat.cooldown-reduction", 0.0) + j_rstats.get("stat.cdr", 0.0)
@@ -899,7 +776,9 @@ class HybridThaneOptimizer:
                         enable_mobility_utility=enable_mobility_utility,
                         spell=j_spell,
                     )
-                    item_entries.append((cand_list, j_ev, j_axes, j_trace, j_runes, j_ench, j_spell, j_alt))
+                    alt_spell = _joint_alt_spell(j_spell, cfg_cands, j_alt)
+                    item_entries.append((cand_list, j_ev, j_axes, j_trace, j_runes, j_ench, j_spell, alt_spell))
+                    spell_fits[(rb.items, idx_c)] = spell_fit
                     all_joint_tuples.append((rb.items, idx_c, j_axes))
                 per_item_joint[rb.items] = item_entries
 
@@ -928,7 +807,7 @@ class HybridThaneOptimizer:
                     m_regret = max(j_best_per_r[r] - j_reg[r] for r in regime_names)
                     m_util = sum(j_reg.values()) / len(regime_names)
                     is_p = f"{'|'.join(t_items)}#{c_i}" in j_pareto
-                    sort_key = (not is_p, round(m_regret, 5), -round(m_util, 5), c_i)
+                    sort_key = (not is_p, round(m_regret, 5), -round(m_util + 0.01 * spell_fits[(t_items, c_i)], 5), c_i)
                     if best_for_item is None or sort_key < best_for_item[:4]:
                         best_for_item = (*sort_key, entry)
                 assert best_for_item is not None
@@ -965,14 +844,11 @@ class HybridThaneOptimizer:
                 )
             ranked.sort(key=lambda r: (not r.pareto_optimal, r.regret, -r.scalar_utility, r.items))
 
+        if joint_configs:
+            ranked.sort(key=lambda rb: rb.items not in joint_configs)
         best = ranked[0]
         if enable_joint_opt:
-            if best.items in joint_configs:
-                final_runes, final_ench, final_spell, final_alt_spell = joint_configs[best.items]
-            else:
-                final_runes, final_ench, final_spell, final_alt_spell = _optimize_joint_support_config(
-                    list(best.items), summary, report, knowledge, synergy_report=synergy_report
-                )
+            final_runes, final_ench, final_spell, final_alt_spell = joint_configs[best.items]
         else:
             final_runes, final_ench, final_spell, final_alt_spell = runes_init, ench_init, spell_init, alt_spell_init
 

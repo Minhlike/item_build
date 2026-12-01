@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..retrieval import HeroLookupError, normalize
-from .constraints import RuneAllocation, compute_rune_stats
+from .constraints import RuneAllocation, compute_rune_stats, thane_rune_page_name
 from .optimizer import SAVED_PRESETS
 from .service import AdviceRequest, AdviceResponse, ItemRecommendation, ThaneEngine
 
@@ -127,23 +127,22 @@ RUNE_COLOR_VI: dict[str, str] = {
 
 USER_CONFIRMED_VN_PRICES: dict[str, int] = {
     "khien-thanh-quang": 2040,
-    "khien-huyen-thoai": 2180,
 }
 
 # Canonical mapping from engine stat.* keys -> (unified_key, Vietnamese_label, is_percent_ratio, sort_order)
 RUNE_STAT_SPEC: dict[str, tuple[str, str, bool, int]] = {
-    "stat.hp": ("hp", "Máu", False, 1),
+    "stat.hp": ("hp", "Máu tối đa", False, 3),
     "stat.armor": ("armor", "Giáp", False, 2),
-    "stat.magic-defense": ("magic_defense", "Giáp phép", False, 3),
-    "stat.attack-speed": ("attack_speed", "Tốc đánh", True, 4),
-    "stat.cooldown-reduction": ("cdr", "Giảm hồi chiêu", True, 5),
-    "stat.cdr": ("cdr", "Giảm hồi chiêu", True, 5),
-    "stat.move": ("move_speed", "Tốc chạy", True, 6),
-    "stat.move-speed": ("move_speed", "Tốc chạy", True, 6),
-    "stat.regen": ("regen", "Hồi máu/5s", False, 7),
-    "stat.hp-regen": ("regen", "Hồi máu/5s", False, 7),
-    "stat.ad": ("ad", "Công vật lý", False, 8),
-    "stat.attack-damage": ("ad", "Công vật lý", False, 8),
+    "stat.magic-defense": ("magic_defense", "Giáp phép", False, 8),
+    "stat.attack-speed": ("attack_speed", "Tốc đánh", True, 6),
+    "stat.cooldown-reduction": ("cdr", "Giảm hồi chiêu", True, 7),
+    "stat.cdr": ("cdr", "Giảm hồi chiêu", True, 7),
+    "stat.move": ("move_speed", "Tốc chạy", True, 4),
+    "stat.move-speed": ("move_speed", "Tốc chạy", True, 4),
+    "stat.regen": ("regen", "Hồi máu/5s", False, 5),
+    "stat.hp-regen": ("regen", "Hồi máu/5s", False, 5),
+    "stat.ad": ("ad", "Công vật lý", False, 1),
+    "stat.attack-damage": ("ad", "Công vật lý", False, 1),
     "stat.ap": ("ap", "Công phép", False, 9),
     "stat.flat-armor-pen": ("armor_pen", "Xuyên giáp", False, 10),
     "stat.armor-penetration": ("armor_pen", "Xuyên giáp", False, 10),
@@ -714,6 +713,8 @@ class GuiController:
 
         rune_totals, rune_totals_text = self._summarize_rune_stats(resp.runes)
         alt_spell_info = self._parse_alt_spell(resp.alt_spell)
+        if alt_spell_info and alt_spell_info["id"] == resp.spell:
+            alt_spell_info = None
         tactic_text = resp.tactic_fast_draft if fast_draft else resp.tactic_full
         detail_text = self._format_explanation_vi(resp, resp.explanation) if (explain and resp.explanation) else ""
         enemy_names = [self.hero_display_name(e["id"]) for e in resp.enemies]
@@ -737,6 +738,7 @@ class GuiController:
                 "sub_nodes": sub_nodes,
             },
             "runes": runes_view,
+            "rune_page": thane_rune_page_name(resp.runes, self.engine.knowledge),
             "rune_totals": rune_totals,
             "rune_totals_text": rune_totals_text,
             "tactic": tactic_text,
@@ -757,7 +759,7 @@ class GuiController:
             + "]\nPhụ: "
             + " + ".join(f"{n['branch_name']} ({n['name']})" for n in ench["sub_nodes"])
         )
-        rune_lines = []
+        rune_lines = [structured["rune_page"]] if structured["rune_page"] else []
         for ck in ("red", "purple", "green"):
             grp = structured["runes"][ck]
             rune_lines.append(

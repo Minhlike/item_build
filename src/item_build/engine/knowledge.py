@@ -401,17 +401,6 @@ class KnowledgeAdapter:
                 self._hero_l3_cache[hero_id] = None
         return self._hero_l3_cache[hero_id]
 
-
-def resolve_engine_data_path(filename: str) -> Path:
-    """Resolve data file path under engine/data across source tree and PyInstaller frozen bundle."""
-    import sys
-
-    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        meipass_candidate = Path(sys._MEIPASS).resolve() / "item_build" / "engine" / "data" / filename
-        if meipass_candidate.exists():
-            return meipass_candidate
-    return Path(__file__).resolve().parent / "data" / filename
-
     def legal_support_items(self) -> list[ItemRecord]:
         """Return legal Tier-3 support items (defaulting to Earth/Fire core for Thane SP)."""
         order = [
@@ -448,3 +437,14 @@ def resolve_engine_data_path(filename: str) -> Path:
                 continue
             out.append(item)
         return sorted(out, key=lambda it: it.id)
+
+
+def resolve_engine_data_path(filename: str) -> Path:
+    """Resolve data file path under engine/data across source tree and PyInstaller frozen bundle."""
+    import sys
+
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass_candidate = Path(sys._MEIPASS).resolve() / "item_build" / "engine" / "data" / filename
+        if meipass_candidate.exists():
+            return meipass_candidate
+    return Path(__file__).resolve().parent / "data" / filename

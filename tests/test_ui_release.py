@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from item_build.engine.constraints import thane_rune_page
 from item_build.engine.gui import (
     ENCHANTMENT_NODE_NAMES,
     UI_STATE_LABELS,
@@ -131,8 +132,8 @@ def test_stale_result_invalidation_and_feedback_guard(tmp_path: Path):
     assert len(rows) == 1 and rows[0]["outcome"] == "win"
 
 
-def test_structured_view_localization_5_plus_5_runes_and_checkpoint_tag():
-    assert AI_CHECKPOINT_TAG == "Beta v1.0 · 5ccf526"
+def test_structured_view_localization_client_pages_and_checkpoint_tag():
+    assert AI_CHECKPOINT_TAG == "V4.1"
     ctrl = GuiController(ROOT)
     ctrl.add_heroes_from_text("Tulen, Hayate, Florentino, Nakroth, Helen")
     resp, err = ctrl.submit_selected(fast_draft=True, explain=True)
@@ -156,10 +157,10 @@ def test_structured_view_localization_5_plus_5_runes_and_checkpoint_tag():
     assert "Giáp" in view["rune_totals_text"]
     assert "stat." not in view["rune_totals_text"]
 
-    # User-confirmed VN prices for Khiên Thánh Quang (2040g) and Khiên huyền thoại (2180g)
+    # The verified price stays tied to the item rather than the winning build.
     r_ktq = ctrl.engine.advise(AdviceRequest(
         enemies=["erin", "maloch", "hayate", "ryoma", "lu-bo"],
-        bought_items=["dai-dia-mo-troi", "giay-kien-cuong", "khien-thanh-quang", "khien-huyen-thoai"],
+        bought_items=["dai-dia-mo-troi", "giay-kien-cuong", "khien-thanh-quang", "khien-that-truyen"],
         fast_draft=True,
     ))
     assert not r_ktq.constraint_violations
@@ -167,10 +168,22 @@ def test_structured_view_localization_5_plus_5_runes_and_checkpoint_tag():
     by_id = {it["id"]: it for it in v_ktq["items"]}
     assert by_id["khien-thanh-quang"]["price_verified"] is True
     assert by_id["khien-thanh-quang"]["price_display"] == "2.040g"
-    assert by_id["khien-huyen-thoai"]["price_verified"] is True
-    assert by_id["khien-huyen-thoai"]["price_display"] == "2.180g"
+    assert "khien-huyen-thoai" not in by_id
 
-    # Runes totals & 5+5 exact display
+    for name, hp, speed, extra in (
+        ("Tank", "+712", "+10%", {"ad": "+16"}),
+        ("Máu Thane", "+1.162", "+4%", {"regen": "+52"}),
+    ):
+        page = thane_rune_page(name, ctrl.engine.knowledge)
+        synthetic = resp.model_copy(update={"runes": page, "alt_spell": resp.spell})
+        page_view = ctrl.build_structured_view(synthetic, fast_draft=True, explain=True)
+        assert page_view["rune_page"] == name
+        assert {t["key"]: t["value_display"] for t in page_view["rune_totals"]} == {
+            **extra, "hp": hp, "armor": "+23", "move_speed": speed, "attack_speed": "+10%", "cdr": "+6%"
+        }
+        assert page_view["alt_spell"] is None
+
+    # All three colours display the fixed count.
     for ckey, raw_dict in (("red", resp.runes.red), ("purple", resp.runes.purple), ("green", resp.runes.green)):
         grp = view["runes"][ckey]
         assert grp["total"] == sum(raw_dict.values())

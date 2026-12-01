@@ -12,6 +12,8 @@ from item_build.engine.constraints import (
     classify_thane_purple_group,
     compute_rune_move_speed,
     compute_rune_stats,
+    thane_rune_page,
+    thane_rune_page_name,
     validate_build,
     validate_thane_rune_policy,
 )
@@ -127,8 +129,18 @@ def test_mandatory_rune_ms_policy_and_adaptive_selection(engine: ThaneEngine):
     assert classify_thane_purple_group(r_as_ms, k) == "group_a_10ms"
     assert classify_thane_purple_group(r_ad_ms, k) == "group_a_10ms"
     assert classify_thane_purple_group(r_4ms, k) == "group_b_4ms"
-    assert not validate_build(valid_items, r_as_ms, ench, "toc-bien", k)
-    assert not validate_build(valid_items, r_4ms, ench, "toc-bien", k)
+    for unofficial in (r_as_ms, r_ad_ms, r_4ms):
+        assert validate_thane_rune_policy(unofficial, k)
+    for name, expected in (
+        ("Tank", {"stat.hp": 712, "stat.ad": 16, "stat.move": 0.10}),
+        ("Máu Thane", {"stat.hp": 1162, "stat.regen": 52, "stat.move-speed": 0.04}),
+    ):
+        page = thane_rune_page(name, k)
+        assert not validate_build(valid_items, page, ench, "toc-bien", k)
+        assert thane_rune_page_name(page, k) == name
+        assert compute_rune_stats(page, k) == pytest.approx(
+            {**expected, "stat.armor": 23, "stat.attack-speed": 0.10, "stat.cooldown-reduction": 0.06}
+        )
 
     # Adaptive non-constant selection across contrasting lineups (must pick both 10% MS and 4% MS, never 0%)
     groups_seen: set[str] = set()
@@ -137,6 +149,7 @@ def test_mandatory_rune_ms_policy_and_adaptive_selection(engine: ThaneEngine):
         ["nakroth", "liliana", "hayate", "florentino", "aya"],
         ["aleister", "arum", "raz", "zill", "maloch"],
         ["helen", "alice", "lu-bo", "veres", "violet"],
+        ["qi", "kriknak", "natalya", "hayate", "arum"],
     ]
     for team in contrasting:
         resp = engine.advise(AdviceRequest(enemies=team, fast_draft=True, explain=True))
@@ -145,7 +158,8 @@ def test_mandatory_rune_ms_policy_and_adaptive_selection(engine: ThaneEngine):
         groups_seen.add(grp)
         assert compute_rune_move_speed(resp.runes, k) in (pytest.approx(0.04), pytest.approx(0.10))
         assert not resp.constraint_violations
-        # Never waste CDR runes if items already hit 40% cap
+        assert thane_rune_page_name(resp.runes, k) in {"Tank", "Máu Thane"}
+        assert resp.alt_spell is None or resp.alt_spell.partition(" (")[0] != resp.spell
         icdr = sum(
             float(k.items[it.id].cdr.value)
             for it in resp.items
@@ -153,8 +167,8 @@ def test_mandatory_rune_ms_policy_and_adaptive_selection(engine: ThaneEngine):
         )
         rstats = compute_rune_stats(resp.runes, k)
         rcdr = rstats.get("stat.cooldown-reduction", 0.0) + rstats.get("stat.cdr", 0.0)
-        if icdr >= 0.40 - 1e-6:
-            assert rcdr == 0.0
+        assert rcdr == pytest.approx(0.06)
+        assert icdr + rcdr <= 0.40 + 1e-6
     assert groups_seen == {"group_a_10ms", "group_b_4ms"}, f"Expected adaptive mix of 10% and 4% MS, got {groups_seen}"
 
 
