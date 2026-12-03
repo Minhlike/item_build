@@ -61,9 +61,102 @@ def main() -> int:
     variant.add_argument("--catalogs", action="store_true")
     variant.add_argument("--reasoning", action="store_true")
     variant.add_argument("--progressive", action="store_true")
+
+    advise = commands.add_parser("advise")
+    advise.add_argument("enemies", nargs="*", default=[])
+    advise.add_argument("--fast-draft", action="store_true")
+    advise.add_argument("--explain", action="store_true")
+    advise.add_argument("--allies", nargs="*")
+    advise.add_argument("--fed", nargs="*")
+    advise.add_argument("--bought", nargs="*", default=[])
+    advise.add_argument("--gold", type=int)
+    advise.add_argument("--phase", choices=["early", "mid", "late"])
+    advise.add_argument("--state", choices=["ahead", "even", "behind"])
+    advise.add_argument(
+        "--ranker",
+        choices=["optimizer", "rule_baseline", "lgbm", "catboost", "mlp", "hybrid"],
+        default="optimizer",
+    )
+    advise.add_argument("--preset")
+    advise.add_argument("--json", action="store_true", dest="as_json")
+
+    commands.add_parser("ui")
+
+    train_pilot = commands.add_parser("train-pilot")
+    train_pilot.add_argument("--seed", type=int, default=42)
+    train_pilot.add_argument("--regenerate", action="store_true")
+
+    eval_engine = commands.add_parser("eval-engine")
+    eval_engine.add_argument("--runs", type=int, default=100)
+
+    commands.add_parser("sensitivity")
+    ds_d = commands.add_parser("validate-dataset-d")
+    ds_d.add_argument("path", type=Path)
+    train_v2 = commands.add_parser("train-pilot-v2")
+    train_v2.add_argument("--regenerate", action="store_true")
+    m2_eval = commands.add_parser("m2-eval")
+    m2_eval.add_argument("--passes", type=int, default=3)
+
+    imp_d = commands.add_parser("import-dataset-d")
+    imp_d.add_argument("csv_path", type=Path)
+    imp_d.add_argument("--out", type=Path, required=True)
+
+    cal = commands.add_parser("calibrate")
+    cal.add_argument("dataset_path", type=Path)
+    cal.add_argument("--out", type=Path)
+
+    b_exp = commands.add_parser("blind-export")
+    b_exp.add_argument("holdout_path", type=Path)
+    b_exp.add_argument("--out", type=Path, required=True)
+
+    b_prep = commands.add_parser("blind-prepare")
+    b_prep.add_argument("optimizer_path", type=Path)
+    b_prep.add_argument("chatgpt_path", type=Path)
+    b_prep.add_argument("--out-dir", type=Path, required=True)
+    b_prep.add_argument("--key-out", type=Path, default=Path(".local/blind_eval/blind_key.json"))
+    b_prep.add_argument("--seed", type=int, default=42)
+
+    b_score = commands.add_parser("blind-score")
+    b_score.add_argument("scores_csv", type=Path)
+    b_score.add_argument("key_path", type=Path)
+    b_score.add_argument("--out", type=Path)
+    b_score.add_argument("--seed", type=int, default=42)
+
+    commands.add_parser("v2-ablation")
+    commands.add_parser("m7-qa")
+
     options = parser.parse_args()
     root = options.root.resolve()
     try:
+        if options.command == "ui":
+            from .engine.gui import launch_gui
+
+            return launch_gui(root)
+        if options.command == "advise" and not options.as_json:
+            from .engine.service import AdviceRequest, ThaneEngine
+
+            engine = ThaneEngine(root)
+            enemies_arg = options.enemies if options.enemies else (["Thane"] if options.preset else [])
+            resp = engine.advise(
+                AdviceRequest(
+                    enemies=enemies_arg,
+                    allies=options.allies,
+                    fed_enemies=options.fed,
+                    bought_items=options.bought,
+                    current_gold=options.gold,
+                    game_phase=options.phase,
+                    match_state=options.state,
+                    fast_draft=options.fast_draft,
+                    explain=options.explain,
+                    ranker=options.ranker,
+                    preset=options.preset,
+                )
+            )
+            text = engine.format_text(
+                resp, fast_draft=options.fast_draft, explain=options.explain
+            )
+            sys.stdout.buffer.write((text + "\n").encode("utf-8"))
+            return 0
         result = run(root, options)
     except (ValueError, KeyError, OSError, subprocess.SubprocessError, httpx.HTTPError) as error:
         sys.stderr.buffer.write(f"Lỗi: {error}\n".encode())
@@ -187,6 +280,99 @@ def run(root: Path, options) -> dict:
             if options.save:
                 write(root / "reports" / name, encode(result))
             return result
+        case "advise":
+            from .engine.service import AdviceRequest, ThaneEngine
+
+            engine = ThaneEngine(root)
+            enemies_arg = options.enemies if options.enemies else (["Thane"] if options.preset else [])
+            resp = engine.advise(
+                AdviceRequest(
+                    enemies=enemies_arg,
+                    allies=options.allies,
+                    fed_enemies=options.fed,
+                    bought_items=options.bought,
+                    current_gold=options.gold,
+                    game_phase=options.phase,
+                    match_state=options.state,
+                    fast_draft=options.fast_draft,
+                    explain=options.explain,
+                    ranker=options.ranker,
+                    preset=options.preset,
+                )
+            )
+            return resp.model_dump(mode="json")
+        case "train-pilot":
+            from .engine.ml_pipeline import train_and_evaluate_pilot
+
+            return train_and_evaluate_pilot(
+                root, seed=options.seed, regenerate=options.regenerate
+            )
+        case "eval-engine":
+            from .engine.eval_runner import run_engine_evaluation
+
+            return run_engine_evaluation(root, warmup_runs=options.runs)
+        case "sensitivity":
+            from .engine.sensitivity import run_sensitivity_analysis
+
+            return run_sensitivity_analysis(root)
+        case "validate-dataset-d":
+            from .engine.dataset_d import validate_dataset_d
+            from .engine.knowledge import KnowledgeAdapter
+
+            return validate_dataset_d(options.path, KnowledgeAdapter(root))
+        case "train-pilot-v2":
+            from .engine.ml_pipeline import train_and_evaluate_pilot_v2
+
+            return train_and_evaluate_pilot_v2(root, regenerate=options.regenerate)
+        case "m2-eval":
+            from .engine.eval_runner import run_m2_evaluation
+
+            return run_m2_evaluation(root, passes=options.passes)
+        case "import-dataset-d":
+            from .engine.dataset_d import import_dataset_d_csv
+            from .engine.knowledge import KnowledgeAdapter
+
+            return import_dataset_d_csv(options.csv_path, options.out, KnowledgeAdapter(root))
+        case "calibrate":
+            from .engine.calibration import calibrate_simulator
+            from .engine.knowledge import KnowledgeAdapter
+
+            return calibrate_simulator(
+                options.dataset_path, KnowledgeAdapter(root), out_report_path=options.out, root=root
+            )
+        case "blind-export":
+            from .engine.blind_eval import export_optimizer_predictions
+
+            return export_optimizer_predictions(options.holdout_path, options.out, root)
+        case "blind-prepare":
+            from .engine.blind_eval import prepare_blind_packet
+
+            key_out = options.key_out if options.key_out.is_absolute() else root / options.key_out
+            return prepare_blind_packet(
+                options.optimizer_path,
+                options.chatgpt_path,
+                options.out_dir,
+                key_out_path=key_out,
+                root=root,
+                seed=options.seed,
+            )
+        case "blind-score":
+            from .engine.blind_eval import score_blind_results
+
+            return score_blind_results(
+                options.scores_csv,
+                options.key_path,
+                out_report_path=options.out,
+                seed=options.seed,
+            )
+        case "v2-ablation":
+            from .engine.v2_eval import run_v2_ablation
+
+            return run_v2_ablation(root)
+        case "m7-qa":
+            from .engine.v2_eval import run_m7_qa
+
+            return run_m7_qa(root)
     raise ValueError("Lệnh không hợp lệ.")
 
 

@@ -1,0 +1,2656 @@
+{
+  "schema_version": "2.0",
+  "patch_id": "vn-2026-11-26",
+  "policy": "Development CBR library indexed by 14-D mechanism signature (never case_id). Unblinded M5 cases are retired dev references, not ground truth or independent holdout.",
+  "cases": [
+    {
+      "case_ref": "dev-m5-H-01",
+      "category": "physical_burst",
+      "enemies": [
+        "lumburr",
+        "nakroth",
+        "raz",
+        "ryoma",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.99,
+        0.3173,
+        0.6347,
+        0.0,
+        0.0,
+        0.0,
+        0.07,
+        0.0,
+        0.26,
+        0.8,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-02",
+      "category": "physical_burst",
+      "enemies": [
+        "mina",
+        "quillen",
+        "stuart",
+        "veera",
+        "zuka"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.7947,
+        0.2167,
+        0.4333,
+        0.0,
+        0.3667,
+        0.0,
+        0.14,
+        0.0,
+        0.11,
+        0.84,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-03",
+      "category": "physical_burst",
+      "enemies": [
+        "butterfly",
+        "krixi",
+        "ormarr",
+        "wisp",
+        "yena"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-that-truyen",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.7713,
+        0.224,
+        0.3495,
+        0.3584,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.11,
+        0.96,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-04",
+      "category": "magic_burst",
+      "enemies": [
+        "alice",
+        "keera",
+        "natalya",
+        "skud",
+        "valhein"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.36,
+        0.9813,
+        0.6667,
+        0.448,
+        0.0,
+        0.0,
+        0.07,
+        0.0,
+        0.26,
+        0.96,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-05",
+      "category": "magic_burst",
+      "enemies": [
+        "erin",
+        "gildur",
+        "roxie",
+        "tulen",
+        "zill"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh",
+        "khien-thanh-quang",
+        "ao-choang-bang-gia"
+      ],
+      "signature": [
+        0.1733,
+        1.0,
+        0.5787,
+        0.4032,
+        0.0,
+        0.0,
+        0.24,
+        1.0,
+        0.26,
+        0.47,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-06",
+      "category": "magic_burst",
+      "enemies": [
+        "elandorr",
+        "liliana",
+        "maloch",
+        "paine",
+        "teemee"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh",
+        "ao-choang-bang-gia"
+      ],
+      "signature": [
+        0.3467,
+        0.8293,
+        0.5787,
+        0.3467,
+        0.3667,
+        0.0,
+        0.24,
+        1.0,
+        0.26,
+        0.91,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-07",
+      "category": "sustained_poke",
+      "enemies": [
+        "annette",
+        "aoi",
+        "elsu",
+        "richter",
+        "yue"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-thanh-quang",
+        "giap-gaia",
+        "phu-chu-truong-sinh",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.7307,
+        0.54,
+        0.338,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.11,
+        0.88,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-08",
+      "category": "sustained_poke",
+      "enemies": [
+        "alice",
+        "arthur",
+        "celica",
+        "iggy",
+        "murad"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "giap-gaia",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4967,
+        0.7113,
+        0.0,
+        0.448,
+        0.0,
+        0.0,
+        0.07,
+        0.0,
+        0.26,
+        0.88,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-09",
+      "category": "sustained_poke",
+      "enemies": [
+        "billow",
+        "kahlii",
+        "sephera",
+        "ybneth",
+        "yorn"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.4967,
+        0.506,
+        0.0,
+        0.5787,
+        0.0,
+        0.8667,
+        0.31,
+        0.1935,
+        0.11,
+        0.96,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-10",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "allain",
+        "dirak",
+        "hayate",
+        "nakroth",
+        "toro"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.8947,
+        0.3233,
+        0.0,
+        0.4333,
+        0.3667,
+        0.4333,
+        0.39,
+        1.0,
+        0.11,
+        0.62,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-11",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "baldum",
+        "keera",
+        "lauriel",
+        "omen",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.6567,
+        0.7573,
+        0.6347,
+        0.0,
+        0.7333,
+        0.0,
+        0.39,
+        1.0,
+        0.0,
+        0.44,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-12",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "bright",
+        "capheny",
+        "ignis",
+        "lumburr",
+        "maloch"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.67,
+        0.3033,
+        0.0,
+        0.6067,
+        0.7333,
+        0.0,
+        0.0,
+        0.0,
+        0.63,
+        0.88,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-13",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "florentino",
+        "grakk",
+        "laville",
+        "trieu-van",
+        "veera"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "ao-choang-than-ra"
+      ],
+      "signature": [
+        0.5613,
+        0.4407,
+        0.448,
+        0.0,
+        0.3667,
+        0.4333,
+        0.46,
+        0.8478,
+        0.11,
+        1.0,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-14",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "alice",
+        "florentino",
+        "krixi",
+        "moren",
+        "nakroth"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-ho-ve",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen"
+      ],
+      "signature": [
+        0.6567,
+        0.448,
+        0.3495,
+        0.448,
+        0.0,
+        0.4333,
+        0.39,
+        1.0,
+        0.26,
+        0.98,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-15",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "dirak",
+        "mina",
+        "qi",
+        "telannas",
+        "trieu-van"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang"
+      ],
+      "signature": [
+        0.8087,
+        0.3233,
+        0.0,
+        0.4333,
+        0.7333,
+        0.0,
+        0.21,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-16",
+      "category": "heavy_healing",
+      "enemies": [
+        "helen",
+        "lu-bo",
+        "taara",
+        "tulen",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "khien-thanh-quang"
+      ],
+      "signature": [
+        0.642,
+        0.506,
+        0.5787,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.9167,
+        0.0,
+        0.44,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-17",
+      "category": "heavy_healing",
+      "enemies": [
+        "dyadia",
+        "iggy",
+        "kilgroth",
+        "slimz",
+        "veres"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-that-truyen",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.5473,
+        0.55,
+        0.0,
+        0.6667,
+        0.0,
+        0.4333,
+        1.0,
+        0.9167,
+        0.0,
+        0.96,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-18",
+      "category": "heavy_healing",
+      "enemies": [
+        "capheny",
+        "dolia",
+        "errol",
+        "mganga",
+        "nakroth"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-that-truyen",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.664,
+        0.4333,
+        0.0,
+        0.4333,
+        0.0,
+        0.0,
+        1.0,
+        0.8088,
+        0.0,
+        0.54,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-19",
+      "category": "heavy_shielding",
+      "enemies": [
+        "alice",
+        "aoi",
+        "hayate",
+        "krixi",
+        "xeniel"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.5573,
+        0.7,
+        0.3495,
+        0.448,
+        0.3667,
+        0.0,
+        0.0,
+        0.0,
+        0.52,
+        0.96,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-20",
+      "category": "heavy_shielding",
+      "enemies": [
+        "aya",
+        "dirak",
+        "laville",
+        "ybneth",
+        "zill"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-huyen-thoai",
+        "khien-thanh-quang"
+      ],
+      "signature": [
+        0.3233,
+        0.65,
+        0.4333,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.62,
+        1.0,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-21",
+      "category": "heavy_shielding",
+      "enemies": [
+        "cresht",
+        "lumburr",
+        "nakroth",
+        "sephera",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "khien-thanh-quang"
+      ],
+      "signature": [
+        0.83,
+        0.2167,
+        0.0,
+        0.4333,
+        0.0,
+        0.0,
+        0.24,
+        0.25,
+        0.66,
+        0.8,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-22",
+      "category": "stealth_assassination",
+      "enemies": [
+        "elsu",
+        "kaine",
+        "krizzix",
+        "raz",
+        "richter"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.68,
+        0.6407,
+        0.6347,
+        0.0,
+        0.0,
+        0.0,
+        0.07,
+        0.0,
+        0.0,
+        0.88,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-23",
+      "category": "stealth_assassination",
+      "enemies": [
+        "alice",
+        "allain",
+        "liliana",
+        "ngo-khong",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-ho-ve",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "ao-choang-than-ra",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.7447,
+        0.5473,
+        0.338,
+        0.448,
+        0.0,
+        0.4333,
+        0.39,
+        1.0,
+        0.26,
+        0.78,
+        0.0,
+        1.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-24",
+      "category": "stealth_assassination",
+      "enemies": [
+        "annette",
+        "hayate",
+        "omen",
+        "quillen",
+        "veera"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.7307,
+        0.4333,
+        0.4333,
+        0.4333,
+        0.7333,
+        0.0,
+        0.07,
+        0.0,
+        0.11,
+        0.81,
+        0.0,
+        1.0,
+        0.6667,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-25",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "aleister",
+        "baldum",
+        "grakk",
+        "nakroth",
+        "valhein"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.51,
+        0.654,
+        0.448,
+        0.0,
+        0.3667,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.91,
+        1.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-26",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "arthur",
+        "arum",
+        "darcy",
+        "dieu-thuyen",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4833,
+        0.956,
+        0.504,
+        0.0,
+        0.0,
+        0.0,
+        0.53,
+        0.7358,
+        0.26,
+        0.65,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-27",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "aoi",
+        "azzenka",
+        "gildur",
+        "laville",
+        "maloch"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.5707,
+        0.5693,
+        0.3931,
+        0.6347,
+        0.3667,
+        0.0,
+        0.0,
+        0.0,
+        0.63,
+        1.0,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-28",
+      "category": "mixed_composition",
+      "enemies": [
+        "aoi",
+        "bijan",
+        "bonnie",
+        "erin",
+        "teemee"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.5707,
+        0.786,
+        0.3931,
+        0.4032,
+        0.0,
+        0.0,
+        0.31,
+        0.7742,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-29",
+      "category": "mixed_composition",
+      "enemies": [
+        "annette",
+        "biron",
+        "hayate",
+        "iggy",
+        "murad"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-thanh-quang",
+        "giap-gaia",
+        "phu-chu-truong-sinh",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.6933,
+        0.4333,
+        0.0,
+        0.4333,
+        0.3667,
+        0.0,
+        0.0,
+        0.0,
+        0.37,
+        0.7,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-30",
+      "category": "mixed_composition",
+      "enemies": [
+        "billow",
+        "bolt-baron",
+        "capheny",
+        "toro",
+        "yue"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-kien-cuong",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.6467,
+        0.55,
+        0.338,
+        0.3467,
+        0.0,
+        0.4333,
+        0.07,
+        0.0,
+        0.22,
+        0.72,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-31",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "hayate"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-thanh-quang",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.3333,
+        0.0,
+        0.0,
+        0.0,
+        0.3667,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.3333,
+        0.8
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-32",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "helen",
+        "kaine"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-ho-ve",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "khien-huyen-thoai"
+      ],
+      "signature": [
+        0.1733,
+        0.2167,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.46,
+        0.6359,
+        0.0,
+        0.52,
+        0.0,
+        1.0,
+        0.0,
+        0.6
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-m5-H-33",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "florentino",
+        "tulen",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-than-khien",
+        "giay-ho-ve",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4833,
+        0.2893,
+        0.5787,
+        0.0,
+        0.0,
+        0.4333,
+        0.39,
+        1.0,
+        0.0,
+        0.18,
+        0.0,
+        0.0,
+        0.0,
+        0.4
+      ],
+      "source": "expert_reference_not_ground_truth"
+    },
+    {
+      "case_ref": "dev-v1-01",
+      "category": "physical_burst",
+      "enemies": [
+        "astrid",
+        "biron",
+        "quillen",
+        "ryoma",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "ao-choang-bang-gia",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.4333,
+        0.14,
+        0.0,
+        0.26,
+        0.52,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-02",
+      "category": "physical_burst",
+      "enemies": [
+        "enzo",
+        "nakroth",
+        "sinestrea",
+        "wisp",
+        "zuka"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "ao-choang-bang-gia",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.9173,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.24,
+        1.0,
+        0.11,
+        0.88,
+        0.0,
+        1.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-03",
+      "category": "physical_burst",
+      "enemies": [
+        "butterfly",
+        "capheny",
+        "fennik",
+        "kaine",
+        "yan"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "ao-choang-bang-gia",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.9873,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.31,
+        0.7742,
+        0.11,
+        0.44,
+        0.0,
+        1.0,
+        0.6667,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-04",
+      "category": "magic_burst",
+      "enemies": [
+        "bonnie",
+        "goverra",
+        "natalya",
+        "raz",
+        "zill"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.0,
+        1.0,
+        0.6667,
+        0.6667,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.99,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-05",
+      "category": "magic_burst",
+      "enemies": [
+        "keera",
+        "krixi",
+        "the-flash",
+        "tulen",
+        "veera"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.0,
+        1.0,
+        0.6347,
+        0.3584,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.65,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-06",
+      "category": "magic_burst",
+      "enemies": [
+        "dirak",
+        "iggy",
+        "liliana",
+        "lorion",
+        "paine"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.0,
+        1.0,
+        0.5787,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.88,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-07",
+      "category": "sustained_poke",
+      "enemies": [
+        "elsu",
+        "iggy",
+        "ilumia",
+        "kahlii",
+        "yue"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.3333,
+        0.9393,
+        0.338,
+        0.5787,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.62,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-08",
+      "category": "sustained_poke",
+      "enemies": [
+        "azzenka",
+        "celica",
+        "preyta",
+        "telannas",
+        "yorn"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.52,
+        0.7573,
+        0.0,
+        0.6667,
+        0.0,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.99,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-09",
+      "category": "sustained_poke",
+      "enemies": [
+        "dirak",
+        "laville",
+        "moren",
+        "natalya",
+        "slimz"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.7307,
+        0.55,
+        0.6667,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.11,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-10",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "aleister",
+        "allain",
+        "hayate",
+        "maloch",
+        "omen"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.918,
+        0.3233,
+        0.4333,
+        0.0,
+        1.0,
+        0.4333,
+        0.39,
+        1.0,
+        0.26,
+        0.44,
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-11",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "arduin",
+        "lauriel",
+        "max",
+        "ming",
+        "richter"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-that-truyen",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4733,
+        0.6567,
+        0.2133,
+        0.0,
+        0.7333,
+        0.0,
+        0.78,
+        0.875,
+        0.11,
+        0.62,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-12",
+      "category": "fixed_true_damage",
+      "enemies": [
+        "billow",
+        "hayate",
+        "ignis",
+        "lauriel",
+        "maloch"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.68,
+        0.6367,
+        0.0,
+        0.6067,
+        1.0,
+        0.4333,
+        0.46,
+        0.8478,
+        0.37,
+        0.62,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-13",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "baldum",
+        "florentino",
+        "krixi",
+        "trieu-van",
+        "veres"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.688,
+        0.3307,
+        0.3495,
+        0.3584,
+        0.3667,
+        0.8667,
+        0.85,
+        0.9176,
+        0.0,
+        0.98,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-14",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "capheny",
+        "florentino",
+        "raz",
+        "taara",
+        "thane"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.632,
+        0.424,
+        0.6347,
+        0.0,
+        0.0,
+        0.4333,
+        0.85,
+        0.9176,
+        0.0,
+        0.54,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-15",
+      "category": "hp_scaled_true_damage",
+      "enemies": [
+        "elandorr",
+        "florentino",
+        "qi",
+        "trieu-van",
+        "tulen"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.7347,
+        0.396,
+        0.5787,
+        0.0,
+        0.3667,
+        0.4333,
+        0.53,
+        0.7358,
+        0.0,
+        0.83,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-16",
+      "category": "heavy_healing",
+      "enemies": [
+        "dolia",
+        "helen",
+        "kilgroth",
+        "lu-bo",
+        "taara"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.482,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.9,
+        0.0,
+        0.62,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-17",
+      "category": "heavy_healing",
+      "enemies": [
+        "arum",
+        "dyadia",
+        "helen",
+        "lauriel",
+        "veres"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.15,
+        1.0,
+        0.0,
+        0.6667,
+        0.3667,
+        0.4333,
+        1.0,
+        0.9,
+        0.0,
+        0.78,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-18",
+      "category": "heavy_healing",
+      "enemies": [
+        "ata",
+        "errol",
+        "florentino",
+        "mganga",
+        "ming"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.6173,
+        0.4333,
+        0.0,
+        0.4333,
+        0.0,
+        0.4333,
+        1.0,
+        0.8818,
+        0.0,
+        0.62,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-19",
+      "category": "heavy_shielding",
+      "enemies": [
+        "alice",
+        "aya",
+        "cresht",
+        "xeniel",
+        "ybneth"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.3233,
+        0.6927,
+        0.0,
+        0.448,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-20",
+      "category": "heavy_shielding",
+      "enemies": [
+        "capheny",
+        "evita",
+        "lumburr",
+        "rouie",
+        "wonder-woman"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4733,
+        0.55,
+        0.0,
+        0.6667,
+        0.0,
+        0.4333,
+        0.0,
+        0.0,
+        0.78,
+        0.88,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-21",
+      "category": "heavy_shielding",
+      "enemies": [
+        "alice",
+        "aya",
+        "bolt-baron",
+        "roxie",
+        "toro"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.3,
+        0.9907,
+        0.0,
+        0.448,
+        0.0,
+        0.0,
+        0.24,
+        1.0,
+        0.88,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-22",
+      "category": "stealth_assassination",
+      "enemies": [
+        "elsu",
+        "kaine",
+        "krizzix",
+        "ngo-khong",
+        "quillen"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "ao-choang-bang-gia",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.904,
+        0.2167,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.14,
+        0.0,
+        0.0,
+        0.78,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-23",
+      "category": "stealth_assassination",
+      "enemies": [
+        "kaine",
+        "keera",
+        "lindis",
+        "sinestrea",
+        "zill"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.636,
+        0.534,
+        0.6347,
+        0.0,
+        0.0,
+        0.0,
+        0.31,
+        0.7742,
+        0.0,
+        0.26,
+        0.0,
+        1.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-24",
+      "category": "stealth_assassination",
+      "enemies": [
+        "krizzix",
+        "murad",
+        "ngo-khong",
+        "paine",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.68,
+        0.506,
+        0.5787,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.78,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-25",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "aleister",
+        "arthur",
+        "dieu-thuyen",
+        "grakk",
+        "mina"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.374,
+        0.928,
+        0.448,
+        0.0,
+        0.7333,
+        0.0,
+        0.14,
+        0.0,
+        0.26,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-26",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "azzenka",
+        "baldum",
+        "darcy",
+        "gildur",
+        "ormarr"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.3,
+        0.928,
+        0.504,
+        0.6347,
+        0.0,
+        0.0,
+        0.07,
+        0.0,
+        0.26,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-27",
+      "category": "chain_hard_cc",
+      "enemies": [
+        "arum",
+        "chaugnar",
+        "omega",
+        "veera",
+        "zip"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.15,
+        0.8667,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.39,
+        1.0,
+        0.4,
+        0.81,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-28",
+      "category": "mixed_composition",
+      "enemies": [
+        "lu-bo",
+        "lumburr",
+        "nakroth",
+        "raz",
+        "valhein"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.6687,
+        0.424,
+        0.6347,
+        0.0,
+        0.0,
+        0.0,
+        0.39,
+        1.0,
+        0.26,
+        0.98,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-29",
+      "category": "mixed_composition",
+      "enemies": [
+        "aoi",
+        "erin",
+        "qi",
+        "teemee",
+        "tulen"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.5707,
+        0.8233,
+        0.5787,
+        0.0,
+        0.0,
+        0.0,
+        0.31,
+        0.7742,
+        0.0,
+        0.84,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-30",
+      "category": "mixed_composition",
+      "enemies": [
+        "sephera",
+        "skud",
+        "stuart",
+        "yena",
+        "zill"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.5707,
+        0.4333,
+        0.4333,
+        0.4333,
+        0.0,
+        0.0,
+        0.31,
+        0.1935,
+        0.0,
+        0.7,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-31",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "ming",
+        "quillen",
+        "zill"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.224,
+        0.4333,
+        0.4333,
+        0.0,
+        0.0,
+        0.0,
+        0.46,
+        0.6359,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.4
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-32",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "dolia",
+        "ignis",
+        "skud",
+        "volkath"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4907,
+        0.52,
+        0.0,
+        0.6067,
+        0.0,
+        0.0,
+        0.46,
+        0.6359,
+        0.11,
+        0.88,
+        0.0,
+        0.0,
+        0.0,
+        0.2
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-v1-33",
+      "category": "partial_missing_enemies",
+      "enemies": [
+        "murad",
+        "natalya"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.1733,
+        0.3333,
+        0.6667,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.52,
+        0.0,
+        0.0,
+        0.0,
+        0.6
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-01",
+      "category": "golden",
+      "enemies": [
+        "florentino",
+        "helen",
+        "ngo-khong",
+        "tulen",
+        "valhein"
+      ],
+      "items": [
+        "dai-dia-ma-nhan",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "huan-chuong-troy",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.51,
+        0.6127,
+        0.5787,
+        0.0,
+        0.0,
+        0.4333,
+        0.78,
+        0.875,
+        0.0,
+        0.96,
+        0.0,
+        1.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-02",
+      "category": "golden",
+      "enemies": [
+        "dyadia",
+        "erin",
+        "florentino",
+        "liliana",
+        "nakroth"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "ao-choang-than-ra",
+        "giap-gaia",
+        "khien-huyen-thoai",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4967,
+        0.8673,
+        0.338,
+        0.6667,
+        0.0,
+        0.4333,
+        0.78,
+        0.875,
+        0.0,
+        0.88,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-03",
+      "category": "golden",
+      "enemies": [
+        "elsu",
+        "florentino",
+        "keera",
+        "xeniel",
+        "yue"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4833,
+        0.786,
+        0.6347,
+        0.3467,
+        0.0,
+        0.4333,
+        0.39,
+        1.0,
+        0.26,
+        0.62,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-04",
+      "category": "golden",
+      "enemies": [
+        "bolt-baron",
+        "darcy",
+        "ormarr",
+        "tamyn",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-that-truyen",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.9227,
+        0.5853,
+        0.504,
+        0.0,
+        0.0,
+        0.0,
+        0.14,
+        0.0,
+        0.11,
+        0.62,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-05",
+      "category": "golden",
+      "enemies": [
+        "dieu-thuyen",
+        "maloch",
+        "paine",
+        "trieu-van",
+        "violet"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "huan-chuong-troy",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.7447,
+        0.506,
+        0.5787,
+        0.0,
+        0.7333,
+        0.0,
+        0.07,
+        0.0,
+        0.52,
+        0.65,
+        0.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-06",
+      "category": "golden",
+      "enemies": [
+        "aleister",
+        "billow",
+        "florentino",
+        "preyta",
+        "thorne"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.4967,
+        0.6567,
+        0.4333,
+        0.6667,
+        0.3667,
+        1.0,
+        0.46,
+        0.8478,
+        0.0,
+        0.8,
+        1.0,
+        0.0,
+        0.3333,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-07",
+      "category": "golden",
+      "enemies": [
+        "alice",
+        "arthur",
+        "hayate",
+        "lauriel",
+        "trieu-van"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        0.7213,
+        0.828,
+        0.0,
+        0.448,
+        1.0,
+        0.0,
+        0.53,
+        0.7358,
+        0.26,
+        0.62,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    },
+    {
+      "case_ref": "dev-gold-08",
+      "category": "golden",
+      "enemies": [
+        "evita",
+        "hayate",
+        "ryoma",
+        "toro",
+        "trieu-van"
+      ],
+      "items": [
+        "dai-dia-mo-troi",
+        "giay-kien-cuong",
+        "khien-huyen-thoai",
+        "giap-gaia",
+        "khien-thanh-quang",
+        "phu-chu-truong-sinh"
+      ],
+      "signature": [
+        1.0,
+        0.3333,
+        0.0,
+        0.6667,
+        0.7333,
+        0.0,
+        0.14,
+        0.0,
+        0.37,
+        0.8,
+        0.0,
+        0.0,
+        0.6667,
+        0.0
+      ],
+      "source": "dev_validated_reference"
+    }
+  ]
+}

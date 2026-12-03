@@ -51,7 +51,23 @@
           "effect": "hard_cc",
           "target": "affected-enemies",
           "trigger": "Địch ở trong Vong hồn khi tung",
-          "detail": "Câm lặng và phép. Paine ở lại vòng 2 giây hồi nội năng, nội tại S2 hoàn lại phần sát thương phép nhận trong 5 giây."
+          "detail": "Câm lặng và phép. Paine ở lại vòng 2 giây hồi nội năng."
+        }
+      }
+    ],
+    "skill-2.magic-damage-heal": [
+      {
+        "evidence": [
+          "snapshot-heroes-paine"
+        ],
+        "value": {
+          "effect": "heal",
+          "target": "self",
+          "trigger": "Paine nhận sát thương phép",
+          "detail": "Nội tại Vong hồn trận hồi một phần sát thương phép đã nhận trong 5 giây. Lượng hồi hiện hành chưa xác minh.",
+          "timing": {
+            "duration_s": 5.0
+          }
         }
       }
     ],

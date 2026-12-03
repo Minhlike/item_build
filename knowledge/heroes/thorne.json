@@ -48,10 +48,26 @@
           "effect": "empowered_attack",
           "target": "self",
           "trigger": "Lướt rồi bắn cường hóa trong 3 giây",
-          "detail": "Tím có phần chuẩn theo HP đã mất của đích, vàng choáng, xanh nổ. Tách hệ số tím thường và tím sau lướt. Mỗi 40 nội năng còn khi bật giảm thêm 0,5 giây hồi.",
+          "detail": "Vàng choáng, xanh nổ. Mỗi 40 nội năng còn khi bật giảm thêm 0,5 giây hồi.",
           "timing": {
             "duration_s": 3.0
           }
+        }
+      }
+    ],
+    "skill-2.empowered-purple-true": [
+      {
+        "evidence": [
+          "snapshot-heroes-thorne",
+          "vn-july-2025-ability-reference"
+        ],
+        "value": {
+          "effect": "damage",
+          "target": "target-hit",
+          "trigger": "Đạn tím cường hóa bắn trúng sau khi Thorne lướt bằng Chiêu 2",
+          "detail": "Phần sát thương chuẩn tính theo HP đã mất của mục tiêu. Hệ số hiện hành chưa xác minh.",
+          "damage_type": "true",
+          "basis": "target_missing_hp"
         }
       }
     ],

@@ -1,0 +1,223 @@
+{
+  "freeze_milestone": "8.0",
+  "freeze_status": "COMPLETED_M8_FINAL_ACCEPTANCE_CLOSED",
+  "branch": "phat-trien/thane-intelligence-engine",
+  "parent_checkpoint_sha": "b23ded41e53d8179cf6883796b789ffe97a4c44a",
+  "milestone_checkpoints": {
+    "m1": "9bac8c6374edc6e58d645bcac004e54ce6ac84a2",
+    "m2": "129ff00c6e0537581bffbcd816acf3ccbbafc254",
+    "m3": "6ce10bec5c841c0d480cd8b102f5470f71670175",
+    "m3_1": "8321e50635da59b95bd46b70fedf30b84bd3bd47",
+    "v1_beta": "9558a7ec86bb3714f8cb1a001d072c0efd6c818b",
+    "m4_2": "1c8c01c7564cda7a452fb7ce9c87964d7a1d504f",
+    "m4_3": "29ecbcf1e52dfe379572b6534e19679416b00a8c",
+    "m5_blind_eval": "615f1fcda893411f5c28e120dbf0017778e2f061",
+    "m6_v2": "b23ded41e53d8179cf6883796b789ffe97a4c44a",
+    "m7_v2_frozen": "5ccf526bb4d173891ad2899665be4dcf7ca94658"
+  },
+  "verification": {
+    "pytest_passed": 86,
+    "pytest_failed": 0,
+    "ruff_errors": 0,
+    "knowledge_validate": {
+      "files": 880,
+      "changed": 0,
+      "removed": 0
+    },
+    "v2_ablation_e_66_dev": {
+      "cases": 66,
+      "equipment_quality": {
+        "mr_by_slot4_on_high_magic": "57/57",
+        "mr_by_slot4_rate": 1.0,
+        "ra_early_on_heavy_heal": "9/9",
+        "ra_early_rate": 1.0,
+        "support_rule_compliance": 1.0,
+        "expanded_pool_kht_or_bg_cases": 42,
+        "mean_midgame_survival": 0.6931,
+        "mean_lategame_survival": 0.8022,
+        "mean_peel_utility": 0.8426,
+        "mean_worst_case_survival": 0.3915,
+        "dev_m5_slot34_overlap_not_acceptance": 0.5152
+      },
+      "tactical_quality": {
+        "within_50_words_rate": 1.0,
+        "non_truncated_rate": 1.0,
+        "mechanism_grounded_rate": 1.0
+      },
+      "internal_rule_compliance": {
+        "rule_compliance_rate": 1.0,
+        "cases_with_deviation": 0,
+        "deviation_rate": 0.0,
+        "total_deviations": 0,
+        "note": "Internal symbolic rule adherence only; NEVER interpret as external empirical mechanism accuracy."
+      },
+      "logic_violations": {
+        "constraint_violations": 0,
+        "wrong_hero_mentions": 0,
+        "unowned_item_instructions": 0,
+        "other_semantic_conflations": 0,
+        "missing_enemy_warning_coverage": 1.0,
+        "missing_enemy_cases": 6,
+        "missing_enemy_warned": 6
+      },
+      "performance": {
+        "warm_p50_ms": 158.88,
+        "warm_p95_ms": 189.53,
+        "warm_max_ms": 196.75,
+        "offline_ok": true
+      }
+    },
+    "candidate_pool_cap_default": 52,
+    "candidate_pool_flips_vs_unlimited": 0,
+    "m43_vs_v2_same_simulator": {
+      "cases": 66,
+      "mean_deltas_v2_minus_m43": {
+        "midgame_survival": -0.011,
+        "lategame_survival": -0.013,
+        "worst_case_survival": -0.0137,
+        "peel_utility": 0.0419,
+        "anti_heal_impact": 0.0821
+      },
+      "tradeoff_decomposition": {
+        "than_khien_to_mo_troi": {
+          "count": 26,
+          "mean_midgame_survival_delta": -0.0201,
+          "mean_peel_utility_delta": 0.0462,
+          "reason": "Trong Simulator, Thần khiên cộng sẵn 680–1800 khiên cá nhân ở t=0 còn Mở trói có 0 khiên cá nhân nhưng tăng mạnh giải khống chế bảo kê."
+        },
+        "v2_added_early_ra_slot34": {
+          "count": 8,
+          "mean_midgame_survival_delta": -0.0364,
+          "mean_anti_heal_delta": 0.3778,
+          "reason": "Đổi slot 3–4 từ Phù chú/Khiên Thánh Quang sang Ra hoặc Gaia/Troy làm giảm HP thô cá nhân ở t=0 để đổi lấy Tróc nã 40% và kháng phép đúng nhịp."
+        },
+        "v2_adopted_khien_huyen_thoai": {
+          "count": 40,
+          "mean_midgame_survival_delta": -0.0132,
+          "mean_peel_utility_delta": 0.0276,
+          "reason": "Khiên huyền thoại đổi HP phẳng lấy 360 giáp + 20% CDR (hồi chiêu bảo kê nhanh hơn và tránh bơm HP thô trước chuẩn %HP)."
+        }
+      }
+    },
+    "exe_sha256": "04e8f7e1a801124f43f8aac8259e36cd873dcd3613acfe4a3220f04619eec6e0",
+    "exe_parity": "4/4",
+    "blind_chatgpt_claim_status": "COMPLETED_M8_NOT_SURPASSED_TRACK1_STATISTICAL_TIE_TRACK2_LOSS",
+    "m8_blind_result_path": "reports/blind-chatgpt-m8-result.json"
+  },
+  "sha256_files": {
+    "src/item_build/engine/__init__.py": "7abf9219e6b057f8fb298ae366d7ccb1f93fd982f50dc8797fa349821eaf2416",
+    "src/item_build/engine/blind_eval.py": "391e2c25d6f57d8f3ce31bc21d0251a0efe0e17b43964d9eb1b6ab1f82cb116c",
+    "src/item_build/engine/calibration.py": "d9669341ff013fe5cea84271f71713b04d1b9feefd5e9a0e5f80404c3a4c4a22",
+    "src/item_build/engine/constraints.py": "898bf8dbdbd3be6f68e8738cdf9d873b6fa15104263d9a850b7784a1dfc027b8",
+    "src/item_build/engine/dataset_d.py": "2264faebb12d58b9bbba595ff4b2ad32aa08e49b5ba6f41e82c64ab7a7658283",
+    "src/item_build/engine/eval_runner.py": "0bcf262c0fe879d6048384f6bcbe3fa96ff284dad4ce01514c40258cab134746",
+    "src/item_build/engine/gui.py": "0eade2da719d9a9fa00aaf5857b0886ba6c7bb5c0165a8237360230a236b23dd",
+    "src/item_build/engine/knowledge.py": "ff00160c671d96af12446e39539b9396491dd0d3d3eb028703c0092888654bf7",
+    "src/item_build/engine/ml_pipeline.py": "831f88bab0c4d014c1347694f0bf54c3772676f2d5c8460ec17eb17b072b5f25",
+    "src/item_build/engine/optimizer.py": "f5f43bed90ece48c193d53813b6788b5d79789611ef7c244de2f8b31bfb246a9",
+    "src/item_build/engine/sensitivity.py": "df5b17b3af35c7b937e5af5c99e6a692f3f71cdb38c46031a28a164a3ec220f5",
+    "src/item_build/engine/service.py": "25a36bc1208ebbfcfab0bcc9b7b7800136066426116d28f90799d3c61c2ba26e",
+    "src/item_build/engine/simulator.py": "de68aec567534af1b0cb13679bfde0a8ce8909e6cdbd1fd654eb63b72db5f92f",
+    "src/item_build/engine/tactics.py": "5a0eb579b1703a9e02f16ebfea941c2cdb5e3084d567b1cb46f3c6d0fb29c845",
+    "src/item_build/engine/threat.py": "04828e2db0f027497fe6755624ad3247a3585b3d4da2ce430d712aacf508225c",
+    "packaging/desktop_app.py": "14cce76fb6f671e22d1468062f85c641593499364da451e2a1a26b649c881b55",
+    "knowledge/VERSION.json": "48d0021906b92033b0d7aba4768c4244c881922e8af740d8f8b0f2cd882c9036",
+    "packs/l1/thane-support.json": "217e503acbd0bfc243f07cb545c91d9acfc22dee351e64f12cba4b3df574e5f0",
+    "evaluations/blind_chatgpt_protocol.md": "2b4a2842b5dcc1cbe762126ce15bbc74699efadde52975b7a4dfad46848ee161",
+    "evaluations/holdout_template.json": "57d7004faad39f688f7936cf0b96640a05b7967a7afe0b1da4f6064420e4c218",
+    "evaluations/dataset_d/observations_form.csv": "b915753f58ec6c43662bbbd35d93239c6c82d15abc19b963c9586dc7615a26a0",
+    "evaluations/dataset_d/protocol.md": "b244481f2da621f47dd8b93bbdfcc3b10ca3a611310055fac69014333a8783e2",
+    "evaluations/dataset_d/schema.json": "2bb15a8b0a0c85332de1615fae9b3b4b2d769d0c94ef6a80c421b511512c4565",
+    "evaluations/dataset_d/template.jsonl": "74791e291ec777f1c3d315e17e081997ccb49de66711182fb4b50c58c262fd34",
+    "evaluations/dataset_d/vn_client_observations_m4_2.jsonl": "29f97b3113b881c441f072d064f7cc5c1f275b2f2738284add715b8ef0d2afb0",
+    "START_HERE_DATASET_D.md": "908aea1870ce55011413c948548a48e3b8e1e3d9abaad51f19ec7b5aef7581c0",
+    "models/pilot_v1/manifest.json": "9af34573ae728d8138b3ce3b43735b621a208977515e5618315d8b3edc1a2048",
+    "models/pilot_v2/manifest.json": "3df802ce23215b82dc93041b465811602833567950024c93c26ac27db503f999",
+    "src/item_build/engine/mechanism_graph.py": "fce5cdd9c20b1b6060855fdd844cd159f27a5915b1429ab256c268176cca062c",
+    "src/item_build/engine/symbolic.py": "26bd5c54df273e5017d55c59baa87ebd8e5c8f7a97f80c1f74e5a6a1fe837d83",
+    "src/item_build/engine/cbr.py": "89bea4204b83a159a96683f3c54515265b04f621eeba5d94baa86b4f68f6e762",
+    "src/item_build/engine/hybrid_optimizer.py": "8589990ea28cc6a5c90d3bb31dce9dcad738371f68a03d144d2555b045f96a10",
+    "src/item_build/engine/tactical_planner.py": "251ba9b30f4b32db190dc70a3495597f46ca7c3e33409756bfe2793a6e9eab03",
+    "src/item_build/engine/verifier.py": "2cda03549571526b4f7e9c4cbcca33a768118f678ddf2a0c06b974685acca2e0",
+    "src/item_build/engine/v2_eval.py": "2a103cb286fdbefee3ae359caf993056400d8acd3708d4afabc14734e0edd17c",
+    "src/item_build/engine/data/hero_mechanisms_v2.json": "7931102378d99df3aaa5e7ed843a4c13121428b14ee34fd67103887c0c81d28d",
+    "src/item_build/engine/data/cbr_dev_cases.json": "f70abd7397625dddcd82b456f46b06a5e4fd01cb576deb68442166439475d0e6",
+    "evaluations/thane_holdout.json": "112ee86d2d6a094f750b2b0741182eecb1d86c05ec14cc9400288dbd8733c4c2"
+  },
+  "m43_preserved_verification": {
+    "pytest_passed": 75,
+    "pytest_failed": 0,
+    "ruff_errors": 0,
+    "knowledge_validate": {
+      "files": 880,
+      "changed": 0,
+      "removed": 0
+    },
+    "warm_inference_ms": {
+      "runs": 100,
+      "p50_ms": 180.65,
+      "p95_ms": 273.71,
+      "max_ms": 284.4
+    },
+    "exhaustive_alignment_19": {
+      "zero_regret": 19,
+      "total": 19,
+      "mean_regret_gap": 0.0,
+      "max_regret_gap": 0.0,
+      "max_utility_gap": 0.0
+    },
+    "dev_33_same_sim_summary": {
+      "m43_final": {
+        "s3": 0.7854,
+        "s4": 0.8323,
+        "s6": 0.895,
+        "mid": 0.8065,
+        "peel": 0.7989,
+        "wc": 0.5727,
+        "util": 0.6939,
+        "violations": 0
+      },
+      "m42_1c8c": {
+        "s3": 0.7682,
+        "s4": 0.8217,
+        "s6": 0.8934,
+        "mid": 0.7922,
+        "peel": 0.7942,
+        "wc": 0.5615,
+        "util": 0.691,
+        "violations": 0
+      },
+      "rule_baseline": {
+        "s3": 0.747,
+        "s4": 0.8081,
+        "s6": 0.8849,
+        "mid": 0.7745,
+        "peel": 0.7304,
+        "wc": 0.5337,
+        "util": 0.6732,
+        "violations": 0
+      },
+      "lgbm_v2": {
+        "s3": 0.7844,
+        "s4": 0.8295,
+        "s6": 0.8855,
+        "mid": 0.8047,
+        "peel": 0.7215,
+        "wc": 0.5712,
+        "util": 0.6741,
+        "violations": 0
+      },
+      "catboost_v2": {
+        "s3": 0.7881,
+        "s4": 0.833,
+        "s6": 0.8886,
+        "mid": 0.8083,
+        "peel": 0.7255,
+        "wc": 0.5601,
+        "util": 0.6758,
+        "violations": 0
+      }
+    },
+    "blind_chatgpt_claim_status": "PENDING_INDEPENDENT_PROFESSOR_HOLDOUT"
+  }
+}

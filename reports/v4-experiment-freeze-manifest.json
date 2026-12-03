@@ -1,0 +1,102 @@
+{
+  "freeze_id": "thane_intelligence_engine_v4_final_freeze",
+  "frozen_at_utc": "2026-11-30T07:14:42.803497+00:00",
+  "branch": "phat-trien/thane-intelligence-engine",
+  "parent_commit_at_manifest_generation": "ffa0e11e3f6bfd5dd309bea89c2ef52300ec95aa",
+  "historical_baselines": {
+    "v2_frozen_commit": "5ccf526bb4d173891ad2899665be4dcf7ca94658",
+    "v3_1_commit": "30a92eaeab61046c5035fa600e95324986898ace",
+    "v4_pre_calibration_commit": "ffa0e11e3f6bfd5dd309bea89c2ef52300ec95aa"
+  },
+  "frozen_configuration": {
+    "ranker_used": "hybrid_v2",
+    "engine_version": "v4",
+    "ml_ranker_enabled": false,
+    "ml_disabled_reason": "Pilot ML rankers trained on legacy simulator labels without independent holdout ground truth.",
+    "v2_axes": [
+      "midgame_same_budget_survival",
+      "lategame_survival",
+      "carry_peel",
+      "mechanism_counter_effectiveness",
+      "combat_sustain",
+      "uncertainty_robustness",
+      "mobility_utility"
+    ],
+    "search_budget": {
+      "max_candidates": 44,
+      "pure_beam_width": 6,
+      "joint_top_k": 3,
+      "enable_adaptive_search": true,
+      "adaptive_max_candidates": 84,
+      "adaptive_joint_top_k": 4,
+      "adaptive_regret_gap_threshold": 0.008
+    },
+    "rune_policy": {
+      "allowed_purple_groups": [
+        "group_a_10ms",
+        "group_b_4ms"
+      ],
+      "forbid_zero_ms": true
+    },
+    "simulator_assumptions": {
+      "thane_base_hp_lv1": 3835.0,
+      "thane_base_armor_lv1": 166.0,
+      "thane_base_mr_lv1": 80.0,
+      "armor_k": 600.0,
+      "ktq_price_override": 2040,
+      "enable_v4_scenarios": true
+    }
+  },
+  "sha256_checksums": {
+    "engine_modules": {
+      "src/item_build/engine/__init__.py": "7abf9219e6b057f8fb298ae366d7ccb1f93fd982f50dc8797fa349821eaf2416",
+      "src/item_build/engine/blind_eval.py": "391e2c25d6f57d8f3ce31bc21d0251a0efe0e17b43964d9eb1b6ab1f82cb116c",
+      "src/item_build/engine/calibration.py": "d9669341ff013fe5cea84271f71713b04d1b9feefd5e9a0e5f80404c3a4c4a22",
+      "src/item_build/engine/cbr.py": "89bea4204b83a159a96683f3c54515265b04f621eeba5d94baa86b4f68f6e762",
+      "src/item_build/engine/constraints.py": "46ca08e037d42fd6417374672514f19282a94cb809593cd8b4da822532d4068c",
+      "src/item_build/engine/counterfactual.py": "380bb3540895b1566b8625fe33ad119f78ffb69b49f8024facc0de0f874e383a",
+      "src/item_build/engine/dataset_d.py": "2264faebb12d58b9bbba595ff4b2ad32aa08e49b5ba6f41e82c64ab7a7658283",
+      "src/item_build/engine/eval_runner.py": "0bcf262c0fe879d6048384f6bcbe3fa96ff284dad4ce01514c40258cab134746",
+      "src/item_build/engine/gui.py": "90d6192e91fe72c49ed3c554e58bad49250de3ba3f72fb65ad1e41a117d1e6e6",
+      "src/item_build/engine/hybrid_optimizer.py": "6666757cfd0c5679a9473adeeb7b30650fef28d38963c10db2f06db4e30f9c29",
+      "src/item_build/engine/knowledge.py": "ff00160c671d96af12446e39539b9396491dd0d3d3eb028703c0092888654bf7",
+      "src/item_build/engine/mechanism_graph.py": "4b05be81816501e9e0f0b20ba5c99043f8931ddc7967b5933a8cd5d250a84f95",
+      "src/item_build/engine/ml_pipeline.py": "831f88bab0c4d014c1347694f0bf54c3772676f2d5c8460ec17eb17b072b5f25",
+      "src/item_build/engine/optimizer.py": "0c300d3bfa909decf4a8002590d702a30b7cbfbe3cbba7230f03247273660c21",
+      "src/item_build/engine/sensitivity.py": "df5b17b3af35c7b937e5af5c99e6a692f3f71cdb38c46031a28a164a3ec220f5",
+      "src/item_build/engine/service.py": "3bb7d757c1a969618901d8c15271d9675c703dbe9926f71c128be97fe0251446",
+      "src/item_build/engine/simulator.py": "62a0a0320e3e4c47bf6697e52796691eba47dd0f3b5f914bb95a9faa5cfb22f6",
+      "src/item_build/engine/symbolic.py": "bccfc7135e567285074f8edc52076dccf6376e2d4c3c1faa0238571605f37112",
+      "src/item_build/engine/synergy.py": "3ccf440c6854f04f8656db483bf4ad274a8b3e33ecf7fdeb97ea11181c6515cd",
+      "src/item_build/engine/tactical_planner.py": "8a4dd0925cee318b694583877f51debb441bacb51ceef6f15c1f6ee819fa1baf",
+      "src/item_build/engine/tactics.py": "5a0eb579b1703a9e02f16ebfea941c2cdb5e3084d567b1cb46f3c6d0fb29c845",
+      "src/item_build/engine/threat.py": "58b0c8ad1842a4fa922cfcfb780aa52cbeccd56c9fee4ff56e0b427b8150f874",
+      "src/item_build/engine/v2_eval.py": "2a103cb286fdbefee3ae359caf993056400d8acd3708d4afabc14734e0edd17c",
+      "src/item_build/engine/verifier.py": "1af9c73a644534e34132f345585a8d5f1c254c551a54a76b939c3c421d1753e4"
+    },
+    "knowledge_and_catalogs": {
+      "src/item_build/engine/data/hero_knowledge_v3.json": "2a0898b22b510f47a1cbd2c20ebb546ae4db24545f702f8a3d15b2f6b3d5bb82",
+      "knowledge/VERSION.json": "48d0021906b92033b0d7aba4768c4244c881922e8af740d8f8b0f2cd882c9036",
+      "packs/catalogs/runes.json": "e4738e7d2d9aeb98a9305abbc95d1ee83ffdab37e4e6b1dffba952df0fa7eaae",
+      "packs/catalogs/enchantments.json": "c9a90f6317943da8b1b13414b7f6a8493c692d4fc413863b30042b9ffb57e23e",
+      "packs/catalogs/defense.json": "e3bc445c77ced45da850a66accfa9831162a29319968862da2e83eba2c6b2cc4",
+      "packs/catalogs/support.json": "0cfa478f49d9ea041602156b6245547ee8480e35802cc63ea9060986f2103820",
+      "packs/catalogs/boots.json": "90e22e34b7a86a25f7d4c6eaedd6c817c56a0786cf5dc5bfdb17b95ebf71ef8e",
+      "packs/catalogs/spells.json": "dc762f1fe59ac39a729ea25c5fb24ee2aa67c6b13188bb2092a1d6d3a2e4d3cc"
+    },
+    "calibration_and_protocol": {
+      "reports/v4-benchmark-protocol.json": "8a09810ddc680d61cb46f247b0421d7294d6bb2f41c9973d637be5028ffff20f",
+      "reports/v4-benchmark-protocol.md": "1c69ddae87d68158b0ad217ce71d10b1eb4c0c97252660bf8582beeee19882ea",
+      "reports/v4-final-calibration.json": "e11ddd579ea8bea1c226bc4ce16b1a88afd3b606324a2c600346924c486a764e",
+      "reports/v4-final-calibration.md": "287dc1ab1001f7bfcd54ca43b8b392e30a0c3ab6956a803ee61cb9a591d5d10d"
+    },
+    "preserved_historical_and_ui_artifacts": {
+      "src/item_build/engine/gui.py": "90d6192e91fe72c49ed3c554e58bad49250de3ba3f72fb65ad1e41a117d1e6e6",
+      "packaging/desktop_app.py": "ad8dcfa71252a4c80efd5a93c2d942723efddfdd049b08850bd7a2cf97b79be4",
+      "reports/experiment-freeze-manifest.json": "13157a6c8e8ab0e7f6792b14dff438ce1306a462600dfed31072c9878c4656ce",
+      "reports/blind-chatgpt-result.json": "40eb5ba8b1287a41a21a77f66ec9a92c304d21403df11f316d513a0351155027",
+      "reports/blind-chatgpt-m8-result.json": "a340de86d62d802de6b390bff80abbf830e37d19a06d529a43ffe02d6caa3ae7",
+      "dist/Thane Intelligence Engine.exe": "1a756eb3622dd499af61d046d87a74edd5ceed864fab0964324b4b07452b7a38"
+    }
+  }
+}

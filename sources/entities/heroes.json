@@ -10163,10 +10163,26 @@
             "effect": "empowered_attack",
             "target": "self",
             "trigger": "Lướt rồi bắn cường hóa trong 3 giây",
-            "detail": "Tím có phần chuẩn theo HP đã mất của đích, vàng choáng, xanh nổ. Tách hệ số tím thường và tím sau lướt. Mỗi 40 nội năng còn khi bật giảm thêm 0,5 giây hồi.",
+            "detail": "Vàng choáng, xanh nổ. Mỗi 40 nội năng còn khi bật giảm thêm 0,5 giây hồi.",
             "timing": {
               "duration_s": 3
             }
+          },
+          "evidence": [
+            "snapshot-heroes-thorne",
+            "vn-july-2025-ability-reference"
+          ]
+        }
+      ],
+      "skill-2.empowered-purple-true": [
+        {
+          "value": {
+            "effect": "damage",
+            "target": "target-hit",
+            "trigger": "Đạn tím cường hóa bắn trúng sau khi Thorne lướt bằng Chiêu 2",
+            "detail": "Phần sát thương chuẩn tính theo HP đã mất của mục tiêu. Hệ số hiện hành chưa xác minh.",
+            "damage_type": "true",
+            "basis": "target_missing_hp"
           },
           "evidence": [
             "snapshot-heroes-thorne",
@@ -12399,7 +12415,23 @@
             "effect": "hard_cc",
             "target": "affected-enemies",
             "trigger": "Địch ở trong Vong hồn khi tung",
-            "detail": "Câm lặng và phép. Paine ở lại vòng 2 giây hồi nội năng, nội tại S2 hoàn lại phần sát thương phép nhận trong 5 giây."
+            "detail": "Câm lặng và phép. Paine ở lại vòng 2 giây hồi nội năng."
+          },
+          "evidence": [
+            "snapshot-heroes-paine"
+          ]
+        }
+      ],
+      "skill-2.magic-damage-heal": [
+        {
+          "value": {
+            "effect": "heal",
+            "target": "self",
+            "trigger": "Paine nhận sát thương phép",
+            "detail": "Nội tại Vong hồn trận hồi một phần sát thương phép đã nhận trong 5 giây. Lượng hồi hiện hành chưa xác minh.",
+            "timing": {
+              "duration_s": 5
+            }
           },
           "evidence": [
             "snapshot-heroes-paine"
