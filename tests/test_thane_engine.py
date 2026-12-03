@@ -255,10 +255,10 @@ def test_gui_controller_headless():
     assert any(hid == "ngo-khong" for hid, _ in sugs)
     updated = ctrl.apply_suggestion("Helen, Ngo", "Ngộ Không")
     assert updated == "Helen, Ngộ Không, "
-    resp, err = ctrl.submit("TV, BB, Allain, Natalya, Ryoma", fast_draft=True)
+    resp, err = ctrl.submit("TV, BB, Allain, Natalya, Ryoma")
     assert err is None and resp is not None
     assert len(resp.items) == 6
-    view = ctrl.format_view(resp, fast_draft=True, explain=False)
+    view = ctrl.format_view(resp)
     assert len(view["build_lines"]) == 6
 
     # Error handling on duplicate

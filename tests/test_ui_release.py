@@ -32,9 +32,7 @@ def _load_desktop_app():
 _desktop_app = _load_desktop_app()
 AI_CHECKPOINT_TAG = _desktop_app.AI_CHECKPOINT_TAG
 AssetManager = _desktop_app.AssetManager
-load_feedback_history = _desktop_app.load_feedback_history
 resolve_assets_dir = _desktop_app.resolve_assets_dir
-save_voluntary_feedback = _desktop_app.save_voluntary_feedback
 
 
 def test_ui_states_flowborn_aliases_and_paste_validation():
@@ -85,60 +83,35 @@ def test_ui_states_flowborn_aliases_and_paste_validation():
     assert ctrl.ui_state == UiState.ERROR
 
 
-def test_stale_result_invalidation_and_feedback_guard(tmp_path: Path):
+def test_draft_edits_mark_previous_result_stale():
     ctrl = GuiController(ROOT)
-    ctrl.add_heroes_from_text("Tulen, Hayate, Florentino, Nakroth, Helen")
+    ctrl.add_heroes_from_text("Tulen, Hayate, Florentino")
     seq = ctrl.begin_request()
     assert ctrl.ui_state == UiState.LOADING
     assert ctrl.is_latest_request(seq)
 
-    resp, err = ctrl.submit_selected(fast_draft=True, explain=True)
+    resp, err = ctrl.submit_selected()
     assert err is None and resp is not None
     assert ctrl.ui_state == UiState.RESULT
-    assert ctrl.can_record_feedback()
-
-    # Context change invalidates freshness and blocks feedback on stale data
-    ctrl.mark_context_changed()
+    ctrl.mark_typing(True)
     assert ctrl.ui_state == UiState.STALE
-    assert not ctrl.can_record_feedback()
 
-    # Re-submit succeeds; removing hero again marks stale
-    resp2, err2 = ctrl.submit_selected(fast_draft=True, explain=False)
-    assert err2 is None and resp2 is not None
-    assert ctrl.can_record_feedback()
+    resp, err = ctrl.submit_selected()
+    assert err is None and resp is not None
     ctrl.remove_last_hero()
     assert ctrl.ui_state == UiState.STALE
-    assert not ctrl.can_record_feedback()
-
-    # Error clears stale response
     ctrl.invalidate_on_error("Lỗi kiểm thử")
     assert ctrl.ui_state == UiState.ERROR
     assert ctrl.last_response is None
-    assert not ctrl.can_record_feedback()
-
-    # Feedback persistence + history reader
-    log_path = tmp_path / "match_history.jsonl"
-    save_voluntary_feedback(
-        log_path,
-        {
-            "patch_id": resp2.patch_id,
-            "enemies": ["Tulen", "Hayate"],
-            "recommended_items": [it.name for it in resp2.items],
-            "actual_items": [it.name for it in resp2.items],
-            "outcome": "win",
-        },
-    )
-    rows = load_feedback_history(log_path)
-    assert len(rows) == 1 and rows[0]["outcome"] == "win"
 
 
 def test_structured_view_localization_client_pages_and_checkpoint_tag():
     assert AI_CHECKPOINT_TAG == "V4.1"
     ctrl = GuiController(ROOT)
     ctrl.add_heroes_from_text("Tulen, Hayate, Florentino, Nakroth, Helen")
-    resp, err = ctrl.submit_selected(fast_draft=True, explain=True)
+    resp, err = ctrl.submit_selected()
     assert err is None and resp is not None
-    view = ctrl.build_structured_view(resp, fast_draft=True, explain=True)
+    view = ctrl.build_structured_view(resp)
 
     # 6 items preserving engine order & distinguishing verified vs estimated price
     assert [it["id"] for it in view["items"]] == [it.id for it in resp.items]
@@ -150,6 +123,7 @@ def test_structured_view_localization_client_pages_and_checkpoint_tag():
 
     # Tactics preserved verbatim from engine
     assert view["tactic"] == resp.tactic_fast_draft
+    assert len(view["tactic"].split()) <= 50
 
     # Aggregated rune totals present, localized, and matching compute_rune_stats
     assert view["rune_totals"]
@@ -164,7 +138,7 @@ def test_structured_view_localization_client_pages_and_checkpoint_tag():
         fast_draft=True,
     ))
     assert not r_ktq.constraint_violations
-    v_ktq = ctrl.build_structured_view(r_ktq, fast_draft=True, explain=False)
+    v_ktq = ctrl.build_structured_view(r_ktq)
     by_id = {it["id"]: it for it in v_ktq["items"]}
     assert by_id["khien-thanh-quang"]["price_verified"] is True
     assert by_id["khien-thanh-quang"]["price_display"] == "2.040g"
@@ -176,7 +150,7 @@ def test_structured_view_localization_client_pages_and_checkpoint_tag():
     ):
         page = thane_rune_page(name, ctrl.engine.knowledge)
         synthetic = resp.model_copy(update={"runes": page, "alt_spell": resp.spell})
-        page_view = ctrl.build_structured_view(synthetic, fast_draft=True, explain=True)
+        page_view = ctrl.build_structured_view(synthetic)
         assert page_view["rune_page"] == name
         assert {t["key"]: t["value_display"] for t in page_view["rune_totals"]} == {
             **extra, "hp": hp, "armor": "+23", "move_speed": speed, "attack_speed": "+10%", "cdr": "+6%"
@@ -191,7 +165,7 @@ def test_structured_view_localization_client_pages_and_checkpoint_tag():
 
     # All enchantment nodes mapped cleanly with zero raw IDs shown to users
     assert len(ENCHANTMENT_NODE_NAMES) == 33
-    fview = ctrl.format_view(resp, fast_draft=True, explain=True)
+    fview = ctrl.format_view(resp)
     user_visible_texts = [
         *[it["name"] for it in view["items"]],
         *[it["tooltip"] for it in view["items"]],
@@ -202,22 +176,13 @@ def test_structured_view_localization_client_pages_and_checkpoint_tag():
         *[n["name"] for n in view["enchantments"]["sub_nodes"]],
         *[n["tooltip"] for n in view["enchantments"]["sub_nodes"]],
         view["tactic"],
-        view["detail"],
         fview["spell"],
         fview["enchantments"],
         fview["runes"],
-        fview["detail"],
     ]
     visible_blob = "\n".join(user_visible_texts)
     for forbidden in ("canh-gac", "cuu-vien", "moc-giap", "cap-cuu", "suy-nhuoc", "Early", "Ahead", "Surv="):
         assert forbidden not in visible_blob, f"Leaked raw token {forbidden!r}"
-
-    # Verify M8 preset explanation doesn't leak preset raw ID
-    _, _ = ctrl.submit(["Tulen"], preset="ra-slot-3", fast_draft=True, explain=True)
-    assert ctrl.last_response is not None
-    pview = ctrl.build_structured_view(ctrl.last_response, fast_draft=True, explain=True)
-    assert "ra-slot-3" not in pview["detail"]
-
 
 def test_assets_coverage_and_corrupt_fallback(tmp_path: Path):
     assets_dir = resolve_assets_dir(ROOT)
@@ -280,7 +245,7 @@ def test_m8_33_case_parity_and_warm_latency():
 
     # Warm-up run
     ctrl.add_heroes_from_text("Tulen, Hayate")
-    ctrl.submit_selected(fast_draft=True, explain=False)
+    ctrl.submit_selected()
 
     e2e_latencies_ms: list[float] = []
     engine_latencies_ms: list[float] = []
@@ -292,9 +257,9 @@ def test_m8_33_case_parity_and_warm_latency():
             assert ok and err is None, f"Case {case['case_id']} failed adding {hid}: {err}"
 
         t0 = time.perf_counter()
-        resp, err = ctrl.submit_selected(fast_draft=True, explain=False)
+        resp, err = ctrl.submit_selected()
         assert err is None and resp is not None
-        view = ctrl.build_structured_view(resp, fast_draft=True, explain=False)
+        view = ctrl.build_structured_view(resp)
         e2e_latencies_ms.append((time.perf_counter() - t0) * 1000.0)
         engine_latencies_ms.append(resp.latency_ms)
 

@@ -6,7 +6,6 @@ from typing import Any
 
 from ..retrieval import HeroLookupError, normalize
 from .constraints import RuneAllocation, compute_rune_stats, thane_rune_page_name
-from .optimizer import SAVED_PRESETS
 from .service import AdviceRequest, AdviceResponse, ItemRecommendation, ThaneEngine
 
 
@@ -86,28 +85,6 @@ ENCHANTMENT_NODE_NAMES: dict[str, str] = {
     "tuong-phan": "Tương phản",
     "uy-ap": "Uy áp",
     "xuyen-tam": "Xuyên tâm",
-}
-
-GAME_PHASE_LABEL_TO_CODE: dict[str, str | None] = {
-    "Tự động": None,
-    "Đầu trận": "early",
-    "Giữa trận": "mid",
-    "Cuối trận": "late",
-    "": None,
-    "early": "early",
-    "mid": "mid",
-    "late": "late",
-}
-
-MATCH_STATE_LABEL_TO_CODE: dict[str, str | None] = {
-    "Tự động": None,
-    "Đang dẫn": "ahead",
-    "Cân bằng": "even",
-    "Đang thua": "behind",
-    "": None,
-    "ahead": "ahead",
-    "even": "even",
-    "behind": "behind",
 }
 
 EVIDENCE_LAYER_VI: dict[str, str] = {
@@ -194,7 +171,6 @@ class GuiController:
         self.last_response: AdviceResponse | None = None
         self.selected_hero_ids: list[str] = []
         self.ui_state: UiState = UiState.EMPTY
-        self.is_result_fresh: bool = False
         self.request_seq: int = 0
         self.last_error: str | None = None
         self._enchantment_notes = self._index_enchantment_notes()
@@ -333,25 +309,15 @@ class GuiController:
             self.ui_state = UiState.EMPTY
 
     def mark_typing(self, has_input_text: bool) -> None:
-        if self.last_response is not None and self.is_result_fresh:
-            self.is_result_fresh = False
+        if self.ui_state == UiState.RESULT:
             self.ui_state = UiState.STALE
         elif has_input_text and len(self.selected_hero_ids) < MAX_ENEMIES:
             self.ui_state = UiState.TYPING
         elif self.ui_state != UiState.STALE:
             self._refresh_idle_state(has_input_text=has_input_text)
 
-    def mark_context_changed(self) -> None:
-        self.last_error = None
-        if self.last_response is not None:
-            self.is_result_fresh = False
-            self.ui_state = UiState.STALE
-        else:
-            self._refresh_idle_state()
-
     def invalidate_on_error(self, message: str) -> None:
         self.last_error = message
-        self.is_result_fresh = False
         self.last_response = None
         self.ui_state = UiState.ERROR
 
@@ -363,7 +329,6 @@ class GuiController:
         if hero_id in self.selected_hero_ids:
             msg = f"Tướng {self.hero_display_name(hero_id)} đã có trong đội hình."
             self.last_error = msg
-            self.is_result_fresh = False
             self.ui_state = UiState.ERROR
             return False, msg
         if len(self.selected_hero_ids) >= MAX_ENEMIES:
@@ -374,7 +339,6 @@ class GuiController:
         self.selected_hero_ids.append(hero_id)
         self.last_error = None
         if self.last_response is not None:
-            self.is_result_fresh = False
             self.ui_state = UiState.STALE
         else:
             self.ui_state = UiState.READY
@@ -387,7 +351,6 @@ class GuiController:
         if len(self.selected_hero_ids) + len(tokens) > MAX_ENEMIES:
             msg = f"Tối đa {MAX_ENEMIES} tướng địch (đã chọn {len(self.selected_hero_ids)}, vừa nhập thêm {len(tokens)})."
             self.last_error = msg
-            self.is_result_fresh = False
             self.ui_state = UiState.ERROR
             return [], msg
 
@@ -403,14 +366,12 @@ class GuiController:
         except HeroLookupError as exc:
             msg = str(exc)
             self.last_error = msg
-            self.is_result_fresh = False
             self.ui_state = UiState.ERROR
             return [], msg
 
         self.selected_hero_ids.extend(pending)
         self.last_error = None
         if self.last_response is not None:
-            self.is_result_fresh = False
             self.ui_state = UiState.STALE
         else:
             self.ui_state = UiState.READY
@@ -422,7 +383,6 @@ class GuiController:
         self.selected_hero_ids.remove(hero_id)
         self.last_error = None
         if self.last_response is not None:
-            self.is_result_fresh = False
             self.ui_state = UiState.STALE if self.selected_hero_ids else UiState.EMPTY
         else:
             self._refresh_idle_state()
@@ -434,7 +394,6 @@ class GuiController:
         removed = self.selected_hero_ids.pop()
         self.last_error = None
         if self.last_response is not None:
-            self.is_result_fresh = False
             self.ui_state = UiState.STALE if self.selected_hero_ids else UiState.EMPTY
         else:
             self._refresh_idle_state()
@@ -443,12 +402,8 @@ class GuiController:
     def clear_heroes(self) -> None:
         self.selected_hero_ids.clear()
         self.last_error = None
-        self.is_result_fresh = False
         self.last_response = None
         self.ui_state = UiState.EMPTY
-
-    def can_record_feedback(self) -> bool:
-        return self.last_response is not None and self.is_result_fresh and self.ui_state == UiState.RESULT
 
     def begin_request(self) -> int:
         self.request_seq += 1
@@ -459,89 +414,30 @@ class GuiController:
     def is_latest_request(self, seq: int) -> bool:
         return seq == self.request_seq
 
-    def submit(
-        self,
-        enemy_text: str | list[str],
-        *,
-        fast_draft: bool = True,
-        explain: bool = False,
-        fed_text: str = "",
-        game_phase: str | None = None,
-        match_state: str | None = None,
-        current_gold: str = "",
-        preset: str | None = None,
-    ) -> tuple[AdviceResponse | None, str | None]:
-        gold_val: int | None = None
-        if current_gold.strip():
-            try:
-                gold_val = int(current_gold.strip())
-            except ValueError:
-                msg = "Ngân sách vàng phải là số nguyên."
-                self.invalidate_on_error(msg)
-                return None, msg
-
-        norm_phase = GAME_PHASE_LABEL_TO_CODE.get(game_phase or "", None)
-        norm_state = MATCH_STATE_LABEL_TO_CODE.get(match_state or "", None)
-
-        try:
-            if isinstance(enemy_text, list):
-                enemies_arg: list[str] | str = [self.hero_engine_token(h) for h in enemy_text]
-                if preset and not enemies_arg:
-                    enemies_arg = ["Thane"]
-            else:
-                enemies_arg = enemy_text if not preset else (enemy_text.strip() or ["Thane"])
-
-            req = AdviceRequest(
-                enemies=enemies_arg,
-                fed_enemies=fed_text.strip() or None,
-                game_phase=norm_phase,  # type: ignore[arg-type]
-                match_state=norm_state,  # type: ignore[arg-type]
-                current_gold=gold_val,
-                fast_draft=fast_draft,
-                explain=explain,
-                preset=preset,
-            )
-            resp = self.engine.advise(req)
-            self.last_response = resp
-            self.is_result_fresh = True
-            self.last_error = None
-            self.ui_state = UiState.RESULT
-            return resp, None
-        except (HeroLookupError, ValueError) as exc:
-            msg = str(exc)
-            self.invalidate_on_error(msg)
-            return None, msg
-
-    def submit_selected(
-        self,
-        *,
-        fast_draft: bool = True,
-        explain: bool = False,
-        fed_text: str = "",
-        game_phase: str | None = None,
-        match_state: str | None = None,
-        current_gold: str = "",
-        preset: str | None = None,
-        pending_text: str = "",
-    ) -> tuple[AdviceResponse | None, str | None]:
-        if pending_text.strip():
-            _, add_err = self.add_heroes_from_text(pending_text)
-            if add_err:
-                return None, add_err
-        if not self.selected_hero_ids and not preset:
-            msg = "Cần nhập ít nhất 1 tướng địch (tối đa 5)."
-            self.invalidate_on_error(msg)
-            return None, msg
-        return self.submit(
-            list(self.selected_hero_ids),
-            fast_draft=fast_draft,
-            explain=explain,
-            fed_text=fed_text,
-            game_phase=game_phase,
-            match_state=match_state,
-            current_gold=current_gold,
-            preset=preset,
+    def submit(self, enemy_text: str | list[str]) -> tuple[AdviceResponse | None, str | None]:
+        enemies = (
+            [self.hero_engine_token(hero) for hero in enemy_text]
+            if isinstance(enemy_text, list)
+            else enemy_text
         )
+        try:
+            response = self.engine.advise(AdviceRequest(enemies=enemies, fast_draft=True))
+        except (HeroLookupError, ValueError) as exc:
+            message = str(exc)
+            self.invalidate_on_error(message)
+            return None, message
+
+        self.last_response = response
+        self.last_error = None
+        self.ui_state = UiState.RESULT
+        return response, None
+
+    def submit_selected(self) -> tuple[AdviceResponse | None, str | None]:
+        if not self.selected_hero_ids:
+            message = "Cần nhập ít nhất 1 tướng địch (tối đa 5)."
+            self.invalidate_on_error(message)
+            return None, message
+        return self.submit(list(self.selected_hero_ids))
 
     def _item_tooltip(self, it: ItemRecommendation) -> str:
         rec = self.engine.knowledge.items[it.id]
@@ -564,41 +460,6 @@ class GuiController:
             stat_parts.append(f"+{int(round(float(rec.regen_per_5s.value)))} Hồi máu/5s")
         if stat_parts:
             lines.append("Chỉ số: " + " · ".join(stat_parts))
-        return "\n".join(lines)
-
-    def _format_explanation_vi(self, resp: AdviceResponse, exp: dict[str, Any]) -> str:
-        model_vi = (
-            "Mô phỏng VN hiệu chỉnh cục bộ"
-            if exp.get("simulator_model_kind") == "calibrated_surrogate_vn_partial"
-            else str(exp.get("simulator_model_kind", "Nội bộ"))
-        )
-        lines = [f"Mô hình: {model_vi} | Thời gian tính: {resp.latency_ms:.1f} ms"]
-        if exp.get("explanation_text"):
-            lines.append(f"Lý giải: {exp['explanation_text']}")
-        lines.append("Mốc trang bị & Chỉ số mô phỏng:")
-        cp_labels = {
-            "slot_3": "Mốc 3 món",
-            "slot_4": "Mốc 4 món",
-            "slot_6": "Mốc 6 món",
-        }
-        for key in ("slot_3", "slot_4", "slot_6"):
-            cp = exp["checkpoints"][key]
-            ev_vi = EVIDENCE_LAYER_VI.get(str(cp.get("gold_evidence", "")), "Ước tính")
-            lines.append(
-                f"  • {cp_labels[key]}: {cp['gold_cost']} vàng ({ev_vi}) | "
-                f"Máu {int(round(cp['hp']))} | Giáp {int(round(cp['armor']))} | "
-                f"Giáp phép {int(round(cp['mr']))} | Sống sót ước lượng {cp['survival_ratio']:.1%}"
-            )
-        if exp.get("alternatives"):
-            lines.append("Phương án thay thế:")
-            for alt in exp["alternatives"]:
-                lines.append("  • " + " → ".join(alt))
-        if exp.get("preference_audit"):
-            for note in exp["preference_audit"]:
-                cleaned = str(note)
-                for pid, pinfo in SAVED_PRESETS.items():
-                    cleaned = cleaned.replace(f"'{pid}'", f"'{pinfo['title']}'").replace(pid, pinfo["title"])
-                lines.append(f"Ghi chú: {cleaned}")
         return "\n".join(lines)
 
     def _summarize_rune_stats(self, runes: RuneAllocation) -> tuple[list[dict[str, str]], str]:
@@ -624,7 +485,7 @@ class GuiController:
         summary_text = " · ".join(it["text"] for it in items) if items else "Chưa có dữ liệu thuộc tính ngọc."
         return items, summary_text
 
-    def build_structured_view(self, resp: AdviceResponse, *, fast_draft: bool, explain: bool) -> dict[str, Any]:
+    def build_structured_view(self, resp: AdviceResponse) -> dict[str, Any]:
         """Return localized, UI-ready structured payload with zero raw internal IDs."""
         items_view: list[dict[str, Any]] = []
         for it in resp.items:
@@ -715,8 +576,6 @@ class GuiController:
         alt_spell_info = self._parse_alt_spell(resp.alt_spell)
         if alt_spell_info and alt_spell_info["id"] == resp.spell:
             alt_spell_info = None
-        tactic_text = resp.tactic_fast_draft if fast_draft else resp.tactic_full
-        detail_text = self._format_explanation_vi(resp, resp.explanation) if (explain and resp.explanation) else ""
         enemy_names = [self.hero_display_name(e["id"]) for e in resp.enemies]
 
         return {
@@ -741,13 +600,12 @@ class GuiController:
             "rune_page": thane_rune_page_name(resp.runes, self.engine.knowledge),
             "rune_totals": rune_totals,
             "rune_totals_text": rune_totals_text,
-            "tactic": tactic_text,
-            "detail": detail_text,
+            "tactic": resp.tactic_fast_draft,
         }
 
-    def format_view(self, resp: AdviceResponse, *, fast_draft: bool, explain: bool) -> dict[str, Any]:
+    def format_view(self, resp: AdviceResponse) -> dict[str, Any]:
         """Preserve compatibility with existing text-oriented callers & tests."""
-        structured = self.build_structured_view(resp, fast_draft=fast_draft, explain=explain)
+        structured = self.build_structured_view(resp)
         build_lines = [
             f"{it['slot']}. {raw.dot} {it['name']} ({it['price_display']})"
             for it, raw in zip(structured["items"], resp.items, strict=True)
@@ -779,7 +637,6 @@ class GuiController:
             "runes": "\n".join(rune_lines),
             "spell": spell_text,
             "tactic": structured["tactic"],
-            "detail": structured["detail"],
         }
 
 

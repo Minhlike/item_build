@@ -3,11 +3,9 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
-import os
 import sys
 import threading
 import tkinter as tk
-from datetime import UTC, datetime
 from pathlib import Path
 from tkinter import ttk
 from typing import Any
@@ -18,7 +16,6 @@ from item_build.engine.gui import (
     GuiController,
     UiState,
 )
-from item_build.engine.optimizer import SAVED_PRESETS
 
 # Dark Fantasy Gaming Premium Design System
 BG_ROOT = "#0B101B"
@@ -45,35 +42,6 @@ PARITY_TEST_LINEUPS: tuple[tuple[str, list[str]], ...] = (
     ("partial_3_heroes", ["florentino", "tulen", "hayate"]),
 )
 
-ITEM_COLOR_HEX: dict[str, tuple[str, str]] = {
-    "do": ("#E53935", "#991B1B"),
-    "lam": ("#1E88E5", "#0D47A1"),
-    "luc": ("#22C55E", "#166534"),
-    "xanh-ngoc": ("#14B8A6", "#0F766E"),
-    "vang": ("#FACC15", "#A16207"),
-    "cam": ("#FB923C", "#C2410C"),
-    "tim": ("#A855F7", "#6B21A8"),
-    "hong": ("#EC4899", "#9D174D"),
-    "xam": ("#9CA3AF", "#4B5563"),
-    "🔴": ("#E53935", "#991B1B"),
-    "🔵": ("#1E88E5", "#0D47A1"),
-    "🟢": ("#22C55E", "#166534"),
-    "🟡": ("#FACC15", "#A16207"),
-    "🟠": ("#FB923C", "#C2410C"),
-    "🟣": ("#A855F7", "#6B21A8"),
-    "⚪": ("#D1D5DB", "#4B5563"),
-}
-
-
-def resolve_item_hex(controller: GuiController, item_id: str, dot: str) -> tuple[str, str]:
-    """Resolve (fill_hex, outline_hex) without using Unicode color emojis."""
-    shortlist = controller.engine.knowledge.thane_pack.get("shortlist", {})
-    icon_color = shortlist.get(item_id, {}).get("icon_reference", {}).get("color")
-    if isinstance(icon_color, str) and icon_color in ITEM_COLOR_HEX:
-        return ITEM_COLOR_HEX[icon_color]
-    return ITEM_COLOR_HEX.get(dot, ("#D1D5DB", "#4B5563"))
-
-
 def resolve_bundle_root() -> Path:
     """Resolve packaged data root cleanly both inside PyInstaller EXE and from source."""
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
@@ -84,52 +52,6 @@ def resolve_bundle_root() -> Path:
 def resolve_assets_dir(bundle_root: Path) -> Path:
     """Resolve offline PNG asset directory across source tree and _MEIPASS bundle."""
     return bundle_root / "packaging" / "assets"
-
-
-def resolve_feedback_log_path(bundle_root: Path) -> Path:
-    """Return durable JSONL path outside temporary _MEIPASS when running packaged EXE."""
-    if getattr(sys, "frozen", False):
-        local_app = os.environ.get("LOCALAPPDATA")
-        base_dir = Path(local_app) / "ThaneIntelligenceEngine" if local_app else Path.home() / ".thane_intelligence_engine"
-        return base_dir / "match_history.jsonl"
-    return bundle_root / ".local" / "match_history.jsonl"
-
-
-def save_voluntary_feedback(log_path: Path, payload: dict[str, Any]) -> Path:
-    """Append voluntary post-match observation without altering optimizer weights or rules."""
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    record = {
-        "timestamp_utc": datetime.now(UTC).isoformat(),
-        "patch_id": payload.get("patch_id", ""),
-        "enemies": list(payload.get("enemies") or []),
-        "recommended_items": list(payload.get("recommended_items") or []),
-        "actual_items": list(payload.get("actual_items") or []),
-        "outcome": payload.get("outcome", "win"),
-        "weak_phase": payload.get("weak_phase", "none"),
-        "hardest_enemy": str(payload.get("hardest_enemy") or "").strip(),
-        "unsuitable_item": str(payload.get("unsuitable_item") or "").strip(),
-        "notes": str(payload.get("notes") or "").strip(),
-        "auto_tune_enabled": False,
-    }
-    with log_path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-    return log_path
-
-
-def load_feedback_history(log_path: Path, limit: int = 50) -> list[dict[str, Any]]:
-    """Read saved match feedback records cleanly from newest to oldest."""
-    if not log_path.exists():
-        return []
-    rows: list[dict[str, Any]] = []
-    for line in log_path.read_text(encoding="utf-8").splitlines():
-        raw = line.strip()
-        if not raw:
-            continue
-        try:
-            rows.append(json.loads(raw))
-        except Exception:
-            continue
-    return list(reversed(rows[-limit:]))
 
 
 def _enable_windows_dpi_awareness() -> None:
@@ -296,9 +218,7 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
         # Warm-up run outside timing
         if raw_cases:
             controller.submit(
-                ", ".join("Flowborn ADC" if h == "flowborn" else h for h in raw_cases[0]["enemies"]),
-                fast_draft=True,
-                explain=False,
+                ", ".join("Flowborn ADC" if h == "flowborn" else h for h in raw_cases[0]["enemies"])
             )
         results: list[dict[str, Any]] = []
         lat_ms: list[float] = []
@@ -320,7 +240,7 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
             resp = controller.engine.advise(req)
             dur = (time.perf_counter() - t0) * 1000.0
             lat_ms.append(dur)
-            view = controller.build_structured_view(resp, fast_draft=req.fast_draft, explain=False)
+            view = controller.build_structured_view(resp)
             results.append(
                 {
                     "case_id": cid,
@@ -361,7 +281,7 @@ def run_parity_export(bundle_root: Path, out_path: Path, cases_path: Path | None
 
     results = []
     for name, heroes in PARITY_TEST_LINEUPS:
-        resp, err = controller.submit(", ".join(heroes), fast_draft=True, explain=False)
+        resp, err = controller.submit(", ".join(heroes))
         if err or resp is None:
             raise RuntimeError(f"Parity check failed on {name}: {err}")
         results.append(
@@ -488,33 +408,6 @@ def _configure_dark_ttk_styles(win: tk.Tk) -> None:
         style.theme_use("clam")
     except Exception:
         pass
-    style.configure("Dark.TCheckbutton", background=BG_SURFACE, foreground=TEXT_PRIMARY, font=(FONT_FAMILY, 9))
-    style.map(
-        "Dark.TCheckbutton",
-        background=[("active", BG_SURFACE)],
-        foreground=[("active", ACCENT_GOLD)],
-    )
-    style.configure(
-        "Dark.TCombobox",
-        fieldbackground=BG_ELEVATED,
-        background=BG_ELEVATED,
-        foreground=TEXT_PRIMARY,
-        arrowcolor=ACCENT_GOLD,
-        bordercolor=BORDER_COLOR,
-        lightcolor=BORDER_COLOR,
-        darkcolor=BORDER_COLOR,
-    )
-    style.map(
-        "Dark.TCombobox",
-        fieldbackground=[("readonly", BG_ELEVATED)],
-        foreground=[("readonly", TEXT_PRIMARY)],
-        selectbackground=[("readonly", BG_ELEVATED)],
-        selectforeground=[("readonly", TEXT_PRIMARY)],
-    )
-    win.option_add("*TCombobox*Listbox.background", BG_ELEVATED)
-    win.option_add("*TCombobox*Listbox.foreground", TEXT_PRIMARY)
-    win.option_add("*TCombobox*Listbox.selectBackground", ACCENT_GOLD)
-    win.option_add("*TCombobox*Listbox.selectForeground", ACCENT_TEXT)
     style.configure(
         "Dark.Vertical.TScrollbar",
         background=BG_ELEVATED,
@@ -532,7 +425,7 @@ def launch_beta_desktop(
     capture_out: Path | None = None,
     window_size: str | None = None,
 ) -> int:
-    """Launch premium Dark Fantasy offline Windows Desktop GUI for Thane Intelligence Engine V2."""
+    """Launch the offline Thane draft interface."""
     _enable_windows_dpi_awareness()
     _set_windows_app_id()
     controller = GuiController(bundle_root)
@@ -556,6 +449,8 @@ def launch_beta_desktop(
     win_h = min(req_h, max(620, screen_h - 56))
     win.geometry(f"{win_w}x{win_h}")
     win.minsize(min(940, screen_w - 32), min(640, screen_h - 56))
+    compact = win_h < 680
+    section_gap = 4 if compact else 8
 
     if dpi_scale >= 1.45 and win_h >= 820:
         item_icon_bucket = "items_80"
@@ -633,13 +528,14 @@ def launch_beta_desktop(
         fg=TEXT_PRIMARY,
         font=(FONT_FAMILY, 13, "bold"),
     ).pack(side=tk.LEFT)
-    tk.Label(
-        hdr_left,
-        text="Thane SP · Offline",
-        bg=BG_ROOT,
-        fg=TEXT_SECONDARY,
-        font=(FONT_FAMILY, 8),
-    ).pack(anchor=tk.W, padx=(12, 0))
+    if not compact:
+        tk.Label(
+            hdr_left,
+            text="Thane SP · Offline",
+            bg=BG_ROOT,
+            fg=TEXT_SECONDARY,
+            font=(FONT_FAMILY, 8),
+        ).pack(anchor=tk.W, padx=(12, 0))
 
     hdr_right = tk.Frame(header, bg=BG_ROOT)
     hdr_right.pack(side=tk.RIGHT, anchor=tk.E)
@@ -667,7 +563,7 @@ def launch_beta_desktop(
         relief=tk.FLAT,
         bd=0,
         padx=20,
-        pady=6,
+        pady=3 if compact else 6,
         cursor="hand2",
         font=(FONT_FAMILY, 10, "bold"),
     )
@@ -686,7 +582,7 @@ def launch_beta_desktop(
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
-    draft_card.pack(fill=tk.X, pady=(0, 3))
+    draft_card.pack(fill=tk.X, pady=(0, section_gap))
 
     draft_top = tk.Frame(draft_card, bg=BG_SURFACE)
     draft_top.pack(fill=tk.X, pady=(0, 2))
@@ -762,7 +658,7 @@ def launch_beta_desktop(
         font=(FONT_FAMILY, 8, "bold"),
     )
 
-    feedback_msg_lbl = tk.Label(
+    draft_error_lbl = tk.Label(
         draft_card,
         text="",
         bg=BG_SURFACE,
@@ -788,7 +684,7 @@ def launch_beta_desktop(
     # 3. BUILD DISPLAY (6 HORIZONTAL ITEM CARDS)
     # =========================================================================
     build_section = tk.Frame(main, bg=BG_ROOT)
-    build_section.pack(fill=tk.X, pady=(0, 4))
+    build_section.pack(fill=tk.X, pady=(0, section_gap))
 
     build_hdr = tk.Frame(build_section, bg=BG_ROOT)
     build_hdr.pack(fill=tk.X, pady=(0, 2))
@@ -817,9 +713,9 @@ def launch_beta_desktop(
     # 4. SPELL + ENCHANTMENTS + RUNES (3-COLUMN ROW)
     # =========================================================================
     mid_row = tk.Frame(main, bg=BG_ROOT)
-    mid_row.pack(fill=tk.X, pady=(0, 4))
-    mid_row.columnconfigure(0, weight=19, uniform="mid_cols")
-    mid_row.columnconfigure(1, weight=44, uniform="mid_cols")
+    mid_row.pack(fill=tk.X, pady=(0, section_gap))
+    mid_row.columnconfigure(0, weight=21 if compact else 19, uniform="mid_cols")
+    mid_row.columnconfigure(1, weight=42 if compact else 44, uniform="mid_cols")
     mid_row.columnconfigure(2, weight=37, uniform="mid_cols")
 
     spell_card = tk.Frame(
@@ -855,15 +751,19 @@ def launch_beta_desktop(
     # =========================================================================
     # 5. TACTICS PANEL
     # =========================================================================
+    def _fit_text_width(event: Any) -> None:
+        if event.width > 1:
+            event.widget.configure(wraplength=event.width)
+
     tactic_outer = tk.Frame(
-        main,
+        outer,
         bg=BG_SURFACE,
         highlightbackground=BORDER_COLOR,
         highlightthickness=1,
     )
-    tactic_outer.pack(fill=tk.X, pady=(0, 3))
+    tactic_outer.grid(row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, section_gap))
     tk.Frame(tactic_outer, bg=ACCENT_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y)
-    tactic_inner = tk.Frame(tactic_outer, bg=BG_SURFACE, padx=12, pady=4)
+    tactic_inner = tk.Frame(tactic_outer, bg=BG_SURFACE, padx=12, pady=4 if compact else 8)
     tactic_inner.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     tactic_hdr = tk.Frame(tactic_inner, bg=BG_SURFACE)
@@ -895,202 +795,13 @@ def launch_beta_desktop(
         font=(FONT_FAMILY, 9),
     )
     tactic_body_lbl.pack(fill=tk.X)
+    tactic_body_lbl.bind("<Configure>", _fit_text_width)
 
     # =========================================================================
-    # 6. EXPANDABLE ADVANCED PANEL (COLLAPSED BY DEFAULT)
-    # =========================================================================
-    adv_wrap = tk.Frame(main, bg=BG_ROOT)
-    adv_wrap.pack(fill=tk.X, pady=(0, 2))
-
-    adv_expanded = tk.BooleanVar(value=False)
-    adv_toggle_btn = tk.Label(
-        adv_wrap,
-        text="▸ Thông tin nâng cao (Ngữ cảnh, Cấu hình lưu sẵn, Giải thích & Nhật ký)",
-        bg=BG_ROOT,
-        fg=TEXT_SECONDARY,
-        cursor="hand2",
-        font=(FONT_FAMILY, 9, "bold"),
-        anchor=tk.W,
-    )
-    adv_toggle_btn.pack(fill=tk.X, pady=(0, 2))
-
-    adv_panel = tk.Frame(
-        adv_wrap,
-        bg=BG_SURFACE,
-        padx=12,
-        pady=10,
-        highlightbackground=BORDER_COLOR,
-        highlightthickness=1,
-    )
-
-    # Row 1: Fast draft, explain, presets, feedback, history
-    adv_r1 = tk.Frame(adv_panel, bg=BG_SURFACE)
-    adv_r1.pack(fill=tk.X, pady=(0, 8))
-
-    fast_var = tk.BooleanVar(value=True)
-    explain_var = tk.BooleanVar(value=False)
-    ttk.Checkbutton(
-        adv_r1,
-        text="Fast Draft (khuyến nghị)",
-        variable=fast_var,
-        style="Dark.TCheckbutton",
-        command=lambda: _on_context_change(),
-    ).pack(side=tk.LEFT, padx=(0, 12))
-    ttk.Checkbutton(
-        adv_r1,
-        text="Giải thích chi tiết",
-        variable=explain_var,
-        style="Dark.TCheckbutton",
-        command=lambda: _on_context_change(),
-    ).pack(side=tk.LEFT, padx=(0, 16))
-
-    history_btn = tk.Button(
-        adv_r1,
-        text="Nhật ký trận đấu",
-        bg=BG_ELEVATED,
-        fg=TEXT_PRIMARY,
-        activebackground=BORDER_COLOR,
-        activeforeground=TEXT_PRIMARY,
-        relief=tk.FLAT,
-        padx=10,
-        pady=3,
-        cursor="hand2",
-        font=(FONT_FAMILY, 8, "bold"),
-    )
-    history_btn.pack(side=tk.RIGHT)
-
-    feedback_btn = tk.Button(
-        adv_r1,
-        text="Ghi nhận sau trận",
-        bg=BG_ELEVATED,
-        fg=ACCENT_GOLD,
-        activebackground=BORDER_COLOR,
-        activeforeground=ACCENT_GOLD,
-        disabledforeground=TEXT_SECONDARY,
-        relief=tk.FLAT,
-        padx=10,
-        pady=3,
-        cursor="hand2",
-        state=tk.DISABLED,
-        font=(FONT_FAMILY, 8, "bold"),
-    )
-    feedback_btn.pack(side=tk.RIGHT, padx=(0, 8))
-
-    # Row 2: Optional context inputs (100% Vietnamese labels)
-    adv_r2 = tk.Frame(adv_panel, bg=BG_SURFACE)
-    adv_r2.pack(fill=tk.X, pady=(0, 8))
-
-    fed_var = tk.StringVar()
-    phase_var = tk.StringVar(value="Tự động")
-    state_var = tk.StringVar(value="Tự động")
-    gold_var = tk.StringVar()
-
-    for lbl_txt, widget in (
-        (
-            "Địch vượt trội:",
-            tk.Entry(
-                adv_r2,
-                textvariable=fed_var,
-                width=18,
-                bg=BG_ELEVATED,
-                fg=TEXT_PRIMARY,
-                insertbackground=ACCENT_GOLD,
-                relief=tk.FLAT,
-                font=(FONT_FAMILY, 9),
-            ),
-        ),
-        (
-            "Giai đoạn:",
-            ttk.Combobox(
-                adv_r2,
-                textvariable=phase_var,
-                values=("Tự động", "Đầu trận", "Giữa trận", "Cuối trận"),
-                width=11,
-                state="readonly",
-                style="Dark.TCombobox",
-            ),
-        ),
-        (
-            "Thế trận:",
-            ttk.Combobox(
-                adv_r2,
-                textvariable=state_var,
-                values=("Tự động", "Đang dẫn", "Cân bằng", "Đang thua"),
-                width=11,
-                state="readonly",
-                style="Dark.TCombobox",
-            ),
-        ),
-        (
-            "Vàng hiện có:",
-            tk.Entry(
-                adv_r2,
-                textvariable=gold_var,
-                width=9,
-                bg=BG_ELEVATED,
-                fg=TEXT_PRIMARY,
-                insertbackground=ACCENT_GOLD,
-                relief=tk.FLAT,
-                font=(FONT_FAMILY, 9),
-            ),
-        ),
-    ):
-        tk.Label(adv_r2, text=lbl_txt, bg=BG_SURFACE, fg=TEXT_SECONDARY, font=(FONT_FAMILY, 8)).pack(
-            side=tk.LEFT, padx=(0, 4)
-        )
-        widget.pack(side=tk.LEFT, padx=(0, 12))
-        if isinstance(widget, ttk.Combobox):
-            widget.bind("<<ComboboxSelected>>", lambda _e: _on_context_change())
-        else:
-            widget.bind("<KeyRelease>", lambda _e: _on_context_change())
-
-    # Row 3: Saved presets
-    adv_r3 = tk.Frame(adv_panel, bg=BG_SURFACE)
-    adv_r3.pack(fill=tk.X, pady=(0, 6))
-    tk.Label(adv_r3, text="Cấu hình lưu sẵn:", bg=BG_SURFACE, fg=TEXT_SECONDARY, font=(FONT_FAMILY, 8)).pack(
-        side=tk.LEFT, padx=(0, 8)
-    )
-    for pid, plabel in (
-        ("ra-slot-3", "1. Ra mốc 3"),
-        ("anti-magic-peel", "2. Chống phép & Bảo kê"),
-        ("anti-dps-sustain", "3. Chống DPS & Hồi phục"),
-    ):
-        assert pid in SAVED_PRESETS
-        tk.Button(
-            adv_r3,
-            text=plabel,
-            bg=BG_ELEVATED,
-            fg=TEXT_PRIMARY,
-            activebackground=BORDER_COLOR,
-            activeforeground=ACCENT_GOLD,
-            relief=tk.FLAT,
-            padx=10,
-            pady=3,
-            cursor="hand2",
-            font=(FONT_FAMILY, 8),
-            command=lambda p=pid: _trigger_submit(preset_id=p),
-        ).pack(side=tk.LEFT, padx=(0, 6))
-
-    # Row 4: Expandable detailed analysis box
-    detail_box = tk.Text(
-        adv_panel,
-        wrap=tk.WORD,
-        height=6,
-        bg=BG_ELEVATED,
-        fg=TEXT_PRIMARY,
-        relief=tk.FLAT,
-        padx=10,
-        pady=8,
-        font=(FONT_FAMILY, 9),
-        state=tk.DISABLED,
-    )
-    detail_box.pack(fill=tk.X, pady=(4, 0))
-
-    # =========================================================================
-    # 7. FOOTER (PINNED BOTTOM RIGHT: Beta v1.0 · 5ccf526)
+    # FOOTER
     # =========================================================================
     footer = tk.Frame(outer, bg=BG_ROOT, padx=16, pady=3)
-    footer.grid(row=1, column=0, columnspan=2, sticky="ew")
+    footer.grid(row=2, column=0, columnspan=2, sticky="ew")
     tk.Frame(outer, bg=BORDER_COLOR, height=1).place(in_=footer, relx=0, rely=0, relwidth=1, y=-6)
     tk.Label(
         footer,
@@ -1132,13 +843,11 @@ def launch_beta_desktop(
             stale_banner_lbl.configure(text="")
 
         if st == UiState.ERROR and controller.last_error:
-            feedback_msg_lbl.configure(text=controller.last_error)
-            if not feedback_msg_lbl.winfo_ismapped():
-                feedback_msg_lbl.pack(fill=tk.X, pady=(4, 0))
-        elif feedback_msg_lbl.winfo_ismapped():
-            feedback_msg_lbl.pack_forget()
-
-        feedback_btn.configure(state=tk.NORMAL if controller.can_record_feedback() else tk.DISABLED)
+            draft_error_lbl.configure(text=controller.last_error)
+            if not draft_error_lbl.winfo_ismapped():
+                draft_error_lbl.pack(fill=tk.X, pady=(4, 0))
+        elif draft_error_lbl.winfo_ismapped():
+            draft_error_lbl.pack_forget()
 
     def _clear_cards_placeholder(msg: str = "Nhập 1–5 tướng đối phương rồi bấm Tư vấn (Enter).") -> None:
         for w in build_grid.winfo_children():
@@ -1186,9 +895,6 @@ def launch_beta_desktop(
 
         tactic_meta_lbl.configure(text="")
         tactic_body_lbl.configure(text=msg, fg=TEXT_SECONDARY)
-        detail_box.configure(state=tk.NORMAL)
-        detail_box.delete("1.0", tk.END)
-        detail_box.configure(state=tk.DISABLED)
 
     def _render_chips() -> None:
         for ch in chips_row.winfo_children():
@@ -1377,10 +1083,10 @@ def launch_beta_desktop(
                 text=it["name"],
                 bg=BG_SURFACE,
                 fg=TEXT_PRIMARY,
-                font=(FONT_FAMILY, 9, "bold"),
+                font=(FONT_FAMILY, 8 if compact else 9, "bold"),
                 wraplength=132,
                 justify=tk.CENTER,
-                height=2,
+                height=0 if compact else 2,
             )
             name_lbl.pack(fill=tk.X, pady=(0, 2))
 
@@ -1415,9 +1121,12 @@ def launch_beta_desktop(
         p_txt = tk.Frame(p_wrap, bg=BG_ELEVATED)
         p_txt.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         tk.Label(p_txt, text="Chính", bg=BG_ELEVATED, fg=ACCENT_GOLD, font=(FONT_FAMILY, 7, "bold")).pack(anchor=tk.W)
-        tk.Label(p_txt, text=psp["name"], bg=BG_ELEVATED, fg=TEXT_PRIMARY, font=(FONT_FAMILY, 10, "bold")).pack(
-            anchor=tk.W
+        spell_name = tk.Label(
+            p_txt, text=psp["name"], bg=BG_ELEVATED, fg=TEXT_PRIMARY,
+            font=(FONT_FAMILY, 10, "bold"), anchor=tk.W, justify=tk.LEFT,
         )
+        spell_name.pack(fill=tk.X)
+        spell_name.bind("<Configure>", _fit_text_width)
         DarkTooltip(p_wrap, psp["tooltip"])
 
         alt = view["alt_spell"]
@@ -1456,20 +1165,24 @@ def launch_beta_desktop(
 
         main_col = tk.Frame(ench_cols, bg=BG_ELEVATED, padx=8, pady=3)
         main_col.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-        tk.Label(
+        main_branch_lbl = tk.Label(
             main_col,
-            text=f"Nhánh chính · {ench['main_branch_name']}",
+            text=f"Nhánh chính\n{ench['main_branch_name']}" if compact else f"Nhánh chính · {ench['main_branch_name']}",
             bg=BG_ELEVATED,
             fg=ACCENT_GOLD,
             font=(FONT_FAMILY, 8, "bold"),
-        ).pack(anchor=tk.W, pady=(0, 1))
+            anchor=tk.W,
+            justify=tk.LEFT,
+        )
+        main_branch_lbl.pack(fill=tk.X, pady=(0, 1))
+        main_branch_lbl.bind("<Configure>", _fit_text_width)
 
         for node in ench["main_nodes"]:
             is_ks = node["is_keystone"]
             nrow = tk.Frame(main_col, bg=BG_ELEVATED)
             nrow.pack(fill=tk.X, pady=0)
-            cat = "enchantments_lg" if is_ks else "enchantments"
-            sz = 44 if is_ks else 32
+            cat = "enchantments_lg" if is_ks and not compact else "enchantments"
+            sz = 44 if is_ks and not compact else 32
             nphoto = assets.get(cat, node["id"])
             if nphoto is not None:
                 nw: tk.Widget = tk.Label(nrow, image=nphoto, bg=BG_ELEVATED, bd=0)
@@ -1484,13 +1197,14 @@ def launch_beta_desktop(
             nw.pack(side=tk.LEFT, padx=(0, 8))
             ntxt = tk.Frame(nrow, bg=BG_ELEVATED)
             ntxt.pack(side=tk.LEFT, fill=tk.X, expand=True)
-            tk.Label(
-                ntxt,
-                text="Cấp 3 · Cốt lõi" if is_ks else f"Cấp {node['tier']}",
-                bg=BG_ELEVATED,
-                fg=ACCENT_GOLD if is_ks else TEXT_SECONDARY,
-                font=(FONT_FAMILY, 7, "bold" if is_ks else "normal"),
-            ).pack(anchor=tk.W)
+            if not compact:
+                tk.Label(
+                    ntxt,
+                    text="Cấp 3 · Cốt lõi" if is_ks else f"Cấp {node['tier']}",
+                    bg=BG_ELEVATED,
+                    fg=ACCENT_GOLD if is_ks else TEXT_SECONDARY,
+                    font=(FONT_FAMILY, 7, "bold" if is_ks else "normal"),
+                ).pack(anchor=tk.W)
             tk.Label(
                 ntxt,
                 text=node["name"],
@@ -1522,20 +1236,28 @@ def launch_beta_desktop(
             sw.pack(side=tk.LEFT, padx=(0, 6))
             stxt = tk.Frame(srow, bg=BG_ELEVATED)
             stxt.pack(side=tk.LEFT, fill=tk.X, expand=True)
-            tk.Label(
+            sub_branch_lbl = tk.Label(
                 stxt,
                 text=snode["branch_name"],
                 bg=BG_ELEVATED,
                 fg=TEXT_SECONDARY,
                 font=(FONT_FAMILY, 7),
-            ).pack(anchor=tk.W)
-            tk.Label(
+                justify=tk.LEFT,
+                anchor=tk.W,
+            )
+            sub_branch_lbl.pack(fill=tk.X)
+            sub_branch_lbl.bind("<Configure>", _fit_text_width)
+            sub_name_lbl = tk.Label(
                 stxt,
                 text=snode["name"],
                 bg=BG_ELEVATED,
                 fg=TEXT_PRIMARY,
                 font=(FONT_FAMILY, 9, "bold"),
-            ).pack(anchor=tk.W)
+                justify=tk.LEFT,
+                anchor=tk.W,
+            )
+            sub_name_lbl.pack(fill=tk.X)
+            sub_name_lbl.bind("<Configure>", _fit_text_width)
             for tw in (srow, sw, stxt):
                 DarkTooltip(tw, snode["tooltip"])
 
@@ -1552,12 +1274,12 @@ def launch_beta_desktop(
             grow = tk.Frame(rune_card, bg=BG_ELEVATED, padx=6, pady=1)
             grow.pack(fill=tk.X, pady=(0, 1))
 
-            left_badge = tk.Frame(grow, bg=BG_ELEVATED, width=76)
+            left_badge = tk.Frame(grow, bg=BG_ELEVATED, width=48)
             left_badge.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 4))
             left_badge.pack_propagate(False)
             tk.Label(
                 left_badge,
-                text=f"● {grp['label']} ({grp['total']})",
+                text=f"● {grp['label']}",
                 bg=BG_ELEVATED,
                 fg=color_accent[ckey],
                 font=(FONT_FAMILY, 8, "bold"),
@@ -1592,8 +1314,10 @@ def launch_beta_desktop(
                     fg=TEXT_PRIMARY,
                     font=(FONT_FAMILY, 8, "bold"),
                     anchor=tk.W,
+                    justify=tk.LEFT,
                 )
                 rname.pack(side=tk.LEFT, fill=tk.X, expand=True)
+                rname.bind("<Configure>", _fit_text_width)
                 for tw in (erow, rw, cnt_badge, rname):
                     DarkTooltip(tw, entry["tooltip"])
 
@@ -1606,7 +1330,7 @@ def launch_beta_desktop(
             highlightthickness=1,
         )
         totals_box.pack(fill=tk.X, pady=(1, 0))
-        tot_left = tk.Frame(totals_box, bg=BG_SURFACE, width=76)
+        tot_left = tk.Frame(totals_box, bg=BG_SURFACE, width=52)
         tot_left.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 4))
         tot_left.pack_propagate(False)
         tk.Label(
@@ -1628,6 +1352,7 @@ def launch_beta_desktop(
             anchor=tk.W,
         )
         totals_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        totals_lbl.bind("<Configure>", _fit_text_width)
         totals_tip = "Tổng thuộc tính bảng ngọc (30 viên):\n" + "\n".join(
             f"• {t['text']}" for t in view.get("rune_totals", [])
         )
@@ -1635,26 +1360,17 @@ def launch_beta_desktop(
             DarkTooltip(tw, totals_tip)
 
         # 5. Tactics card (verbatim from engine, zero word counter)
-        meta_parts = [f"{view['patch_id']}", f"{view['latency_ms']:.0f} ms"]
+        meta_parts = [f"{view['latency_ms']:.0f} ms"]
         if view["missing_enemy_slots"] > 0:
             meta_parts.insert(0, f"Thiếu {view['missing_enemy_slots']} vị trí địch")
         tactic_meta_lbl.configure(text=" · ".join(meta_parts))
         tactic_body_lbl.configure(text=view["tactic"], fg=TEXT_PRIMARY)
 
-        # 6. Detailed analysis box (in expandable Advanced panel)
-        detail_box.configure(state=tk.NORMAL)
-        detail_box.delete("1.0", tk.END)
-        detail_box.insert("1.0", view["detail"] or "Bật 'Giải thích chi tiết' rồi bấm Tư vấn để xem phân tích mốc vàng và chỉ số mô phỏng.")
-        detail_box.configure(state=tk.DISABLED)
         _sync_scrollregion()
 
     # =========================================================================
     # INTERACTION CONTROLLERS
     # =========================================================================
-    def _on_context_change() -> None:
-        controller.mark_context_changed()
-        _update_status_ui()
-
     def _pick_hero_id(hero_id: str) -> None:
         ok, _err = controller.add_hero_by_id(hero_id)
         draft_var.set("")
@@ -1684,7 +1400,7 @@ def launch_beta_desktop(
     clear_all_btn.bind("<Button-1>", _clear_all_heroes)
     chip_box.bind("<Button-1>", lambda _e: draft_entry.focus_set() if len(controller.selected_hero_ids) < MAX_ENEMIES else None)
 
-    def _trigger_submit(*, preset_id: str | None = None) -> None:
+    def _trigger_submit() -> None:
         _hide_dropdown()
         pending = draft_var.get()
         if pending.strip():
@@ -1699,31 +1415,16 @@ def launch_beta_desktop(
 
         seq = controller.begin_request()
         _update_status_ui()
-        fast_val = fast_var.get()
-        explain_val = explain_var.get() or (not fast_val)
-        fed_val = fed_var.get()
-        phase_val = phase_var.get()
-        state_val = state_var.get()
-        gold_val = gold_var.get()
-
         def _worker() -> None:
             with submit_lock:
-                resp, err = controller.submit_selected(
-                    fast_draft=fast_val,
-                    explain=explain_val,
-                    fed_text=fed_val,
-                    game_phase=phase_val,
-                    match_state=state_val,
-                    current_gold=gold_val,
-                    preset=preset_id,
-                )
-            view = controller.build_structured_view(resp, fast_draft=fast_val, explain=explain_val) if resp else None
+                resp, err = controller.submit_selected()
+            view = controller.build_structured_view(resp) if resp else None
 
             def _apply_on_main() -> None:
                 if not controller.is_latest_request(seq):
                     return
                 if err or view is None:
-                    _clear_cards_placeholder("Không thể hoàn tất tư vấn — kiểm tra lại đội hình hoặc ngữ cảnh.")
+                    _clear_cards_placeholder("Không thể hoàn tất tư vấn. Kiểm tra lại đội hình.")
                     _update_status_ui()
                     return
                 _render_result(view)
@@ -1733,20 +1434,7 @@ def launch_beta_desktop(
 
         threading.Thread(target=_worker, daemon=True).start()
 
-    advise_btn.configure(command=lambda: _trigger_submit())
-
-    def _toggle_advanced(_event: Any = None) -> None:
-        is_open = not adv_expanded.get()
-        adv_expanded.set(is_open)
-        if is_open:
-            adv_toggle_btn.configure(text="▾ Thông tin nâng cao (Ngữ cảnh, Cấu hình lưu sẵn, Giải thích & Nhật ký)", fg=ACCENT_GOLD)
-            adv_panel.pack(fill=tk.X)
-        else:
-            adv_toggle_btn.configure(text="▸ Thông tin nâng cao (Ngữ cảnh, Cấu hình lưu sẵn, Giải thích & Nhật ký)", fg=TEXT_SECONDARY)
-            adv_panel.pack_forget()
-        win.after_idle(_sync_scrollregion)
-
-    adv_toggle_btn.bind("<Button-1>", _toggle_advanced)
+    advise_btn.configure(command=_trigger_submit)
 
     # Draft keyboard & paste bindings
     def _on_draft_key_release(event: Any) -> None:
@@ -1850,211 +1538,18 @@ def launch_beta_desktop(
     draft_entry.bind("<BackSpace>", _on_draft_backspace)
     draft_entry.bind("<<Paste>>", _on_draft_paste)
 
-    # =========================================================================
-    # FEEDBACK & HISTORY MODALS (PRESERVING ALL USER DATA)
-    # =========================================================================
-    def _open_feedback_dialog() -> None:
-        if not controller.can_record_feedback() or controller.last_response is None:
-            return
-        resp = controller.last_response
-        enemies_prefill = [controller.hero_display_name(e["id"]) for e in resp.enemies]
-        rec_items = [it.name for it in resp.items]
-
-        dlg = tk.Toplevel(win)
-        dlg.title("Ghi nhận phản hồi sau trận")
-        dlg.geometry("560x440")
-        dlg.configure(bg=BG_ROOT)
-        dlg.transient(win)
-        dlg.grab_set()
-
-        frm = tk.Frame(dlg, bg=BG_ROOT, padx=14, pady=12)
-        frm.pack(fill=tk.BOTH, expand=True)
-
-        tk.Label(
-            frm,
-            text="Chỉ lưu dữ liệu kiểm định cục bộ — không tự động thay đổi thuật toán theo thắng/thua.",
-            bg=BG_SURFACE,
-            fg=ACCENT_GOLD,
-            highlightbackground=BORDER_COLOR,
-            highlightthickness=1,
-            padx=10,
-            pady=6,
-            anchor=tk.W,
-            font=(FONT_FAMILY, 9, "bold"),
-        ).pack(fill=tk.X, pady=(0, 10))
-
-        fb_enemies_var = tk.StringVar(value=", ".join(enemies_prefill))
-        fb_rec_var = tk.StringVar(value=", ".join(rec_items))
-        fb_actual_var = tk.StringVar(value=", ".join(rec_items))
-        fb_outcome_var = tk.StringVar(value="Thắng")
-        fb_phase_var = tk.StringVar(value="Không thiếu")
-        fb_hardest_var = tk.StringVar(value="")
-        fb_unfit_var = tk.StringVar(value="")
-        fb_notes_var = tk.StringVar(value="")
-
-        grid = tk.Frame(frm, bg=BG_ROOT)
-        grid.pack(fill=tk.BOTH, expand=True)
-        grid.columnconfigure(1, weight=1)
-
-        def _dark_entry(var: tk.StringVar) -> tk.Entry:
-            return tk.Entry(
-                grid,
-                textvariable=var,
-                bg=BG_ELEVATED,
-                fg=TEXT_PRIMARY,
-                insertbackground=ACCENT_GOLD,
-                relief=tk.FLAT,
-                font=(FONT_FAMILY, 9),
-            )
-
-        rows_spec = [
-            ("Đội hình địch:", _dark_entry(fb_enemies_var)),
-            ("Build đề xuất:", _dark_entry(fb_rec_var)),
-            ("Build thực tế đã lên:", _dark_entry(fb_actual_var)),
-            (
-                "Kết quả trận:",
-                ttk.Combobox(grid, textvariable=fb_outcome_var, values=("Thắng", "Thua"), state="readonly", style="Dark.TCombobox"),
-            ),
-            (
-                "Giai đoạn thiếu chống chịu:",
-                ttk.Combobox(
-                    grid,
-                    textvariable=fb_phase_var,
-                    values=("Không thiếu", "Đầu trận", "Giữa trận (mốc 3–4)", "Cuối trận"),
-                    state="readonly",
-                    style="Dark.TCombobox",
-                ),
-            ),
-            (
-                "Tướng địch khó nhất:",
-                ttk.Combobox(grid, textvariable=fb_hardest_var, values=("", *enemies_prefill), style="Dark.TCombobox"),
-            ),
-            (
-                "Trang bị chưa phù hợp:",
-                ttk.Combobox(grid, textvariable=fb_unfit_var, values=("", *rec_items), style="Dark.TCombobox"),
-            ),
-            ("Nhận xét tùy chọn:", _dark_entry(fb_notes_var)),
-        ]
-        for r_idx, (lbl, widget) in enumerate(rows_spec):
-            tk.Label(grid, text=lbl, bg=BG_ROOT, fg=TEXT_SECONDARY, font=(FONT_FAMILY, 9)).grid(
-                row=r_idx, column=0, sticky=tk.W, pady=5, padx=(0, 10)
-            )
-            widget.grid(row=r_idx, column=1, sticky=tk.EW, pady=5)
-
-        def _save_fb() -> None:
-            outcome_map = {"Thắng": "win", "Thua": "loss"}
-            phase_map = {
-                "Không thiếu": "none",
-                "Đầu trận": "early",
-                "Giữa trận (mốc 3–4)": "mid_slot3_4",
-                "Cuối trận": "late",
-            }
-            log_path = resolve_feedback_log_path(bundle_root)
-            save_voluntary_feedback(
-                log_path,
-                {
-                    "patch_id": controller.engine.knowledge.patch_id,
-                    "enemies": [x.strip() for x in fb_enemies_var.get().split(",") if x.strip()],
-                    "recommended_items": [x.strip() for x in fb_rec_var.get().split(",") if x.strip()],
-                    "actual_items": [x.strip() for x in fb_actual_var.get().split(",") if x.strip()],
-                    "outcome": outcome_map.get(fb_outcome_var.get(), "win"),
-                    "weak_phase": phase_map.get(fb_phase_var.get(), "none"),
-                    "hardest_enemy": fb_hardest_var.get(),
-                    "unsuitable_item": fb_unfit_var.get(),
-                    "notes": fb_notes_var.get(),
-                },
-            )
-            state_badge.configure(text=f"● Đã lưu phản hồi ({log_path.name})", fg=SUCCESS_COLOR)
-            dlg.destroy()
-
-        btn_bar = tk.Frame(frm, bg=BG_ROOT)
-        btn_bar.pack(fill=tk.X, pady=(10, 0))
-        tk.Button(
-            btn_bar,
-            text="Lưu phản hồi",
-            bg=ACCENT_GOLD,
-            fg=ACCENT_TEXT,
-            relief=tk.FLAT,
-            padx=14,
-            pady=5,
-            cursor="hand2",
-            font=(FONT_FAMILY, 9, "bold"),
-            command=_save_fb,
-        ).pack(side=tk.RIGHT, padx=(8, 0))
-        tk.Button(
-            btn_bar,
-            text="Hủy",
-            bg=BG_ELEVATED,
-            fg=TEXT_PRIMARY,
-            relief=tk.FLAT,
-            padx=14,
-            pady=5,
-            cursor="hand2",
-            font=(FONT_FAMILY, 9),
-            command=dlg.destroy,
-        ).pack(side=tk.RIGHT)
-
-    def _open_history_dialog() -> None:
-        log_path = resolve_feedback_log_path(bundle_root)
-        rows = load_feedback_history(log_path)
-        dlg = tk.Toplevel(win)
-        dlg.title("Nhật ký trận đấu đã lưu")
-        dlg.geometry("680x440")
-        dlg.configure(bg=BG_ROOT)
-        dlg.transient(win)
-
-        frm = tk.Frame(dlg, bg=BG_ROOT, padx=14, pady=12)
-        frm.pack(fill=tk.BOTH, expand=True)
-        tk.Label(
-            frm,
-            text=f"Nguồn: {log_path} ({len(rows)} bản ghi gần nhất)",
-            bg=BG_ROOT,
-            fg=TEXT_SECONDARY,
-            font=(FONT_FAMILY, 8),
-        ).pack(anchor=tk.W, pady=(0, 8))
-
-        box = tk.Text(
-            frm,
-            wrap=tk.WORD,
-            bg=BG_SURFACE,
-            fg=TEXT_PRIMARY,
-            relief=tk.FLAT,
-            padx=10,
-            pady=8,
-            font=(FONT_FAMILY, 9),
-        )
-        box.pack(fill=tk.BOTH, expand=True)
-        if not rows:
-            box.insert("1.0", "Chưa có nhật ký trận đấu nào được ghi nhận.")
-        else:
-            lines = []
-            for idx, r in enumerate(rows, 1):
-                res_vi = "Thắng" if r.get("outcome") == "win" else "Thua"
-                lines.append(
-                    f"#{idx} [{r.get('timestamp_utc', '')[:16].replace('T', ' ')}] {res_vi} | "
-                    f"Địch: {', '.join(r.get('enemies', []))}\n"
-                    f"   Đề xuất: {', '.join(r.get('recommended_items', []))}\n"
-                    f"   Thực tế: {', '.join(r.get('actual_items', []))}"
-                    + (f"\n   Ghi chú: {r['notes']}" if r.get("notes") else "")
-                )
-            box.insert("1.0", "\n\n".join(lines))
-        box.configure(state=tk.DISABLED)
-
-    feedback_btn.configure(command=_open_feedback_dialog)
-    history_btn.configure(command=_open_history_dialog)
-
     # Initial clean render
     _render_chips()
     _clear_cards_placeholder()
     _update_status_ui()
 
-    if initial_query and capture_mode != "autocomplete":
+    if initial_query and capture_mode is None:
         added, err = controller.add_heroes_from_text(initial_query)
         if not err and added:
             _render_chips()
-            resp, s_err = controller.submit_selected(fast_draft=True, explain=False)
+            resp, s_err = controller.submit_selected()
             if not s_err and resp is not None:
-                _render_result(controller.build_structured_view(resp, fast_draft=True, explain=False))
+                _render_result(controller.build_structured_view(resp))
                 _update_status_ui()
 
     if capture_mode and capture_out is not None:
@@ -2075,9 +1570,9 @@ def launch_beta_desktop(
                     q = initial_query or "Tulen, Hayate, Florentino, Nakroth, Helen"
                     controller.add_heroes_from_text(q)
                     _render_chips()
-                    resp, _ = controller.submit_selected(fast_draft=True, explain=False)
+                    resp, _ = controller.submit_selected()
                     if resp is not None:
-                        _render_result(controller.build_structured_view(resp, fast_draft=True, explain=False))
+                        _render_result(controller.build_structured_view(resp))
                         _update_status_ui()
                 win.update_idletasks()
                 win.update()
